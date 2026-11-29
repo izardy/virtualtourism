@@ -25,11 +25,24 @@ export class MovementSystem {
     window.addEventListener('blur', () => this.keys.clear());
   }
 
-  groundAt(x, z, fromY, far = 40) {
-    this._ray.set(this._tmp.set(x, fromY, z), new THREE.Vector3(0, -1, 0));
+  _groundHit(x, z, fromY, far) {
+    this._ray.set(this._tmp.set(x, fromY, z), this._down || (this._down = new THREE.Vector3(0, -1, 0)));
     this._ray.far = far;
     const hit = this._ray.intersectObjects(this.walkables, false)[0];
     return hit ? hit.point.y : null;
+  }
+
+  /** Walkable height below (x, z). A doorway has a wall-thick gap between the room floor and the ground outside, so a
+   *  miss looks 0.3 m around and takes the highest hit. */
+  groundAt(x, z, fromY, far = 40) {
+    const y = this._groundHit(x, z, fromY, far);
+    if (y !== null) return y;
+    let best = null;
+    for (const [dx, dz] of [[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]]) {
+      const v = this._groundHit(x + dx, z + dz, fromY, far);
+      if (v !== null && (best === null || v > best)) best = v;
+    }
+    return best;
   }
 
   /** Put the visitor on the ground at (x, z); y is found by ray casting from high above. */

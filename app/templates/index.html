@@ -3,10 +3,9 @@
 {# Landing page: the platform first (what VirtualTourism is and how it works), then its destinations. The first
    destination is presented as the current chapter ("The Night Walk"), so new places can be added without a redesign. #}
 <section class="relative isolate flex min-h-[100svh] items-center overflow-hidden grain">
-  {% if featured and featured.hero_image %}
-  <img src="{{ url_for('static', filename=featured.hero_image) }}" alt="" class="absolute inset-0 -z-20 h-full w-full object-cover opacity-35" fetchpriority="high">
-  {% endif %}
-  <div class="absolute inset-0 -z-10 bg-gradient-to-b from-navy/70 via-navy/80 to-navy"></div>
+  {% include "_night_skyline.html" %}
+  <div class="absolute inset-0 -z-10 bg-gradient-to-r from-navy/70 via-navy/20 to-transparent"></div>
+  <div class="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-b from-transparent to-navy"></div>
   <div class="fog -z-10"></div><div class="fog slow -z-10"></div>
   <span class="wisp" style="left:12%;bottom:18%;animation-delay:0s"></span><span class="wisp" style="left:78%;bottom:25%;animation-delay:3s"></span>
   <span class="wisp" style="left:55%;bottom:12%;animation-delay:6s"></span><span class="wisp" style="left:30%;bottom:30%;animation-delay:4.5s"></span>

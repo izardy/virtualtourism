@@ -303,11 +303,185 @@ def finish(top_col, path, label):
     print("SAVED", path, len(bpy.data.objects), "objects")
 
 
-def drape(objects):
-    """Add terrain height to every vertex (objects whose root sits at the origin, e.g. the walkway)."""
+def drape(objects, cut=1.0, height=None):
+    """Add terrain height to every vertex (objects whose root sits at the origin, e.g. the walkway). Long faces are first
+    cut every `cut` metres along x and y, so a 10 m deck segment follows the ground between its ends instead of running
+    straight from corner to corner (and vanishing under every bulge of the hillside)."""
     for o in objects:
         if o.type != 'MESH': continue
         mw = o.matrix_world
+        if cut:
+            inv = mw.inverted(); bm = bmesh.new(); bm.from_mesh(o.data)
+            ws = [mw @ v.co for v in bm.verts]
+            if ws:
+                for ax in (0, 1):
+                    lo, hi = min(w[ax] for w in ws), max(w[ax] for w in ws)
+                    k = math.floor(lo / cut) + 1
+                    while k * cut < hi:
+                        co = Vector((k * cut, 0, 0)) if ax == 0 else Vector((0, k * cut, 0))
+                        no = Vector((1, 0, 0)) if ax == 0 else Vector((0, 1, 0))
+                        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=inv @ co,
+                                               plane_no=(inv.to_3x3().transposed().inverted() @ no).normalized())
+                        k += 1
+            bm.to_mesh(o.data); bm.free()
+        hf = height or ground_z
         for v in o.data.vertices:
             w = mw @ v.co
-            v.co.z += ground_z(w.x, w.y)
+            v.co.z += hf(w.x, w.y)
+
+
+# ---------------------------------------------------------------- enterable buildings (hollow shells with real openings)
+def _wall_run(length, openings, H):
+    """Split a wall of `length` (centred on 0) around openings [(offset, width, height, sill)] -> [(u0, u1, z0, z1)] solid pieces.
+    Openings may overlap along the wall (e.g. a door with a view slit above it): the wall is cut into spans at every opening
+    edge, and each span keeps the height ranges that no opening covering it removes."""
+    L2 = length / 2
+    ops = [(max(-L2, off - w / 2), min(L2, off + w / 2), max(0.0, sill), min(H, sill + h)) for off, w, h, sill in openings]
+    xs = sorted({-L2, L2} | {v for a, b, _, _ in ops for v in (a, b) if -L2 <= v <= L2})
+    out = []
+    for u0, u1 in zip(xs, xs[1:]):
+        if u1 - u0 < 1e-3: continue
+        holes = sorted((z0, z1) for a, b, z0, z1 in ops if a <= u0 + 1e-4 and b >= u1 - 1e-4 and z1 > z0)
+        cur = 0.0
+        for z0, z1 in holes:
+            if z0 > cur + 1e-3: out.append((u0, u1, cur, z0))
+            cur = max(cur, z1)
+        if cur < H - 1e-3: out.append((u0, u1, cur, H))
+    return out
+
+
+def shell(col, parent, name, L, W, H, wall_mat, openings=None, t=0.2, loc=(0, 0, 0), floor_mat=None, floor_z=0.0,
+          ceiling=False, inner_mat=None, foundation=0.0):
+    """Hollow rectangular room you can walk into. openings = {'S': [(offset, width, height, sill)], 'N': [...], 'E': [...], 'W': [...]}
+    S = -y face (front), N = +y, E = +x, W = -x; offsets run along +x (S/N) or +y (E/W). Heights/sills are above floor_z.
+    Returns the wall object. A floor slab (top at floor_z + 0.02) is always added so the terrain never shows inside."""
+    openings = openings or {}
+    cx, cy, cz = loc
+    p = Part(col, name + "_Walls", wall_mat, parent)
+    Hw = H
+    for side in ("S", "N"):
+        yy = cy + (-1 if side == "S" else 1) * (W / 2 - t / 2)
+        for u0, u1, z0, z1 in _wall_run(L, openings.get(side, []), Hw):
+            p.box((u1 - u0, t, z1 - z0), (cx + (u0 + u1) / 2, yy, cz + floor_z + (z0 + z1) / 2))
+    for side in ("W", "E"):
+        xx = cx + (-1 if side == "W" else 1) * (L / 2 - t / 2)
+        for u0, u1, z0, z1 in _wall_run(W - 2 * t, openings.get(side, []), Hw):
+            p.box((t, u1 - u0, z1 - z0), (xx, cy + (u0 + u1) / 2, cz + floor_z + (z0 + z1) / 2))
+    if floor_z > 0.05:   # plinth under a raised floor
+        p.box((L, W, floor_z), (cx, cy, cz + floor_z / 2))
+    w = p.done()
+    if foundation > 0:   # concrete skirt below the walls: where the ground falls away (a lower neighbour, a slope the
+        fd = Part(col, name + "_Foundation", M("FoundationConcrete", (0.45, 0.44, 0.41), 0.9), parent)   # 2 m terrain grid
+        for side in (-1, 1):                                                                              # can't follow) a
+            fd.box((L, t, foundation), (cx, cy + side * (W / 2 - t / 2), cz - foundation / 2))              # plinth shows,
+            fd.box((t, W - 2 * t, foundation), (cx + side * (L / 2 - t / 2), cy, cz - foundation / 2))      # not a gap
+        fd.done()
+    f = Part(col, name + "_Floor", floor_mat or M("InteriorFloorScreed", (0.42, 0.4, 0.37), 0.8), parent)
+    f.box((L - 2 * t + 0.02, W - 2 * t + 0.02, 0.06), (cx, cy, cz + floor_z - 0.01))
+    for side, ops_ in openings.items():          # thresholds: floor runs through every door opening (no gap under the door)
+        for o, w_, h, s in ops_:
+            if s > 0.05: continue
+            if side in ("S", "N"): f.box((w_, t + 0.02, 0.06), (cx + o, cy + (-1 if side == "S" else 1) * (W / 2 - t / 2), cz + floor_z - 0.01))
+            else: f.box((t + 0.02, w_, 0.06), (cx + (-1 if side == "W" else 1) * (L / 2 - t / 2), cy + o, cz + floor_z - 0.01))
+    f.done()
+    if inner_mat is not None:          # thin painted lining inside the walls
+        q = Part(col, name + "_InnerLining", inner_mat, parent)
+        for side in ("S", "N"):
+            yy = cy + (-1 if side == "S" else 1) * (W / 2 - t - 0.01)
+            for u0, u1, z0, z1 in _wall_run(L - 2 * t, [(o, w_, h, s) for o, w_, h, s in openings.get(side, [])], Hw):
+                q.box((u1 - u0, 0.02, z1 - z0), (cx + (u0 + u1) / 2, yy, cz + floor_z + (z0 + z1) / 2))
+        q.done()
+    if ceiling:
+        c = Part(col, name + "_Ceiling", M("CeilingBoard", (0.75, 0.73, 0.68), 0.8), parent)
+        c.box((L - 2 * t, W - 2 * t, 0.03), (cx, cy, cz + floor_z + H - 0.02)); c.done()
+    return w
+
+
+def door_leaf(part, hinge, width, height, wall_dir_deg, open_deg=80, thick=0.05, z0=0.0):
+    """Door leaf hinged at `hinge` (x, y), closed position running along wall_dir_deg, swung open by open_deg."""
+    a = math.radians(wall_dir_deg + open_deg)
+    cx, cy = hinge[0] + math.cos(a) * width / 2, hinge[1] + math.sin(a) * width / 2
+    part.box((width, thick, height), (cx, cy, z0 + height / 2), (0, 0, a))
+    return part
+
+
+def arch_band(part, w, wall_h, t, length, loc=(0, 0, 0), seg=20):
+    """Hollow barrel vault (U-shaped section: two walls + half-round roof, open at both ends) extruded along +y."""
+    ro, ri = w / 2, w / 2 - t
+    outer = [(-ro, 0.0)] + [(ro * math.cos(math.pi - math.pi * i / seg), wall_h + ro * math.sin(math.pi - math.pi * i / seg)) for i in range(seg + 1)] + [(ro, 0.0)]
+    inner = [(ri, 0.0)] + [(ri * math.cos(math.pi * i / seg), wall_h + ri * math.sin(math.pi * i / seg)) for i in range(seg + 1)] + [(-ri, 0.0)]
+    pts = outer + inner
+    # build as quads between the outer and inner arc so the section stays a clean ring (no concave n-gon)
+    y0, y1 = -length / 2, length / 2
+    O = outer[1:-1]; I = list(reversed(inner[1:-1]))
+    bm = part.bm
+    def V(x, z, y): return bm.verts.new((loc[0] + x, loc[1] + y, loc[2] + z))
+    rings = []
+    for (xo, zo), (xi, zi) in zip([outer[0]] + O + [outer[-1]], [(-ri, 0.0)] + I + [(ri, 0.0)]):
+        rings.append((V(xo, zo, y0), V(xi, zi, y0), V(xo, zo, y1), V(xi, zi, y1)))
+    for a, b in zip(rings, rings[1:]):
+        bm.faces.new((a[0], b[0], b[2], a[2]))      # outer skin
+        bm.faces.new((a[1], a[3], b[3], b[1]))      # inner skin
+        bm.faces.new((a[0], a[1], b[1], b[0]))      # front end
+        bm.faces.new((a[2], b[2], b[3], a[3]))      # back end
+    for r in (rings[0], rings[-1]):                 # wall feet
+        bm.faces.new((r[0], r[2], r[3], r[1]))
+    return part
+
+
+def end_wall(part, w, wall_h, t, y, openings=None, loc=(0, 0, 0), seg=20):
+    """Arched end wall for arch_band at local y, with rectangular openings (offset, width, height[, sill]).
+    Built as horizontal bands that follow the half-round outline, so an opening can rise into the arch (a 2 m door in a
+    vault that springs at 1 m stays 2 m tall; the old solid tympanum cut such doors in half)."""
+    r = w / 2; ops = [(o[0], o[1], o[2], o[3] if len(o) > 3 else 0.0) for o in (openings or [])]
+    top = wall_h + r
+    # straight part in one band, then thin bands (<= 5 cm) round the arch; each arch band takes the half-width at its TOP edge
+    # (minus 1 cm), so no band corner pokes out through the vault and the steps stay hidden inside the vault's thickness
+    zs = [0.0, wall_h] + [wall_h + r * k / max(seg, int(math.ceil(r / 0.05))) for k in range(1, max(seg, int(math.ceil(r / 0.05))) + 1)]
+    for z, z1 in zip(zs, zs[1:]):
+        if z1 - z < 1e-6: continue
+        half = r if z1 <= wall_h + 1e-6 else math.sqrt(max(0.0, r * r - (z1 - wall_h) ** 2)) - 0.01
+        if z1 >= top - 1e-6: half = max(half, math.sqrt(max(0.0, r * r - (z - wall_h) ** 2)) * 0.5)   # close the crown
+        if half > 0.02:
+            # openings intersecting this band, expressed in band-local heights
+            band_ops = [(o, wd, max(0.0, min(z1, sl + h) - max(z, sl)), max(0.0, sl - z)) for o, wd, h, sl in ops if sl < z1 and sl + h > z]
+            for u0, u1, a0, a1 in _wall_run(2 * half, band_ops, z1 - z):
+                part.box((u1 - u0, t, a1 - a0), (loc[0] + (u0 + u1) / 2, loc[1] + y, loc[2] + z + (a0 + a1) / 2))
+    return part
+
+
+def EM(name, color, strength=6.0):
+    """Emissive material (light bulbs, lamp glass)."""
+    m = bpy.data.materials.get(name)
+    if m: return m
+    m = bpy.data.materials.new(name); m.use_nodes = True; b = _bsdf(m)
+    b.inputs["Base Color"].default_value = (*color, 1)
+    for k in ("Emission Color", "Emission"):
+        if k in b.inputs: b.inputs[k].default_value = (*color, 1); break
+    if "Emission Strength" in b.inputs: b.inputs["Emission Strength"].default_value = strength
+    m.diffuse_color = (*color, 1)
+    return m
+
+
+def lamp(col, parent, name, loc, energy=25.0, color=(1.0, 0.82, 0.55), radius=0.08):
+    """Small warm point light (tunnel bulbs) parented to a structure root."""
+    ld = bpy.data.lights.new(name, 'POINT'); ld.energy = energy; ld.color = color; ld.shadow_soft_size = radius
+    o = bpy.data.objects.new(name, ld); col.objects.link(o); o.parent = parent; o.location = loc
+    return o
+
+
+def hollow_box_object(obj, openings, t=0.2, remove=(), floor_mat=None):
+    """Replace a solid, axis-aligned box object (e.g. a hand-modelled building block) with an enterable shell using the
+    same material and parent. openings use shell() conventions, measured from the box centre. `remove`: names of
+    painted-on door/window panels to delete."""
+    par = obj.parent
+    m_local = (par.matrix_world.inverted() @ obj.matrix_world) if par else obj.matrix_world.copy()
+    c = m_local.translation; L, W, H = obj.dimensions
+    col = obj.users_collection[0]
+    mat = obj.data.materials[0] if obj.data.materials else M("Wall", (0.6, 0.6, 0.6))
+    w = shell(col, par, obj.name, L, W, H, mat, openings, t=t, loc=(c.x, c.y, c.z - H / 2), floor_mat=floor_mat)
+    for n in remove:
+        o = bpy.data.objects.get(n)
+        if o: bpy.data.objects.remove(o, do_unlink=True)
+    bpy.data.objects.remove(obj, do_unlink=True)
+    return w

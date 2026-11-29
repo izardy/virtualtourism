@@ -76,13 +76,46 @@ for o in (TERR, SEA):
         scene.collection.objects.link(o); o.matrix_basis = R180 @ o.matrix_basis
 bpy.context.view_layer.update()
 
+# root empties of every structure group: their positions include the twin's own corrections (relic_offsets.json,
+# hand moves within survey accuracy), so markers and hotspots use them rather than the raw CSV rows
+ROOTS = {}
+for o in STRUCT_OBJS:
+    if o.type == "EMPTY" and o.parent is None:
+        ROOTS[o.name] = o.matrix_basis.translation.copy()
+ESCAPE_POS = None
+# the escape route: inside the #29 ammunition chamber, beside the "Escape route to top" sign and the escape passage
+_esc = next((o for o in STRUCT_OBJS if o.name.startswith("R29_UG_Chamber_Floor")), None)
+if _esc is not None:
+    _vs = [_esc.matrix_world @ v.co for v in _esc.data.vertices] if _esc.type == "MESH" else []
+    if _vs: ESCAPE_POS = (sum(v.x for v in _vs) / len(_vs), sum(v.y for v in _vs) / len(_vs), max(v.z for v in _vs))
+# the #29 doorway is about 0.8 m wide and the passage behind it turns, so the tour is routed through it by hand:
+# 1.4 m in front of the threshold, the threshold, 1.4 m inside (direction from the threshold to the passage floor)
+def _centroid(prefix):
+    o = next((o for o in STRUCT_OBJS if o.name.startswith(prefix) and o.type == "MESH"), None)
+    if o is None or not o.data.vertices: return None
+    vs = [o.matrix_world @ v.co for v in o.data.vertices]
+    return Vector((sum(v.x for v in vs) / len(vs), sum(v.y for v in vs) / len(vs), max(v.z for v in vs)))
+ESCAPE_APPROACH = None
+_th, _pf = _centroid("R29_Threshold_OpenCut"), _centroid("R29_UG_Passage_Floor")
+if _th is not None and _pf is not None:
+    _d = (_pf - _th); _d.z = 0; _d.normalize()
+    ESCAPE_APPROACH = [[round(v, 2) for v in (_th - _d * 1.4)[:2]], [round(v, 2) for v in _th[:2]], [round(v, 2) for v in (_th + _d * 1.4)[:2]]]
+print("roots:", len(ROOTS), sorted(ROOTS)[:200])
+def root_pos(pid):
+    for nm, p in ROOTS.items():
+        if nm.startswith(pid + "_") or nm.startswith(pid + " "): return p
+    return None
+
 # ---------------------------------------------------------------- terrain: raycast helper and the walkable ground
 dg = bpy.context.evaluated_depsgraph_get()
 TERR.data.transform(TERR.matrix_world); TERR.matrix_world = Matrix()
 tbm = bmesh.new(); tbm.from_mesh(TERR.data); TBVH = BVHTree.FromBMesh(tbm)
 def ground(x, y):
+    """Terrain height, or None where the twin cut the terrain away (under floors, in pits)."""
     hit = TBVH.ray_cast(Vector((x, y, 500.0)), Vector((0, 0, -1)), 2000.0)
-    return hit[0].z if hit[0] else SEA_Z
+    return hit[0].z if hit[0] else None
+def ground_or(x, y, default):
+    g = ground(x, y); return default if g is None else g
 uv_box(tbm, TILE["ground"])
 tbm.to_mesh(TERR.data); tbm.free()
 TERR.data.materials.clear(); TERR.data.materials.append(MATS["ground"]); TERR.name = "ground_terrain"
@@ -134,6 +167,8 @@ def flatten(m):
                 els = ramp.color_ramp.elements; s.default_value = [sum(e.color[i] for e in els) / len(els) for i in range(3)] + [1]
         for l in list(s.links): m.node_tree.links.remove(l)
 
+WALK_WORDS = ("floor", "stair", "steps", "step_", "landing", "flight", "plinth", "deck", "apron", "pitfloor", "driveway",
+              "paving", "court", "opencut", "threshold", "verandah", "ramp", "kerb")
 DECO_WORDS = ("flag", "sign", "board", "banner", "poster", "text", "letter", "pennant", "plaque", "lantern", "mannequin",
               "net", "vine", "bamboo", "plant", "fern", "shrub", "calathea", "anthurium", "pachira", "rock_moss", "lamp",
               "rope", "statue", "flashlight", "binocular", "crate", "box", "barrel", "jerrycan", "bench", "stool", "shell")
@@ -159,38 +194,73 @@ def add_faces(src_bm, faces, dst_bm):
 for m in {s.material for o in STRUCT_OBJS for s in getattr(o, "material_slots", []) if s.material}:
     if not isinstance(scene_mat(m), str): flatten(m)
 bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+def decimated(me, target):
+    """Collapse-decimate a mesh to about `target` triangles (repeated, since thin tube furniture stops early)."""
+    for _ in range(4):
+        n = sum(len(p.vertices) - 2 for p in me.polygons)
+        if n <= target * 1.5: break
+        tmp = bpy.data.objects.new("_dec", me); scene.collection.objects.link(tmp)
+        md = tmp.modifiers.new("d", "DECIMATE"); md.ratio = max(0.02, target / n); md.use_collapse_triangulate = True
+        bpy.context.view_layer.update()
+        me2 = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        bpy.data.objects.remove(tmp, do_unlink=True)
+        if sum(len(p.vertices) - 2 for p in me2.polygons) >= n * 0.95: bpy.data.meshes.remove(me2); break
+        bpy.data.meshes.remove(me); me = me2
+    return me
+
+# furniture from build_interiors.py (INT_*): many copies of the same Poly Haven prop, so each source mesh is decimated
+# once and the copies stay linked duplicates (gltf-transform turns them into GPU instances, and the viewer culls them
+# by distance with the other instanced props)
+INT_MESH, INT_DONE, n_int = {}, set(), 0
+for o in STRUCT_OBJS:
+    if o.type == "MESH" and o.name.lower().startswith("int_") and not o.hide_render:
+        key = o.data.name
+        if key not in INT_MESH:
+            INT_MESH[key] = decimated(bpy.data.meshes.new_from_object(o.evaluated_get(dg)), 700)
+            INT_MESH[key].name = "int_" + key.split(".")[0]
+        ob = bpy.data.objects.new("deco_int_" + key.split(".")[0][:40], INT_MESH[key]); ob.matrix_world = o.matrix_world.copy()
+        scene.collection.objects.link(ob); INT_DONE.add(o.name); n_int += 1
+print("interior props:", n_int, "copies of", len(INT_MESH), "meshes, triangles per set",
+      sum(sum(len(p.vertices) - 2 for p in m.polygons) for m in INT_MESH.values()))
+
+TWO_STOREY = {o.name.lower().split("_storey2")[0] for o in STRUCT_OBJS if "_storey2" in o.name.lower()}
 ZONES, n_parts, heavy = [], 0, 0
 for o in STRUCT_OBJS:
+    if o.name in INT_DONE: continue
     if o.type not in ("MESH", "FONT", "CURVE") or o.hide_render or o.display_type in ("WIRE", "BOUNDS"): continue
-    me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); me.transform(o.matrix_world)
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+    ntri = sum(len(p.vertices) - 2 for p in me.polygons)
+    if ntri > 8000: me = decimated(me, 2500); heavy += 1                # heavy Poly Haven asset in the plaza
+    me.transform(o.matrix_world)
     bm = bmesh.new(); bm.from_mesh(me)
-    ntri = sum(len(f.verts) - 2 for f in bm.faces)
-    if ntri > 8000:                                                      # heavy Poly Haven asset: decimate to ~3000
-        bmesh.ops.triangulate(bm, faces=bm.faces[:]); bm.to_mesh(me); bm.free()
-        tmp = bpy.data.objects.new("_dec", me); scene.collection.objects.link(tmp)
-        md = tmp.modifiers.new("d", "DECIMATE"); md.ratio = 3000 / ntri
-        bpy.context.view_layer.update(); me2 = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-        bpy.data.objects.remove(tmp, do_unlink=True); bpy.data.meshes.remove(me); me = me2
-        bm = bmesh.new(); bm.from_mesh(me); heavy += 1
     bm.normal_update()
     if not bm.verts: bm.free(); bpy.data.meshes.remove(me); continue
     lo = Vector([min(v.co[i] for v in bm.verts) for i in range(3)]); hi = Vector([max(v.co[i] for v in bm.verts) for i in range(3)])
     size = hi - lo; area = size.x * size.y
     nm = o.name.lower()
     small = max(size.x, size.y) < 1.2 or size.z < 0.25
-    role = "deco" if (small or any(w in nm for w in DECO_WORDS) or o.type == "FONT") else "struct"
-    if role == "struct" and size.z < 0.9 and area > 2.0: role = "flat"
-    if role in ("struct", "flat") and area > 4.0:
+    walk = any(w in nm for w in WALK_WORDS) and not any(w in nm for w in ("handrail", "rail", "railing"))
+    roofish = "roof" in nm or "ceiling" in nm         # RoofSlab_Floors: upper verandah floor + roof; only its lowest faces
+    if roofish and nm.split("_roofslab")[0] not in TWO_STOREY: walk = False   # single storey: the slab is only a roof
+    if nm.startswith("int_") or "door_open" in nm or "handrail" in nm:
+        role = "deco"                                                  # furniture (build_interiors.py), open door leaves
+    elif walk:
+        role = "walk"                                                  # floors, stairs, landings, plinths, cut thresholds
+    else:
+        role = "deco" if (small or any(w in nm for w in DECO_WORDS) or o.type == "FONT") else "struct"
+        if role == "struct" and size.z < 0.9 and area > 2.0: role = "flat"
+    if role in ("struct", "flat", "walk") and area > 4.0:
         c = (lo + hi) / 2; ZONES.append([round(c.x, 2), round(c.y, 2), round(0.5 * math.hypot(size.x, size.y) + 2.0, 2)])
     groups = {}
     for f in bm.faces:
         mat = me.materials[f.material_index] if f.material_index < len(me.materials) else None
         key = scene_mat(mat)
         r = "deco" if role == "deco" else "struct"
-        if role in ("struct", "flat") and area > 2.0 and f.normal.z > 0.7:
+        if role == "walk" and f.normal.z > 0.5 and (not roofish or f.calc_center_median().z < lo.z + 0.45): r = "floor"
+        elif role in ("struct", "flat") and area > 2.0 and f.normal.z > 0.7:
             cz = f.calc_center_median()
-            if cz.z - ground(cz.x, cz.y) < 0.6: r = "floor"
-        if role == "flat" and r == "struct": r = "deco"                  # kerbs and slabs: walk on top, do not block
+            if cz.z - ground_or(cz.x, cz.y, lo.z) < 0.6: r = "floor"
+        if role in ("flat", "walk") and r == "struct": r = "deco"        # slab edges and stair sides: walk on top, do not block
         groups.setdefault((r, key), []).append(f)
     for (r, key), fs in groups.items(): add_faces(bm, fs, bucket(r, key))
     bm.free(); bpy.data.meshes.remove(me); n_parts += 1
@@ -225,14 +295,17 @@ def node(name, x, y, z, **props):
 POS = {}
 for r in ROWS:
     if r["type"] == "path": continue
-    x, y = float(r["E_m"]), float(r["N_m"]); z = ground(x, y)
+    rp = root_pos(r["id"]) if r["id"] != "F" else None
+    x, y = (rp.x, rp.y) if rp is not None else (float(r["E_m"]), float(r["N_m"]))
+    z = rp.z if rp is not None else ground_or(x, y, 0.0)              # a structure's root sits at its floor level
     POS[r["id"]] = (x, y, z)
     key = r["id"] if r["id"] != "F" else "F_" + slug(r["name"])
     node(f"loc_{slug(key)}_{slug(r['name'])}", x, y, z, label=r["name"], source=r["source"], accuracy=r["accuracy"])
 
+POS["R29_escape"] = ESCAPE_POS or POS["B12"]
 # memorial plaque (the twin has none): beside the path between the guillotine (R34) and the theatre (R05), provisional
 mx, my = (POS["R34"][0] + POS["R05"][0]) / 2 + 6.0, (POS["R34"][1] + POS["R05"][1]) / 2
-mz = ground(mx, my); MB = bmesh.new()
+mz = ground_or(mx, my, POS["R34"][2]); MB = bmesh.new()
 def box(bm_, cx, cy, z0, sx, sy, sz):
     bmesh.ops.create_cube(bm_, size=1.0, matrix=Matrix.Translation((cx, cy, z0 + sz / 2)) @ Matrix.Diagonal((sx, sy, sz, 1)))
 for (bmk, mk) in (("floor", "floor"), ("plaster", "plaster"), ("black", "black"), ("steel", "steel")):
@@ -247,31 +320,40 @@ for (bmk, mk) in (("floor", "floor"), ("plaster", "plaster"), ("black", "black")
     ob = bpy.data.objects.new(("floor_" if mk == "floor" else "deco_") + "memorial_" + mk, me); scene.collection.objects.link(ob)
 node("loc_memorial_plaque", mx, my, mz, label="To Our Glorious Dead (provisional location)")
 
-# spawn: on the approach road, 8 m in front of the gate (the gate faces north, toward the road), looking south through it
+# spawn: on the approach, 2 m in front of the gate (the gate faces north, toward the road), looking south through it.
+# Not further out: since the 2026-11-29 twin the VIP car park pad (north of y 3.5) sits 1.7 m below the gate behind a
+# ~40 deg terrain bank that a walker cannot climb.
 sp = bpy.data.objects.new("spawn", None); sp.empty_display_type = "ARROWS"
-sp.location = (0.0, 8.0, ground(0.0, 8.0) + 0.1); sp.rotation_euler = (0, 0, 0); scene.collection.objects.link(sp)
+sp.location = (0.0, 2.0, ground_or(0.0, 2.0, 0.0) + 0.1); sp.rotation_euler = (0, 0, 0); scene.collection.objects.link(sp)
 
 HOT = {                                    # story -> twin point (see blender/reproduce.md and the survey)
     "main-entrance": "B03", "weapons-display": "B17", "lookout-point": "R37", "japanese-tunnel": "R26",
-    "escape-route": "B12", "observation-tower": "R24", "command-centre": "R11", "underground-bunker": "R08",
+    "escape-route": "R29_escape", "observation-tower": "R24", "command-centre": "R11", "underground-bunker": "R08",
     "prison-area": "R19", "memorial-zone": None,
 }
 PROVISIONAL = {"memorial-zone", "escape-route", "lookout-point", "japanese-tunnel", "underground-bunker", "observation-tower",
                "command-centre", "prison-area"}
 hot_out = {}
 for s, pid in HOT.items():
-    x, y, _ = POS[pid] if pid else (mx, my, mz)
-    z = ground(x, y) + 1.6
+    x, y, z0 = POS[pid] if pid else (mx, my, mz)
+    z = z0 + 1.6
     e = bpy.data.objects.new("hotspot_" + s, None); e.empty_display_type = "SPHERE"; e.location = (x, y, z)
     e["provisional"] = s in PROVISIONAL; e["twin_point"] = pid or "memorial"; scene.collection.objects.link(e)
     hot_out[s] = {"blender_xyz": [round(x, 2), round(y, 2), round(z, 2)], "gltf_xyz": [round(x, 2), round(z, 2), round(-y, 2)],
                   "provisional": s in PROVISIONAL, "twin_point": pid or "memorial"}
+    if s == "escape-route" and ESCAPE_APPROACH: hot_out[s]["approach"] = ESCAPE_APPROACH
 os.makedirs(ROOT + "/blender/out", exist_ok=True)
 json.dump(hot_out, open(ROOT + "/blender/out/hotspots.json", "w"), indent=1)
 json.dump({n: {"label": p.get("label"), "gltf_xyz": [round(x, 2), round(z, 2), round(-y, 2)]} for (n, x, y, z, p) in NODES},
           open(ROOT + "/blender/out/site_points.json", "w"), indent=1)
 ZONES.append([0.0, -4.0, 14.0])                                       # the gate and its passage
 json.dump({"lamps": [], "doors": [], "zones": ZONES, "tree_spots": TREE_SPOTS}, open(ROOT + "/blender/out/fixtures.json", "w"))
+
+# textures of the twin's own props (image-textured Poly Haven materials kept as they are): prefix prop_ so that
+# optimize_glb.sh can cap them at 512 px without touching the building and ground materials
+_scene_imgs = {n.image for m in MATS.values() if m.node_tree for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image}
+for img in bpy.data.images:
+    if img.users and img not in _scene_imgs and not img.name.startswith("prop_"): img.name = "prop_" + img.name
 
 sun = bpy.data.lights.new("sun", "SUN"); sun.energy = 3.0; so = bpy.data.objects.new("sun", sun)
 so.rotation_euler = (math.radians(50), 0, math.radians(30)); scene.collection.objects.link(so)

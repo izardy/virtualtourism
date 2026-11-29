@@ -10,6 +10,7 @@ import bpy, math, os, sys, random, csv
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pwm_lib import reset_scene, ground_z, collection, finish
 from terrain import SEA_Z
+from ground import site_height, in_footprint      # same ground as the site-map terrain (fitted to every model)
 
 OUT = sys.argv[sys.argv.index("--") + 1]
 BL = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -65,6 +66,11 @@ for i, m in enumerate(far.materials):
 bpy.ops.mesh.decimate(ratio=0.15)
 bpy.ops.object.mode_set(mode='OBJECT')
 bpy.data.objects.remove(tmp, do_unlink=True)
+# leaves read as bare branches from a distance (mip-mapped alpha + dithered transparency): boost the alpha of every
+# leaf material, and give the far LOD dark crown volumes inside its leaf clusters (foliage.py)
+from foliage import boost_leaf_alpha, add_canopy_fill
+print("leaf alpha boosted:", [m.name for m in bpy.data.materials if boost_leaf_alpha(m)])
+print("crown volumes in far LOD:", add_canopy_fill(far, leaf_idx))
 print("tree faces full", len(src.polygons), "far", len(far.polygons), "leaf islands", len(islands))
 
 # ---------------------------------------------------------------- exclusion zones (model frame)
@@ -112,7 +118,7 @@ root = bpy.data.objects.new("V_Vegetation_Root (site coords)", None); top.object
 
 def place(col, mesh, name, x, y, scale, rz=None, sink=0.15):
     o = bpy.data.objects.new(name, mesh); col.objects.link(o); o.parent = root
-    o.location = (x, y, ground_z(x, y) - sink)
+    o.location = (x, y, site_height(x, y) - sink)
     o.rotation_euler = (random.uniform(-0.04, 0.04), random.uniform(-0.04, 0.04), rz if rz is not None else random.uniform(0, 2 * math.pi))
     o.scale = scale
     return o
@@ -126,7 +132,7 @@ while y <= Y1:
     x = X0
     while x <= X1:
         px, py = x + random.uniform(-4.5, 4.5), y + random.uniform(-4.5, 4.5)
-        if ground_z(px, py) > SEA_Z + 4.0 and not in_zone(px, py) and dist_walk(px, py) > 5.5 and random.random() < 0.82:
+        if ground_z(px, py) > SEA_Z + 4.0 and not in_zone(px, py) and not in_footprint(px, py, 3.5) and dist_walk(px, py) > 5.5 and random.random() < 0.82:
             near = dist_visitor(px, py) < 45
             s = random.uniform(2.3, 3.6); sz = s * random.uniform(0.9, 1.15)
             place(trees, ME["PH_IslandTree02"] if near else far, f"Tree_{'near' if near else 'far'}_{nt + nf:03d}", px, py, (s, s, sz))
@@ -145,7 +151,7 @@ nu = 0
 for k in range(5000):
     px, py = random.uniform(-120, 140), random.uniform(-10, 160)
     d = dist_visitor(px, py)
-    if not (2.8 < d < 22) or in_zone(px, py) or dist_walk(px, py) < 2.4 or ground_z(px, py) < SEA_Z + 4: continue
+    if not (2.8 < d < 22) or in_zone(px, py) or in_footprint(px, py, 1.0) or dist_walk(px, py) < 2.4 or ground_z(px, py) < SEA_Z + 4: continue
     if random.random() > (1.1 - d / 24): continue          # denser close to paths
     nm, (a, b) = random.choice(UND); s = random.uniform(a, b)
     place(under, ME[nm], f"Understory_{nm[3:]}_{nu:03d}", px, py, (s, s, s), sink=0.05); nu += 1

@@ -17,9 +17,9 @@ The goal is a digital twin as close as possible to the real site. Legend: ✅ ha
 |---|---|---|---|---|---|
 | Approach road, car parks, paintball zone | ⚠️ satellite | ⚠️ 2024 SV at gate only | — | ⚠️ | Road up the hill, VIP car park and paintball park not modelled |
 | B01–B02 gate | ✅ ±3 m | ✅ 2013 + 2024/25 photos | ✅ passage | ⚠️ | **Model shows the 2013 look.** The current gate (2024/25) has block letters, flags and posters. Decide which era to model. |
-| B03–B08 plaza, kiosk, watchtower, café, toilets | ✅ ±4–5 m | ✅ | ❌ shop/office interiors | ⚠️ posters are stand-ins | Kiosk roof colour wrong; checkpoint gate (G003) not modelled |
+| B03–B08 plaza, kiosk, watchtower, café, toilets | ✅ ±4–5 m | ✅ | ⚠️ enterable, layouts assumed (Nov 27) | ⚠️ posters are stand-ins | Checkpoint gate (G003) not modelled |
 | B09 walkway (≈140 m) | ✅ ±3 m | ✅ | n/a | ⚠️ | **Exhibits along it (flags, uniform mannequins, notice boards, G009) not modelled** |
-| #29 tunnel entrance (was "B12") | ✅ | ✅ | ⚠️ described (chamber, hoist, escape stair), **no dimensions** | ⚠️ | Interior tunnel/chamber not modelled |
+| #29 tunnel entrance (was "B12") | ✅ | ✅ | ⚠️ chamber modelled from the description (no dimensions); hoist and escape stair not modelled | ⚠️ | Enterable from the walkway (Nov 27) |
 | B13 garden huts, bamboo | ⚠️ | ✅ (Tye 2013) | — | — | Bamboo clumps and gravel beds missing |
 | B14 courtyard + Senior British Army Residence replica | ✅ | ✅ | — | ⚠️ | ✅ 3-storey replica modelled |
 | B15 blue barrack, B16 trail | ✅ | ✅ | ❌ | ⚠️ | — |
@@ -49,6 +49,49 @@ The goal is a digital twin as close as possible to the real site. Legend: ✅ ha
 8. Kiosk upper roof: dark timber shingle.
 9. Add walkway exhibits (flags, mannequins, boards), bamboo clumps and gravel beds.
 10. Add the **Senior British Army Residence** replica façade (3 storeys, central tower).
+
+## 3b. Site-map fixes (27 Nov 2026): floating bases and enterable buildings ✅
+- Floating bases: the terrain is fitted to every model's real outline (`tools/ground_pads.py`, `tools/ground.py`).
+  24 → 0 structures float.
+- Enterable buildings: all buildings are hollow, with real doors and windows, floors and fittings. See survey section 9,
+  "Enterable buildings and ground fit".
+- Overlaps resolved within the stated accuracy: #29 snapped into the walkway wall, café moved 2.5 m, walkway start
+  trimmed, 18 sketch placeholders spaced apart.
+- `tools/check_sitemap.py` runs five automatic checks. All pass.
+- Still needed from a site visit: real interior layouts and dimensions, and where the retaining walls between
+  levels actually are.
+
+## 3c. Interior furnishings (27 Nov 2026) ⚠️
+- 879 props in 43 rooms (`site_structures/penang_war_museum_I_interiors.blend`).
+- Only 12 are survey-confirmed (`source = survey`): the ticket-office flags, AC unit, mannequin and COUNTER sign, the
+  AMMUNITION HOIST sign, the earthen jars, and the cook-house net curtain and logs.
+- The rest are typical 1940s fort furnishings (`source = typical`).
+- **Needed from a site visit:** photos of every room's actual contents, so each `typical` recipe can be replaced by what
+  is really displayed.
+
+## 3d. Full building review (28 Nov 2026) ✅
+- Every structure was checked outside and inside: 8 automated checks, plus 181 rendered views reviewed by eye.
+- 10 flaws were fixed (survey section 9, "Full building review"). All checks pass.
+
+## 3e. Tunnel experience (28 Nov 2026) ⚠️
+- The #29 tunnel system is walkable: passage, chamber, escape shaft with rock cutting, hoist chute and hill-road shaft.
+- The other portals have corridors ending at locked grilles.
+- The layout is estimated from the descriptions; only the 1.2 × 2.2 m passage section is measured.
+- **Needed from a site visit:** tunnel lengths and turns, chamber size, the surface exits' positions, and what lies
+  behind the other portals.
+
+## 3f. Final full pass (28 Nov 2026) ✅
+- Every structure rendered from four sides plus two views per room: 374 tiles in `renders/final_review/`.
+- Five flaws fixed: stepped arched end walls, earth behind the tunnel grilles, gaps under doorways, solid rifle racks, roof tiles used as ceilings. Re-renders are in `renders/final_review_fixed/`.
+- Check 10 (stairs walkable) added. All 10 checks pass.
+- Left as is: B14's courtyard sits in a cut with a bare earth bank on the uphill side. A retaining wall needs a photo of the real edge.
+- **Entrance ground fix:** the gate drive is now a ramp up to the plaza, buried posts and lamps are fixed, and the gun/AA pits are open again. Check 11 (nothing buried) and check 12 (every post/pillar foot meets what's under it) added; the walkway deck, the #29 hill-shaft enclosure and the gate lamps were fixed, plus check 13 (interior props rest on real surfaces) and check 14 (no prop reaches into a wall); all 14 pass. **Needed from a site visit:** the real drive gradient and where the plaza level starts. Also the step between the plaza's back bed and the toilet block (1.1 m), which is graded in the model and may really be a retaining wall.
+
+## 3g. Furniture pass (29 Nov 2026) ✅
+- **Floating props:** 16 fixed: café and exhibit souvenirs, cook-house pots and baskets, oil lamps, pillbox rifles. Pillbox gun ledges lengthened to 1.2 m. Check 13 made stricter.
+- **Overlapping furniture:** the office flags and the store crate stacks fixed. Check 15 added.
+- **Furniture at windows:** nine hung boards moved off windows; a cabinet, a mannequin and a flag moved away from windows. Check 16 added (144 windows).
+- All 16 checks pass, 766 props. **Needed from a site visit:** where the real notice boards, maps and display cases hang and stand in each room. The current layout is typical, not surveyed.
 
 ## 4. What only an on-site visit can provide (biggest remaining gaps)
 | Need | Why | How (suggested) |

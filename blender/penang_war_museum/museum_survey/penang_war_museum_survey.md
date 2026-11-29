@@ -446,7 +446,7 @@ by survey ID**, placed at the surveyed model x/y. All files share origin O, so l
 | `site_structures/penang_war_museum_B14_courtyard.blend` | B14 steel pergola with vine canopy, wooden fort model, fenced exhibit, stone wall | Street View |
 | `site_structures/penang_war_museum_B15_B16_barrack_trail.blend` | B15 blue barrack (bamboo-screened windows, handrail walkway); B16 jungle trail, noose display, info pillar | Street View |
 | `site_structures/penang_war_museum_B17_gun_emplacement.blend` | **B17 gun pit** (r 4.25 m, −1.1 m) with parapet, pivot, racer ring, 24 holdfast bolts, ammunition recesses with grilles, rear trench, ready magazine, terrace, steps, lookout hut, display shell | Photo Sphere 2017 |
-| `site_structures/penang_war_museum_V_vegetation.blend` | **Poly Haven vegetation across the whole site (CC0):** 404 Island Tree 02 instances (~41 full-detail near visitor areas, ~363 far LOD that keeps ~30 % of leaf cards scaled ×1.45 with decimated wood), plus ~150 understory plants near the paths (Pachira, Shrub 04, Fern 02, Calathea, Anthurium). All seated on the terrain; they avoid every structure footprint, the walkway corridor, the gate/plaza and the approach road. Rebuild with `tools/build_vegetation.py`. | Poly Haven + survey CSV |
+| `site_structures/penang_war_museum_V_vegetation.blend` | **Poly Haven vegetation across the whole site (CC0):** 404 Island Tree 02 instances (~41 full-detail near visitor areas, ~363 far LOD that keeps ~30 % of leaf cards scaled ×1.45 with decimated wood), plus ~150 understory plants near the paths (Pachira, Shrub 04, Fern 02, Calathea, Anthurium). All seated on the terrain; they avoid every structure footprint, the walkway corridor, the gate/plaza and the approach road. Leaf alpha is boosted and far trees get crown volumes (`tools/foliage.py`), so the canopy reads full from the site-map cameras. Trees stand on the fitted ground (`tools/ground.py`). Rebuild with `tools/build_vegetation.py`. | Poly Haven + survey CSV |
 | `site_structures/penang_war_museum_S_satellite_placeholders.blend` | S1–S6 massing placeholders | Satellite only |
 | `site_structures/penang_war_museum_R_sketch_relics.blend` | R01–R37 and named sketch features as **approximate massing**: barracks, cook houses, pill boxes, tunnel portals, observation post, AA pit, gun bays, gallow, guillotine, trench, booby-trap stakes, well, water tanks, jetty, slipway, car parks. R36 Canon uses the Poly Haven `cannon_01`; R35 Armoury uses Poly Haven crates and ammo boxes. | Sketch map (±30 m) |
 | `site_structures/penang_war_museum_PB1_pillbox_loaf_cupola.blend` | Rectangular "loaf" pillbox with round cupola, furnished interior. Candidate model for sketch-map pill boxes R01, R02, R37 and the coastal pill boxes. **Not placed on the site map; generic type.** | Penang sample photos |
@@ -487,6 +487,240 @@ How the structures sit on the terrain:
 - Terrain accuracy is about ±1 m along the Street View paths and about ±3–6 m elsewhere (SRTM resolution plus canopy uncertainty). The real hill likely has steeper local banks than a 30 m model shows.
 - Materials are procedural, so no textures are needed. Entrance 2 uses packed Poly Haven textures.
 - R and F models are placeholders until the site is photographed.
+
+### Enterable buildings and ground fit (27 Nov 2026)
+Two flaws were reported in the site map: some building bases floated above the ground, and several buildings could not be
+entered. Both are fixed, and five automatic checks guard them (`tools/check_sitemap.py`).
+
+**Why bases floated:** each model sits at the terrain height of one point (its root), but the terrain was only flattened
+under the CSV footprint size, which is smaller than most real models. On a slope the downhill side hung in the air: the
+café by 1.9 m, the blue barrack by 1.7 m. Overlapping approximate positions made it worse. Before the fix, 24 of 62
+structures floated by more than 15 cm.
+
+**What changed in the ground:**
+- `tools/ground_pads.py` measures every model's real outline. `tools/ground.py` levels the terrain under each outline + 3 m
+  at the model's floor height (higher floor wins where two meet) and blends back to the slope over 6 m. Doorway approaches
+  are kept level.
+- The terrain grid is now 2 m (was 4 m).
+- The terrain is cut out under every ground floor and both pits: B17 gun pit and #30 AA pit.
+- Trees are seated on the same fitted ground.
+- The watchtower (B05) now stands at plaza level (+1.16 m) instead of the slope below.
+- The jungle trail (B16) and the S1 clearing follow the natural slope.
+
+**Enterable buildings** (hollow shells with real openings, floors and simple fittings, instead of solid boxes with painted doors):
+
+| Structure | Now |
+|---|---|
+| B07 café / souvenir | door (open), serving window, side windows; counter, shelves, display tables |
+| B08 toilets | two doorways (open camouflage doors), high louvre openings, partition, cubicles, basins |
+| B15 blue barrack | raised timber floor, door, 4 front + 3 rear window openings (bamboo screens kept), bunks, table |
+| B03 ticket office (plaza file) | real doorway with open door, 3 rooms with inner doorways, counter, desk, shelves |
+| Gate left pier (gate file) | guard room with a doorway onto the passage and a road-side window |
+| #29 tunnel entrance | open camouflage door into a hollow barrel vault: cream walls, timber beams, benches, log stools, framed pictures, bulbs, "ESCAPE ROUTE TO TOP" sign |
+| Colonnade barracks / cook houses / quarters (R03, R06, R09–R18, R20–R22) | rooms behind the verandah with door and window openings, inner doorways; the 2-storey Indian quarters have an enterable upper floor via the external stair |
+| Tunnel portals (R08, R23, R26, generator/torture room) | open arch into a short walk-in tunnel (dark beyond: not surveyed) under an earth cover |
+| Pillboxes (R01, R02, R37) | hollow octagon, rear doorway, real loophole slots, gun shelf |
+| Armoury (R35) | hollow vault, doorway, rifle racks |
+| Observation post (R24) | doorway, ladder to an upper floor with real view slits |
+| S2–S6, R04, R19 placeholders | hollow with doorway (open door) and window openings |
+
+**Position adjustments (all within the stated accuracy):**
+- **#29 tunnel entrance:** its vault straddled the covered walkway and its retaining wall. It now opens off the walkway
+  through the hill-side retaining wall: wall opened, floor level with the walkway deck.
+- **B07 café:** moved 2.5 m north; at the CSV point it intersected the toilet block (±4 m survey).
+- **Walkway (B09) start:** trimmed 1.5 m so it begins at the toilet-block wall (its first vertex was inside the block).
+- **S5b grey annex:** placed beside the hall instead of 4 m inside it.
+- **Sketch-map placeholders (±30 m):** 18 overlapping ones spaced apart by `tools/separate_relics.py`, median 2.5 m,
+  largest R03 at 11.2 m. Offsets are in `tools/relic_offsets.json`.
+- The CSV still holds the fitted/surveyed positions. The builders apply these adjustments.
+
+**Checks after the fix** (`check_sitemap.py`):
+
+| Check | Result |
+|---|---|
+| Floating > 15 cm | 0 of 68 structures |
+| Terrain through floors | 0 of 42 |
+| Blocked doorways | 0 of 21 |
+| Blocked fronts | 0 of 19 |
+| Other geometry inside rooms | 0 of 46 |
+
+Eye-level renders are in `renders/enterable/`.
+
+**Still approximate:**
+- Interior layouts are plausible rather than surveyed (no interior photos or measurements except the #29 chamber description).
+- Where two models at different levels meet, the lower one has a plain earth step rather than a modelled retaining wall.
+
+### Interior furnishings (27 Nov 2026)
+**Overview:**
+- **File:** `site_structures/penang_war_museum_I_interiors.blend`, collection `PWM_I_Interiors`, linked into the site map.
+- **Script:** `tools/build_interiors.py`.
+- **Count:** 879 props in 43 rooms.
+- **Labelling:** every prop has a custom property `source`. `survey` means the item is named in this document (12 props).
+  `typical` means a period-appropriate assumption with no photo (867 props). Keep that distinction when presenting the twin.
+
+**Props:**
+- **26 Poly Haven models (CC0, 1k):** baked to plain meshes in `assets_baked/PH_interior_props.blend` by `tools/bake_props.py`.
+  - The Wooden Chair 01 source mesh is 2.27 m tall, so a procedural camp chair replaces it.
+  - The suitcase file holds two variants; one is used.
+- **Older baked props:** crates, ammunition boxes, jerrycan, binoculars.
+- **Procedural items:** soldier mannequin, flags (Malaysian, US, British), AC unit, net curtain, log pile, wall map, artillery
+  shells, mortuary slab with sheet, COUNTER and AMMUNITION HOIST signs.
+
+| Room | Survey items (`source = survey`) | Typical items (assumed) |
+|---|---|---|
+| B03 ticket office | Malaysian and US flags, wall AC unit, soldier mannequin in jungle uniform, COUNTER sign (section 3, B03) | office desk, chair, cabinet, wall clock |
+| B07 café / souvenir | (book rack and pennants already modelled) | shelves, basket, suitcase, binoculars, ammunition box, jerrycan |
+| B15 blue barrack | — | kit boxes at the bunks, oil lamp, rifle |
+| #29 ammunition chamber | AMMUNITION HOIST sign (section 10) | ammunition boxes, artillery shells |
+| #5 open theatre (teal shed) | large earthen jars (section 10) | — |
+| #12 / #17 cook houses | net-curtained doorway, logs (G008) | barrel stove, enamel pots, ceramic jars, basket, table |
+| #6, #13–#16, #18, #20–#22 barracks (both storeys of #13–#16) | — | iron bedsteads with a kit box at each foot, rifle, oil lamp, jerrycan |
+| #3 office, #11 intelligence room | — | metal desk, chair, clipboard, binder, cabinet, shelves, wall map, clock; radio transceiver in #11 |
+| #9 infirmary | — | bedsteads, medical box, cabinet |
+| #10 officers' quarters and dining | — | dining table, 4 chairs, cabinets, clock, oil lamp |
+| #4 mortuary | — | two concrete slabs with white sheets (no figures), medical box |
+| #19 lock-up | — | stool, bucket |
+| #35 armoury (and coastal armoury) | — | rifles lying on both racks, crate, ammunition boxes |
+| #1, #2, #37 pillboxes | — | rifle on the gun shelf, ammunition box, stool |
+| #24 observation post | — | binoculars and stool on the upper floor, ammunition box below |
+| #8 communication centre tunnel | — | table, radio transceiver, stool, oil lamp |
+| #23 / #26 tunnels, generator / torture room | — | crate, or barrel and toolbox, oil lamp |
+| S2 / S5 halls (exhibition) | — | mannequin, British flag, display tables with shells, ammunition box, binoculars, framed photos, rifle |
+| S5b / S6 (stores) | — | steel shelves, barrels, crate, jerrycan, toolbox |
+| S3 / S4 huts, gate guard room | — | stool, basket / oil lamp |
+
+**Fuller rooms (28 Nov 2026):** a second pass (`fill()` in `build_interiors.py`) runs on every room of 18 m² or more:
+- ceiling lamps along the centre line, hung below the measured ceiling;
+- notice boards on the end walls and framed pictures on the back wall, placed only where a ray finds solid wall
+  behind them (never over a window opening);
+- furniture by room type:
+  - barracks and infirmary: a second bed row along the front wall, leaving a central aisle, plus mess tables where they fit;
+  - cook houses: prep tables with pots, rice sacks, water jars and shelves;
+  - offices: a map table with chairs;
+  - exhibition halls: extra display tables, a second mannequin and crates;
+  - stores: stacked crates.
+
+**Ticket office roof gap closed (28 Nov 2026):** the walls stopped at 2.8 m under a mono-pitch roof (2.85–3.75 m), leaving
+a strip of daylight up to 0.88 m. `tools/patch_entrances.py` (second, guarded patch) now extends all four walls up to the
+roof slope.
+
+**How the props are placed:** each prop is placed with a collision test against the building's walls, partitions and
+fittings and against the other props. A 1.0 × 1.4 m entry zone inside every door and portal is never furnished.
+`check_sitemap.py` check 6 confirms that no doorway is blocked: 0 of 21.
+
+**Still assumed:**
+- Only the 12 survey items are evidence; every other layout and object is an assumption.
+- Interior photos from a site visit should replace the `typical` sets room by room. Change a recipe in
+  `build_interiors.py` and rebuild that one file.
+
+### Full building review (28 Nov 2026)
+**How:**
+- **Automated:** `tools/check_sitemap.py` has 8 checks, adding *roofs* (from every room, straight up hits its own roof) and
+  *wall gaps* (no daylight between wall tops and roof).
+- **Visual:** `tools/review_buildings.py` rendered every structure from the front three-quarter and the back three-quarter,
+  plus one view inside every room. That's 181 labelled views on 16 contact sheets in `renders/review/`.
+- **Re-check:** each fixed building was re-rendered (`renders/review_fixed/`).
+
+**Flaws found and fixed:**
+
+| Flaw | Where | Fix |
+|---|---|---|
+| Square holes in the terrain at the corners | octagonal pillboxes (R01, R02, R37, coastal) | terrain cut follows the floor's real outline, not its bounding box (`ground_pads.py`) |
+| No doorway | R24 observation post | `pwm_lib._wall_run` now handles openings stacked at the same wall position (door + view slit) |
+| Concrete tank slab through the walk-in tunnel | R23 underground water tank | slab moved behind the tunnel, at ground level |
+| Earth cover open at the back, gap to the mound, crack beside the tunnel | tunnel portals R08, R23, R26, generator / torture room; R29 | cover hugs the tunnel and has a closed back end |
+| Open back gable | R05 teal shed | back gable wall added |
+| No railing on the upper verandah | two-storey quarters #13–#16 | steel railing, open at the stair end |
+| Modern red hazard drums | generator room, torture chamber, stores S5b / S6 | removed (jerrycans, crates) |
+| Guard room open to the sky | gate left pier | roof slab (`patch_entrances.py`, third guarded patch) |
+| Grass clearing half-buried with ragged edges | S1 parade ground | draped on the final terrain mesh (0.5 m grid, higher triangle split) |
+| Daylight above the walls | B03 ticket office | walls extended to the roof (earlier the same day) |
+
+**After the fixes:**
+- All 8 checks pass: 0 of 68 floating, 0 of 42 floors, 0 of 21 doorways, 0 of 19 fronts, 0 of 46 rooms with intrusions,
+  0 of 21 door paths, 0 of 45 rooms open to the sky, 0 of 30 rooms with wall gaps.
+- The relic spacing was re-run after the R23 change and is stable.
+
+**Not flaws in the models:** the blue patches in the isolated exterior views are terrain cut-outs under other buildings'
+floors, which those views hide. Some interior tiles look grey or blocked only because the review camera landed in a wall;
+small and round rooms are now shot from the centre.
+
+### Tunnel experience (28 Nov 2026)
+`site_structures/penang_war_museum_R29_tunnel_entrance.blend` is now a walkable tunnel system under the hill. It was laid out
+from the section 10 descriptions. The only measured figure is the 1.2 × 2.2 m passage; every length and position is an
+estimate.
+
+| Part | What you can do / see | Survey basis |
+|---|---|---|
+| Facade on the walkway | open camouflage door, "29" plate, AMMUNITION STORAGE sign, dedication plaque | photos (section 10) |
+| Entrance passage | 1.2 × 2.2 m, about 9.8 m straight into the hill; ceiling bulbs on a cable; AMMUNITION LOCKER recess and sign | "a straight concrete tunnel about 1.2 m wide and 2.2 m high, lit by bulbs" |
+| Ammunition chamber (gallery) | barrel vault with cream walls, timber beams, benches, log stools, framed pictures, ammunition boxes, shells | chamber description |
+| Escape route | door in the chamber's back wall → short passage → narrow shaft with a steep steel stair (chequer treads, handrail) → moss-covered rock cutting with chequer-plate concrete steps and a handrail to the surface; inscription plaque; ESCAPE ROUTE TO TOP sign | "escape route to the top" and "steep steps going up" |
+| Ammunition hoist | opening in the chamber's back wall → inclined chute (35°, about 5 m) with timber guide rails rising to a grilled concrete mouth in the hillside; AMMUNITION HOIST sign | "ammunition hoist" |
+| Shaft from the old hill road | vertical shaft from the passage roof to a concrete collar on the hillside, with ladder rungs, a steel mesh-panel enclosure, an arched steel frame with winch and a cable down into the passage, and a white lattice MERBAHAYA gate | "shaft going down to the ammunition chamber" and "ammunition shaft entrance" |
+
+**Other tunnel portals (#8 command centre, #23 water tank, #26 tunnel, generator / torture room):** behind each short
+tunnel there's now a 4 m bulb-lit corridor ending at a locked steel grille gate, with darkness beyond. What lies further
+in was never surveyed, and the gate says so honestly.
+
+**Terrain:** the hill is kept at least 0.5 m above every underground part. At the facade, the step from walkway level
+up to the hillside is hidden inside the facade wall, and the terrain is cut open through the doorway, the shaft mouths
+and the rock cutting.
+
+**Checks:** a ninth check now confirms that no door or portal opening has terrain inside it. All 9 checks pass.
+
+**Walk-through renders:** `renders/tunnel_walkthrough/` (12 views).
+
+**Final visual pass (28 Nov 2026):** every structure re-rendered from four sides plus two views per room (374 tiles,
+`renders/final_review/`). Fixed: smooth arched end walls on the armouries, the #29 chamber and the earth covers; earth no
+longer pokes in behind the portal grilles (pure darkness beyond the gate); floors now run through every doorway (no gap
+under the doors underground); open timber rifle racks in the armouries; painted ceilings in S2, S5, S5b and S6. A tenth
+check confirms that every stair run is walkable. All 10 checks pass. Re-renders of the fixed buildings:
+`renders/final_review_fixed/`.
+
+**Entrance ground fix (28 Nov 2026):** the gate was modelled on flat ground and the plaza behind it is 1.16 m higher, so
+the ground fitting buried the gate's passage posts, kerbs and driveway, and the plaza's garden lamps sank. Now:
+- the drive climbs as a ramp from just inside the gate to the plaza, with the passage posts and roof following it;
+- the plaza lamps (wall-bracket lanterns that had no post) now stand on cast-iron posts, and the gate lamps sit on top of the kerb;
+- the ground is fitted with "a model's own footprint wins" and distance-blended slopes between neighbours;
+- the café stands one step above the plaza it opens onto;
+- the annex is at its hall's level;
+- small buildings have foundation skirts;
+- the gun and AA pits are open again (an old bug had filled them).
+
+**Posts and pillars across the site:** a scan of every slender upright part (635) found three real problems:
+- the covered walkway deck was under the ground in places (draped only at its segment corners, and covered by the #29
+  and toilet-block aprons), so its post plinths and the uniform mannequins stood in the grass;
+- the #29 hill-shaft safety enclosure was level on a slope (posts floating or buried);
+- the gate lamps had their bases inside the kerb.
+
+All are fixed, and check 12 now covers this. **Interior props:** a scan of all 770 props found 25 sitting wrong:
+- items on tables hovering a few cm above the real table tops;
+- binoculars sunk inside ammunition boxes;
+- two picture frames overlapping;
+- the armoury rifles floating after the racks were opened up;
+- the COUNTER sign hanging in mid-air.
+
+Props are now settled onto the real surface under them, rifles stand upright in the rack slots, and the sign stands on
+the counter. Check 13 covers this. A wall scan found the bed beside each barrack partition reaching 4 cm into it (27 beds) and the R24 observation-post
+binoculars set into the upper floor slab. Props now slide out of any wall they touch, and check 14 covers this. A new check 11 confirms that no post, lamp, sign or board is buried. All 14 checks pass. Before and after renders are in
+`renders/entrance_ground_fix/` and `renders/walkway_ground_fix/`.
+
+**Furniture pass (29 Nov 2026):** three more scans of every room.
+- **Floating:** 16 props hung in the air.
+  - Souvenirs in the café (it had no table at all) and on the S2/S5 display tables (the tables had moved, the items had not).
+  - Cook-house pots and baskets, oil lamps half off their tables.
+  - The pillbox rifles: the gun ledge was 0.5 m long, too short for a 1.1 m rifle. The ledges are now 1.2 m in all seven pillboxes (`tools/patch_gun_shelves.py`).
+
+  Items now stand on the table actually placed, and a raised item must rest on something with 60 % of its base.
+- **Overlapping:** two office flags passed through each other (a box test can't see identical items side by side), and the store-room crate stacks were set too close. Props are now also tested mesh against mesh.
+- **Blocking windows:** nine map and notice boards hung over windows (R11's covered its window completely), and a cabinet, a mannequin and a flag stood in front of others. Wall items now need solid wall behind their whole back, and tall furniture may not stand in front of a window. Beds just above a barrack sill and rifles on a loophole ledge are allowed.
+
+Checks 13 (stricter: any height, overhangs), 15 (furniture overlap) and 16 (windows, 144 found geometrically) cover
+this. All 16 checks pass with 766 props. One S5 picture frame was dropped: the hall has no window-free wall left for it.
+
+**Still needed from a site visit:** the real tunnel length and any turns, the chamber's size, where the escape stair,
+hoist and hill-road shaft really surface, and what lies behind the other portals.
 
 ## 10. Relic catalogue: photo-confirmed details (added during the audit)
 

@@ -40,6 +40,37 @@ body { background: radial-gradient(1200px 600px at 70% -10%, rgba(0,212,255,.10)
 .grain::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .06; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
 
+/* ---- landing hero night sky (_night_skyline.html) ---- */
+.night-sky { background: radial-gradient(ellipse at 76% 22%, #13304f 0%, #0A192F 45%, #040a15 100%); }
+.night-sky svg * { transform-box: fill-box; }
+/* phones: show the moon side at a fixed size (240vw wide, 16:9) and continue the ground below it */
+@media (max-width: 767px) { .sky-art { left: auto; right: 0; bottom: auto; width: 240vw; height: auto; aspect-ratio: 16 / 9; }
+  .night-sky { background: linear-gradient(to bottom, transparent calc(135vw - 2px), #050c18 0), radial-gradient(ellipse at 70% 10%, #13304f 0%, #0A192F 45%, #040a15 100%); } }
+.twinkle { animation: twinkle 4s ease-in-out infinite; }
+.d1 { animation-delay: 1.3s !important; } .d2 { animation-delay: 2.6s !important; } .d3 { animation-delay: 3.4s !important; }
+@keyframes twinkle { 0%,100% { opacity: .9; } 50% { opacity: .2; } }
+.moon-pulse { transform-origin: center; animation: moonPulse 7s ease-in-out infinite; }
+@keyframes moonPulse { 0%,100% { opacity: .85; transform: scale(1); } 50% { opacity: 1; transform: scale(1.05); } }
+.cloud { animation: cloud 38s ease-in-out infinite alternate; }
+@keyframes cloud { from { transform: translateX(-120px); } to { transform: translateX(140px); } }
+.beam { transform-box: view-box; transform-origin: 1420px 470px; animation: beam 9s ease-in-out infinite; }
+@keyframes beam { 0%,100% { opacity: .15; transform: rotate(-4deg); } 50% { opacity: .75; transform: rotate(5deg); } }
+.lit { animation: flicker 6s infinite; opacity: .75; }
+.lamp { animation: flicker 4.5s infinite; }
+.swing { transform-box: view-box; animation: swing 5s ease-in-out infinite; }
+@keyframes swing { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+.ghost { opacity: 0; animation: ghost 16s ease-in-out infinite; }
+@keyframes ghost { 0%,10% { opacity: 0; transform: translate(0,0); } 35% { opacity: .7; transform: translate(50px,-8px); }
+  60% { opacity: .5; transform: translate(110px,-2px); } 80%,100% { opacity: 0; transform: translate(150px,-12px); } }
+.bat { position: absolute; width: 56px; height: 24px; opacity: .9; animation: batFly 18s linear infinite; }
+.bat .wing { transform-box: fill-box; transform-origin: center; animation: flap .32s ease-in-out infinite alternate; }
+.bat.b1 { top: 18%; animation-delay: 0s; }
+.bat.b2 { top: 28%; width: 40px; animation-duration: 23s; animation-delay: -9s; }
+.bat.b3 { top: 12%; width: 32px; animation-duration: 27s; animation-delay: -16s; }
+@keyframes batFly { 0% { left: 105%; transform: translateY(0); } 25% { transform: translateY(-30px); } 50% { transform: translateY(20px); }
+  75% { transform: translateY(-14px); } 100% { left: -8%; transform: translateY(0); } }
+@keyframes flap { from { transform: scaleY(1); } to { transform: scaleY(-.35); } }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 
 /* ---- viewer UI ---- */

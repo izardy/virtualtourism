@@ -84,3 +84,14 @@ Request: "considering the app landing page, it seemed like prioritize the museum
 - **Wording made generic:** "Why virtual tourism?" and the site-wide meta description and footer ("not affiliated with the sites shown"; credits now list SRTM instead of OpenStreetMap).
 - **Route:** `main.index` passes all destinations.
 - **Checked:** headless Edge at 1280×800 and 390×844, with no console errors.
+
+## As built: Kiroween night hero (2026-11-29)
+Request: "at landing page, the background use museum perang entrance … as if the game is about muzium perang only, can u think something different? and follow kiroween theme?"
+
+- **No photo:** the hero no longer uses the first destination's `hero_image`. The backdrop is `_night_skyline.html`, an inline SVG plus CSS (no extra requests), marked `aria-hidden`.
+- **Scene:** a generic heritage skyline in silhouette (fort wall with a bastion and a cannon, colonial clock tower, shophouse row, domed hall, temple with upturned eaves, palms, a dead tree, far hills with a pagoda and a lighthouse) under a full moon with a cyan halo.
+- **Motion:** twinkling stars, a soft cloud drifting across the moon, a sweeping lighthouse beam, flickering lit windows, a swinging lantern, three flapping bats and a faint ghost drifting along the fort wall. All of it stops under `prefers-reduced-motion`.
+- **Colours:** only the theme palette (navy shades, cyan `#00D4FF`, pale cyan `#bfe9f5`, white). The existing fog, wisps, vignette and grain stay on top.
+- **Phones:** below 768 px the art is pinned to the right edge at 240 vw (16:9), so the moon, temple and lighthouse side stays in view, and the ground colour continues below it.
+- **Chapter 1 section** still shows the Muzium Perang photo, because that section is about the site.
+- **Checked:** headless Edge at 1440×860 and 390×844, no console errors.

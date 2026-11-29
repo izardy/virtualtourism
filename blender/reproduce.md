@@ -48,17 +48,28 @@ penang_war_museum/
     ├── penang_war_museum_sitemap_topview.svg/.png, *_sketch_overlay.svg/.png   ← 2-D site map
     ├── sitemap3d_terrain_*.png                   ← renders of the 3-D site map
     ├── screenshots/   P*, SAT*, REF*, gallery/G*  ← Street View, satellite, reference and visitor-photo captures
-    ├── renders/                                   ← close-up check renders of each structure
+    ├── renders/                                   ← close-up check renders of each structure; renders/enterable/ = eye-level views
+    ├── assets_baked/                              ← Poly Haven props baked to plain meshes (cannon, crates, ammo boxes…)
     └── tools/
         ├── fetch_srtm.py        1. download SRTM elevation grid → terrain_srtm.json
         ├── fit.py               2. fit sketch-map pixels → metres → transform.json
         ├── make_sitemap.py      3. 2-D SVG site map + the points CSV
         ├── terrain.py           4. calibrated ground-height function z_model(x, y)
-        ├── pwm_lib.py           5. shared Blender helpers (materials, Part builder, root(), finish())
-        ├── build_structures.py  6. one target per structure file
-        ├── build_vegetation.py  7. Poly Haven tree + understory scatter
-        ├── assemble_sitemap.py  8. links all structure files + builds the terrain mesh, sea, cameras
-        ├── render_check.py      9. framed preview render of any .blend
+        ├── pwm_lib.py           5. shared Blender helpers (materials, Part builder, root(), shell(), finish())
+        ├── build_structures.py  6. one target per structure file (enterable buildings)
+        ├── patch_entrances.py      one-off: makes the two hand-modelled entrance files enterable
+        ├── patch_gun_shelves.py    one-off: pillbox gun ledges 0.5 → 1.2 m in an existing sketch-relics file
+        ├── ground_pads.py       7. measures every model's real footprint → ground_pads.json
+        ├── separate_relics.py      spaces apart overlapping ±30 m placeholders → relic_offsets.json
+        ├── ground.py               final ground height site_height(x, y) shared by terrain + vegetation
+        ├── bake_props.py           Poly Haven props → one library of plain meshes (one process per asset, then merge)
+        ├── build_interiors.py      furnishes every room → site_structures/<site>_I_interiors.blend
+        ├── build_vegetation.py  8. Poly Haven tree + understory scatter
+        ├── foliage.py              leaf-alpha boost + crown volumes so distant trees don't look bare
+        ├── assemble_sitemap.py  9. links all structure files + builds the fitted terrain mesh, sea, cameras
+        ├── check_sitemap.py    10. automatic checks: floating, terrain in floors, blocked doors, intrusions
+        ├── render_views.py         site-map camera renders + eye-level interior views
+        ├── render_check.py         framed preview render of any .blend
         ├── render_focus.py         close-up renders of objects by name prefix
         └── sketch.jpg              the museum's own sketch map (copy of REF02) used by fit.py / make_sitemap.py
 ```
@@ -250,6 +261,24 @@ PWM: all 20 checkpoints agree within 0.8 m. The gate is 68.6 m above sea level (
 6. **Materials** are procedural (`NM()` = noise + colour ramp + bump, in object space, no UVs needed), with colours from the survey palette section: weathered concrete, brick, rubble, timber, camouflage, zinc roof, teal render, and others. Look shader nodes up by type, never by name.
 7. `finish(top, path, label)` marks the collection as an asset, packs, and saves. It refuses to overwrite.
 
+### Make every building enterable (don't model buildings as solid boxes)
+A visitor must be able to walk in. Never build a building's walls with one solid `boxz`, and never "paint" a door with a
+dark panel. Use the hollow-shell helpers in `pwm_lib.py`:
+
+| Helper | What it builds |
+|---|---|
+| `shell(col, parent, name, L, W, H, wall_mat, openings, t=0.2, loc=…, floor_z=0, floor_mat=…)` | Four walls with **real openings** plus a floor slab named `<name>_Floor`. `openings = {"S": [(offset, width, height, sill)], "N": …, "E": …, "W": …}`, where S is the local −y face (front). A sill of 0 makes a doorway. `floor_z > 0` gives a raised floor on a plinth. |
+| `door_leaf(part, hinge, width, height, wall_dir_deg, open_deg)` | An **open** door leaf swung into the room. Name the part `…Door_Open`; the ground and door checks look for that name. |
+| `arch_band(part, w, wall_h, t, length)` + `end_wall(part, w, wall_h, t, y, openings)` | A hollow barrel vault (tunnels, magazines, armouries) and its end walls, with an optional doorway. |
+| `hollow_box_object(obj, openings)` | Converts a solid, hand-modelled box (e.g. made via Blender MCP) into a shell in place, keeping its material and parent (`patch_entrances.py`). |
+| `_wall_run(length, openings, H)` | The splitter the others use: solid wall pieces around openings. |
+
+Conventions that later steps rely on:
+- Floors are named `*_Floor` or `*Interior_Floor`. The terrain is cut out under every ground floor, so no hillside can poke through it.
+- Tunnel portals have a real opening, a short walk-in tunnel and an earth cover that hugs the tunnel (`arch_band` of earth) rather than a solid mound sphere, which would fill the inside.
+- Multi-storey buildings: one `shell` per storey, partition walls with doorways, and the external stair landing on the upper verandah.
+- Add simple interior fittings (counters, shelves, bunks, benches, framed pictures) so a room reads as a room.
+
 ### Accuracy tiers (use different detail levels)
 | Tier | Source | Detail |
 |---|---|---|
@@ -269,6 +298,125 @@ Look at the PNG and compare it with the screenshots, then fix and rebuild. This 
 
 ---
 
+## 7b. Step 6b: Fit the ground to the real models (`ground_pads.py`, `separate_relics.py`, `ground.py`)
+
+Without this step buildings float or are buried. A root empty sits at the terrain height of one point, but a 10 m
+building on a slope needs a level platform under its whole real outline, and approximate positions put models on top of
+each other.
+
+```bash
+"$BLENDER" -b --factory-startup --python tools/ground_pads.py      # → tools/ground_pads.json
+python3 tools/separate_relics.py                                    # → tools/relic_offsets.json (only if ±30 m placeholders exist)
+# if relic_offsets.json changed: rebuild sketch_relics, then run ground_pads.py again
+```
+
+**`ground_pads.py`** links every structure file (like the assembler) and, for each structure group (top-level root
+empty), records:
+- **pad:** the root height `z` and the footprint as the union of each ground-touching object's outline. Use per-object
+  outlines, not one convex hull: a hull of an L-shaped plaza swallows its neighbours. Use only the part of each object
+  that **touches the ground** (vertices below root + 0.6 m), not its bounding box: a tree's canopy box is not footprint.
+  Objects tagged `no_footprint` (furniture standing out on a neighbour's paving) and interpretation boards (`_Board_`)
+  never shape the ground; they sit on it.
+- **surfaces:** objects tagged `ground_surface` (a driveway ramp modelled with the structure): their upward faces, so the
+  terrain follows a slope instead of a flat pad.
+- **keepouts:** outlines of surveyed paths (the jungle trail) that relic placeholders must keep clear of.
+- **approaches:** level areas in front of every doorway: door leaves (`…Door_Open`), tunnel portals, colonnade verandah
+  fronts and pillbox doors.
+- **cuts:** outlines where the terrain must be removed: every ground floor (`*_Floor`) and every upward-facing floor more than
+  0.35 m below the root (gun pits, AA pits). Check the pits really are open: at PWM this block once sat in the wrong
+  loop and filled both gun pits with earth, with every check still passing (check 11 now catches that kind of thing).
+
+Rules worth knowing:
+- Compute world matrices through the parent chain (`world()`). Linked objects that aren't in a scene have no evaluated
+  `matrix_world`.
+- Test exclusion names against the object's **part** name only. "netting" in a group name must not exclude the whole gun.
+- Draped things get no pad: root names containing `(site_coords)` or `(draped)`, and trails.
+
+**`separate_relics.py`** pushes overlapping sketch-map placeholders apart (3 m clearance, doorway approaches included,
+each shift at most 15 m, surveyed structures fixed). Overlaps between ±30 m positions are an artefact of the fit, not the site.
+
+**`ground.py` → `site_height(x, y)`** is the final ground, used by both the terrain mesh and the vegetation:
+1. Start with `terrain.z_model(x, y)`.
+2. **Inside a model's own footprint, its own level wins** (the highest, where two footprints overlap; a `ground_surface`
+   gives its own sloped height). A neighbour's apron must never bury a model: at PWM "higher floor wins everywhere" buried
+   the gate's passage posts and kerbs under the plaza's apron and sank the plaza lamps under the café's.
+3. Around a footprint, out to `MARGIN` (3 m), the ground is level at that floor; it then blends back to the natural slope
+   over `BLEND` (6 m). The margin must exceed the terrain grid diagonal (2 m grid → 2.83 m). Between models:
+   - within one grid diagonal (2.9 m) of a base, the **higher** level wins, so the 2 m grid never smears a step under a
+     base and leaves it floating;
+   - further out, the levels of the models around are **blended by distance**, so the ground slopes between two models
+     instead of stepping half-way (a hard step there put a 2.4 m riser into the PWM jungle trail).
+   Two models at very different levels that touch can't both sit right on a 2 m grid. Fix the data: give an attached
+   annex its hall's level, put a café on the plaza level it opens onto, and give small block buildings a concrete
+   foundation skirt (`shell(..., foundation=1.5)`), so a plinth shows where the ground falls away, not a gap.
+4. Doorway approaches win over a neighbour's apron (unless within 2.9 m of that neighbour's base), so steps never block a door.
+5. The walkway corridor keeps the natural ground (the walkway is draped). Inside a model's own footprint the higher wins;
+   a neighbour's flat apron may not rise over the deck (at PWM the #29 and toilet-block aprons buried the deck).
+   `pwm_lib.drape` first cuts every draped part every 1 m: a long deck box draped only at its corners runs straight while
+   the hillside bulges, and at PWM 144 of 329 deck samples ended up under the ground, by up to 1.1 m.
+
+Surveyed positions are ±3–6 m. Where two surveyed models still intersect (PWM: the café inside the toilet block, the
+walkway's first vertex inside the toilets, the #29 tunnel vault straddling the walkway), fix it in the builder with the
+smallest move inside the survey accuracy, and say so in a comment:
+- PWM café: 2.5 m north.
+- Walkway start: trimmed 1.5 m to the toilet-block wall.
+- #29: snapped into the walkway's retaining wall, with the wall opened in front of it.
+
+### 7b-2. Underground structures (tunnels, chambers, shafts)
+The terrain is a heightfield: at any point it can't have open air inside a tunnel and hillside above it, so tunnels
+follow a naming convention that the ground step understands:
+
+| Tag in the object name | Meaning |
+|---|---|
+| `_UG_` | underground part: no flat footprint, no floor cut. The terrain is raised to at least `COVER_DEPTH` (0.5 m) above its top within `COVER_R` (2.6 m), fading over `COVER_BLEND` (3 m) |
+| `_NoCover` | underground but reaches the surface (shafts, chutes): adds no cover |
+| `_OpenCut` | the terrain is cut open to this object's outline (shaft mouths, rock cuttings, a doorway threshold) |
+| `*_FrontFacade` | portal of an underground group: cover never spills in front of it, and the assembler slices the terrain along its front and back faces so the step from walkway level up to the hillside happens inside the wall's thickness |
+
+Things that bit at PWM:
+- The doorway itself has no wall to hide the step: give it an `_OpenCut` threshold.
+- After slicing, grow the face selection before cutting. A thin strip between the portal planes touches no original
+  grid vertex, so it was missed.
+- Build arched end walls as horizontal bands, so a door can rise into the arch.
+- Read a new object's matrix from `matrix_basis` (`matrix_world` isn't evaluated yet).
+- Give tunnels emissive bulbs plus small point lights.
+- Check with `render_walkthrough.py`: eye-level views along a route, with cameras in a structure's local frame. Also run
+  `check_sitemap.py` check 9, which ray-casts through every door and portal opening to find terrain inside it.
+
+### 7c. Furnish the interiors (`bake_props.py`, `build_interiors.py`)
+**1. Choose props.** Pick Poly Haven models that fit the period and the room types: list `https://api.polyhaven.com/assets?t=models`
+and search names and tags. Ask before downloading and state the total size; the sizes are in `api.polyhaven.com/files/<id>`.
+
+**2. Download.** Fetch format `blend`, resolution `1k`, into a separate download folder, keeping each file's `include` paths.
+
+**3. Bake one asset per Blender process, then merge.** Loading many of them in one process crashed Blender 5.3.
+```bash
+for id in <ids>; do "$BLENDER" -b --factory-startup --python tools/bake_props.py -- one <dl_dir> $id <tmp>/$id.blend; done
+"$BLENDER" -b --factory-startup --python tools/bake_props.py -- merge <tmp> museum_survey/assets_baked/PH_interior_props.blend
+```
+
+**4. Check the printed dimensions.** Some source files hold variants side by side (`ONLY`) or have a wrong scale (`SKIP`;
+the PWM chair was 2.27 m tall). Every prop's origin is its bottom centre.
+
+**5. Furnish.**
+```bash
+"$BLENDER" -b --factory-startup --python tools/build_interiors.py -- site_structures/<site>_I_interiors.blend
+```
+- **Rooms** come from the structure files' `*_Floor` slabs. Each slab gives a room rectangle in its building's frame, with
+  the doors on the local −y side.
+- **Recipes:** the building name selects a recipe (`recipe()`), built from `put()`, `along()` (a row along a wall) and
+  `on_wall()` (hung at a height).
+- **Placement:** every placement is collision-tested (BVH overlap) against the building, the props already placed and the
+  doorway keep-out zones. It slides along the wall until it fits, otherwise it's skipped and reported with the reason.
+- **Second pass, `fill()`:** for rooms of 18 m² or more it adds ceiling lamps at the measured ceiling height, wall items
+  only where a ray finds solid wall behind them, and furniture for the middle of the room by type. Without it, large rooms
+  look empty with everything along one wall.
+- **Honesty tags:** set `source="survey"` only for items the survey names; everything else is `typical`.
+  `ground_pads.py` skips the interiors file, and `check_sitemap.py` treats `INT_*` objects as furniture (check 6: no
+  furniture in a doorway).
+
+---
+
 ## 8. Step 7: Vegetation from Poly Haven (`tools/build_vegetation.py`)
 
 ```bash
@@ -279,16 +427,24 @@ Look at the PNG and compare it with the screenshots, then fix and rebuild. This 
    - finds leaf-card islands (faces whose material name contains "leaves"),
    - keeps 30 % of them, each scaled ×1.45 about its centre, and deletes the rest,
    - decimates only the trunk and branch faces (ratio 0.15).
-   The full tree has 316 k faces; the far tree has 87 k and still looks leafy.
+   The full tree has 316 k faces; the far tree has 87 k.
+   **Distant leaves (`foliage.py`):** leaf cards use an alpha texture. At distance, mipmapping averages the alpha down
+   and EEVEE's dithered transparency then drops most leaves, so trees look like bare branches from the site-map cameras.
+   Two fixes:
+   - `boost_leaf_alpha()` remaps alpha so anything above 1/3 is opaque, on every leaf material.
+   - `add_canopy_fill()` k-means-clusters the far tree's leaf cards and puts 9 dark, lumpy, low-poly crown volumes
+     inside the clusters (+320 faces). The crown then reads full at 250 m, while the leaf cards still show from 50 m.
+     Near trees keep the plain full mesh.
 3. **Exclusion zones** from the CSV:
    - every surveyed or satellite footprint + 4 m,
    - every sketch relic as a 9.5 × 5 m box at the sketch rotation,
    - the entrance zones and the approach road,
    - within 5.5 m of the walkway,
    - below sea level + 4 m.
-4. **Trees:** a jittered grid with 12.5 m spacing over the site bounds, kept with probability 0.82. Trees within 45 m of a visitor point use the **full mesh**; others use the **far LOD**. Scale is 2.3–3.6 with random rotation and slight tilt, and each tree is seated at `ground_z − 0.15`.
+   - plus, from step 6b, `in_footprint(x, y, 3.5)` for trees and `1.0` for understory (the real model outlines).
+4. **Trees:** a jittered grid with 12.5 m spacing over the site bounds, kept with probability 0.82. Trees within 45 m of a visitor point use the **full mesh**; others use the **far LOD**. Scale is 2.3–3.6 with random rotation and slight tilt, and each tree is seated at **`ground.site_height − 0.15`**, the same ground as the terrain mesh, so trees never float on the levelled pads.
 5. **Understory:** 5000 random samples, kept between 2.8 and 22 m from visitor areas, with density falling off with distance from the paths.
-6. PWM result: 41 near + 363 far trees and 150 understory plants.
+6. PWM result: 43 near + 361 far trees and 136 understory plants.
 
 For a new site: change the bounds `X0, X1, Y0, Y1`, the entrance and road zones, and the species list. Use a different `random.seed` for a different layout.
 
@@ -304,24 +460,91 @@ What it does, in order:
 1. **Saves first**, so library paths can be relative.
 2. **Links** the two hand-modelled entrance collections by name, then every other `site_structures/*.blend`'s `PWM_*` collections. It skips `PB1`/`PB2` (stand-alone pillbox studies) and files already linked. Each collection becomes a **collection-instance empty at (0, 0, 0)**; no alignment is needed because every file shares origin O.
 3. **Terrain mesh:**
-   - a 4 m grid (PWM: x −450…350, y −250…330, so 201 × 146 vertices) with heights from `height(x, y)`,
-   - heights = `z_model`, **flattened into pads** under every footprint (+1 m) and the entrance areas, and along the walkway (smoothstep blend over 6 m), so buildings never float or sink.
+   - a **2 m** grid (PWM: x −450…350, y −250…330, so 401 × 291 vertices) with heights from `ground.site_height(x, y)` (step 6b);
+   - then the **cuts**: for each cut outline, slice the terrain along every edge (`bmesh.ops.bisect_plane` on the faces nearby)
+     and delete the faces inside. The pits stay open and no floor has terrain inside it. Delete with
+     `context='FACES_ONLY'` while cutting, so later cuts can still index the grid, then remove loose vertices once at the end.
+   - It refuses to run without `ground_pads.json`.
 4. **Satellite texture:**
    - two UV maps computed from the georeferencing in step 3 (`UV_SAT07`, `UV_SAT01`),
    - a vertex-colour mask that uses the high-resolution image inside its crop and the context image outside,
    - Diffuse + 0.55 Emission, so the imagery reads under any light.
 5. **Sea plane** at `SEA_Z + 0.3`.
-6. Lifts the flat-built `WarMuseumEntrance2` to the plaza ground height.
+6. (The plaza model is lifted to its ground height inside its own file, `WarMuseumEntrance2_Root.z`, so the footprint step sees the real height.)
 7. Adds the origin marker, the sun, and three cameras: `Cam_TopDown_NorthUp` (orthographic, rotated 180° so north is up), `Cam_Oblique_FromNorthEast` and `Cam_Oblique_FromSea_SouthEast`. Also adds the world colour and AgX view transform, then packs and saves.
 
-It prints `LINKED …` for each file, then `TERRAIN …` and `SAVED …`. The whole run takes about 2 s.
+It prints `LINKED …` for each file, then `CUTS …`, `TERRAIN …` and `SAVED …`. The whole run takes about 10 s.
 
 ---
 
 ## 10. Step 9: Render, check, document
 
-Render each camera with EEVEE (for example, set `scene.camera` and run `bpy.ops.render.render(write_still=True)` in a short script). PWM outputs:
-`museum_survey/sitemap3d_terrain_oblique_NE.png`, `…_topdown.png` and `…_from_sea_SE.png`.
+**Check automatically first**, and don't hand over a site map that fails:
+```bash
+"$BLENDER" -b penang_war_museum_sitemap.blend --python museum_survey/tools/check_sitemap.py
+```
+| Check | Pass condition (PWM result after the fix) |
+|---|---|
+| 1 FLOATING | no structure's lowest vertices > 15 cm above the terrain (0 of 68; it was 24 of 62 before) |
+| 2 FLOORS | no terrain above any ground-floor slab, sampled inside each floor's own outline (0 of 42) |
+| 3 DOORWAYS | ground just outside each door leaf / portal ≤ 35 cm above the floor (0 of 21 blocked) |
+| 4 FRONTS | at least half of every colonnade, observation-post and pillbox front is clear (0 of 19 blocked) |
+| 5 INTRUSIONS | nothing from another model (walkway, trees, neighbours) inside a room, up to its own roof (0 of 46) |
+| 6 DOOR PATHS | no interior prop in the first 1.4 m inside any door or portal (0 of 21) |
+| 7 ROOFS | straight up from every room hits the building's own roof (0 of 45 open) |
+| 8 WALL GAPS | no daylight between the wall tops and the roof (horizontal rays above door height, ignoring furniture; 0 of 30) |
+| 9 OPENINGS | no terrain inside any door or portal opening (horizontal rays through it; 0 of 21) |
+| 10 STAIRS | every stair run (objects named `*Stair*` / `*Steps*`) is walkable: risers ≤ 0.32 m, treads ≥ 0.12 m, 1.9 m head room, a landing at both ends (0 of 11) |
+| 11 SUNK | small standing things (posts, lamps, signs, boards, props; ≤ 1.6 m across, ≥ 0.3 m tall) are not buried more than 15 cm all round. Ground-shaped parts, planting and wholly underground parts are skipped (0 of 95) |
+| 12 FEET | every slender upright piece (post, pillar, column, leg; each loose part of a mesh tested on its own) meets what is under it: the surface beside its foot is not > 12 cm above it all round (buried in ground, kerb, plinth or slab) or > 12 cm below it (floating). Hanging, window and roof-frame pieces and set-in posts are named exceptions; rays look through planting (0 of 477) |
+| 13 PROPS | every standing interior prop rests on the real surface under it (floor, rug, table top, crate lid, gun ledge, bare ground): not > 3 cm into it or above it, however high (nothing under it at all counts as floating), and at least half of its base on that surface (not hanging off a table edge). Don't skip big gaps as "probably wall-mounted": that is how souvenirs 0.8 m up in the air went unnoticed. Name the hung items instead. Each prop is ray-cast against its neighbours' own meshes, so a foot sitting exactly on a floor face counts as touching and a prop never measures against itself; wall-mounted and hanging items are skipped (0 of 576) |
+| 14 WALLS | no interior prop reaches > 3 cm into a wall, partition, vault or slab. For each prop's extreme points, the segment from the prop's centre to the point must not pass through the building (don't compare a prop's extent along a ray with that ray's wall distance: in a rotated building a flat board next to a wall then scores half its width) (0 of 764) |
+| 15 OVERLAP | no two pieces of furniture pass through each other (interior props, and props against furniture modelled in the buildings). Where meshes cross, the deepest vertex of one inside the other must be ≤ 3 cm, so resting contact passes; no prop may sit wholly inside another. Work on the real meshes, not boxes: identical items side by side have coplanar box faces, so a box test sees no crossing. Two flags 0.7 m apart, each cloth through the other's pole, passed it that way (0 of 408 pairs) |
+| 16 WINDOWS | no interior prop stands in front of a window. Windows are found geometrically, because frames, louvres, bamboo screens and loopholes are modelled differently in each building. Horizontal rays go from inside each room to points along every wall (the edges of the floor's outline) at 0.15 m steps up to the ceiling. Frames, louvres, screens, grilles and door leaves don't count as wall. Openings that reach the floor are doors; the rest are windows. A window fails if more than 25 % of it has a prop in the last 1.1 m before the wall. Wall-hung boards count too: map and notice boards hung over windows (R11's covered its window completely) passed every check until this one (0 of 144) |
+
+**Then look at every building**, because checks only find what they were written for:
+```bash
+"$BLENDER" -b <site>_sitemap.blend --python <tools>/review_buildings.py -- <out_dir> [name filter ...]
+```
+It renders each structure from four sides (front and back three-quarter, left, right), with other files hidden so trees
+and neighbours don't block the view, plus two views inside every room (from opposite corners; small rooms from the middle). Each tile is labelled and the tiles are put together
+into contact sheets with an `index.txt`. Read every sheet, list the flaws, fix them in the builders, rebuild, re-render
+just the fixed buildings with a name filter, and run the checks again. At PWM this caught 10 flaws that the checks
+missed: open gables, a missing doorway, terrain holes, a slab through a tunnel, open earth covers, anachronistic props.
+A final pass (374 tiles) caught five more: stepped edges on arched end walls, earth poking in behind tunnel grilles,
+gaps under doorways (shell floors stopped at the wall, so the sea plane showed through underground), solid-block rifle
+racks, and roof tiles seen as ceilings. **Not flaws:** a tile filled by a door leaf, a partition or a vault wall means the
+camera landed next to it; blue rectangles on the ground in *outside* tiles are terrain cut-outs under hidden neighbours.
+When unsure, ray-cast from the tile's camera to name what it sees before changing anything.
+
+Measure inside each object's **own** outline, not a world-aligned bounding box, or rotated buildings report false
+failures. The same goes for round rooms: sample inside the floor's real outline, or the corners of an octagonal
+pillbox's box land outside its walls, in the hillside.
+
+**Interior props are settled, not placed at assumed heights.** `build_interiors.py` drops every stacked item (pots,
+maps, lamps, binoculars) onto the actual mesh under it, a table's real top rather than a guessed 0.88 m. A box test misses
+a small item wholly inside another (binoculars in a crate) and flat items meeting edge-on (two picture frames), so small
+and flat items also get a bounding-box test. Rifles stand upright in the armoury rack slots. A settled prop must rest on something with at least 60 % of its base
+(48 base points sampled, so a small raised object on a table top is seen), or the spot is rejected. Items that go on
+furniture are placed with `on_top(room, table, key, dx, dy)` on the table object `put()` returned, wherever it slid to.
+The top is found by ray-casting a grid down onto the table and taking its largest level surface: an asset's highest
+point can be something standing on it. Never place a table-top item at the table's planned position and a guessed
+height. If the table slid or was skipped, the item hangs in the air; the café souvenirs had no table at all. Props on
+bare ground (R05's jars) pass `support=False`, because the settle step only sees the building and other props. A placed prop's real mesh, shrunk 1.5 cm toward its centre so resting contact doesn't count, must not cross any other prop's mesh except the one it stands on (`mesh_hits`). Rows of the same item are spaced from the item's size, not a fixed pitch. A prop may not stand in front of a window (`blocks_window`): rays from its wall-side faces toward the wall must not leave through an opening whose bottom is above 0.35 m, unless the prop rises less than 0.3 m above that sill. A bed head just over a barrack sill or a rifle on a loophole ledge is normal; a cabinet, mannequin or flag is not. Give tall props enough tries, and a fallback wall, to find a clear spot. Wall-hung items (frames, notice and map boards, clocks, AC units) must have solid wall behind their whole back face (`over_opening`: a 6 × 4 grid of rays into the wall). Testing only the centre, or not at all as `on_wall` did, hung boards over windows. After placing, a prop that reaches into a wall (beds against partitions) slides back out by that depth, or the spot is rejected.
+
+**Hand-modelled structures must agree with the ground they meet.** At PWM the gate was modelled on flat ground but the plaza
+behind it is 1.16 m higher, so the drive now climbs as a ramp (`patch_entrances.py`, third patch), with its posts and
+roof stepped up to keep 2.2 m of head room. The plaza's lamps had been modelled 34 cm below the paving and are now seated
+on it, and the two gate lamps (whose bases were hidden inside the kerb) were lifted onto the kerb top (fifth patch). Ferns and a lamp standing inside the surveyed café were removed (fourth patch). The plaza's garden lamps turned out to be a wall-bracket lantern (Poly Haven street_lamp_02) standing on its bracket with no post; each now has a cast-iron post (sixth patch). Check what a downloaded asset IS before placing it: a wall lamp needs a wall or a post. Each patch is guarded, so running
+it again changes nothing.
+
+Then render:
+```bash
+"$BLENDER" -b penang_war_museum_sitemap.blend --python museum_survey/tools/render_views.py -- museum_survey sitemap
+"$BLENDER" -b penang_war_museum_sitemap.blend --python museum_survey/tools/render_views.py -- museum_survey/renders/enterable interiors
+```
+These produce the three camera views (`sitemap3d_terrain_*.png`) and eye-level views inside and in front of the
+enterable buildings. Look at the interiors: a camera that lands inside another object is the quickest sign of an intrusion.
 
 Then:
 - add each new file to **section 9** of the survey markdown, with what it contains, how it was made and its accuracy;
@@ -340,13 +563,27 @@ python3 $T/terrain.py             # check calibration
 python3 $T/fit.py                 # only if the sketch control points change
 # python3 $T/make_sitemap.py      # PWM: DON'T (overwrites the hand-corrected CSV), see step 4
 mkdir -p ../backup && mv site_structures/penang_war_museum_B05_watchtower.blend ../backup/   # move out whatever you rebuild
-for t in gun_emplacement watchtower bunker amenities walkway courtyard barrack_blue satellite sketch_relics; do
+for t in gun_emplacement watchtower bunker amenities walkway courtyard barrack_blue satellite; do
   "$BLENDER" -b --factory-startup --python $T/build_structures.py -- $t     # each refuses if its file still exists
 done
+"$BLENDER" -b --factory-startup --python $T/build_structures.py -- sketch_relics "$PWD/site_structures" "$PWD/museum_survey/assets_baked"
+# hand-modelled entrances: already patched (patch_entrances.py writes a new file; run it only on an unpatched original)
+# sketch_relics built before 29 Nov 2026 has 0.5 m pillbox gun ledges: patch_gun_shelves.py lengthens them to 1.2 m (guarded)
+"$BLENDER" -b --factory-startup --python $T/ground_pads.py                    # step 6b
+python3 $T/separate_relics.py                                                 # if offsets change: rebuild sketch_relics + ground_pads again
+"$BLENDER" -b --factory-startup --python $T/build_interiors.py -- site_structures/penang_war_museum_I_interiors.blend   # after any structure change
 "$BLENDER" -b --factory-startup --python $T/build_vegetation.py -- site_structures/penang_war_museum_V_vegetation.blend
 "$BLENDER" -b --factory-startup --python $T/assemble_sitemap.py -- penang_war_museum_sitemap.blend
+"$BLENDER" -b penang_war_museum_sitemap.blend --python $T/check_sitemap.py   # all fourteen checks must pass
 ```
 (Only targets whose output file has been moved away are actually rebuilt; the rest stop with "REFUSING to overwrite".)
+
+**Some builders read the final ground**, so they need `ground_pads.json` first and must be rebuilt after it changes:
+`bunker` (#29 reads the hillside), `walkway`, `barrack_blue` (trail logs), `satellite` (grass) and every interpretation
+board (in `gun_emplacement`, `courtyard`, `sketch_relics`, `bunker`). The order that settles: all structures →
+`ground_pads` → `separate_relics` (repeat sketch_relics → ground_pads → separate_relics until `relic_offsets.json` stops
+changing) → `gun_emplacement`, `courtyard`, `bunker`, `walkway`, `barrack_blue`, `satellite` → `ground_pads` → interiors,
+vegetation, assemble, checks.
 
 ---
 
@@ -367,13 +604,15 @@ Example: **Kellis Castle, Batu Gajah, Perak** (about 4.47 N, 101.08 E).
 5. **Edit `fit.py`** with control points if there's a sketch map; otherwise skip it and leave `SK` empty.
 6. **Edit the lists in `make_sitemap.py`** (`S`, `WALKWAY`, `SV_PATH`, `SK`, `SATS`, map bounds `EMIN…NMAX`), then run it. Check the SVG against the satellite imagery.
 7. **Run `fetch_srtm.py`** with your origin and bounds. Put your Street View altitudes in `terrain.py` `SV`, set `DEFAULT_CORR` (≈ −10 m in forest, ≈ 0 m in open or urban ground), then run `terrain.py` and check the residuals.
-8. **Write a builder function** per structure group in `build_structures.py`, using `loc_of()`, `root()`, `Part`, `palette()` and `finish()`. Start with massing, render-check, then add detail from the survey descriptions.
-9. **Vegetation:** import Poly Haven species that fit the climate, bake them to meshes, set `SRC`, `NAMES`, bounds and zones, then run.
-10. **Edit `assemble_sitemap.py`:** the `LINK` list for hand-made files, `SKIP`, terrain bounds `X0…Y1`, the `SATS` dictionary, extra pads, and camera positions. Then run it.
-11. **Render, look, fix, repeat**, then document in the survey (section 9) and the gap checklist.
+8. **Write a builder function** per structure group in `build_structures.py`, using `loc_of()`, `root()`, `Part`, `palette()` and `finish()`. Build every building with `shell()` + `door_leaf()` (vaults: `arch_band()` + `end_wall()`), so it can be entered. Start with massing, render-check, then add detail from the survey descriptions.
+9. **Fit the ground** (step 6b): run `ground_pads.py`, then `separate_relics.py` if you have approximate placeholders. Rebuild those placeholders if the offsets changed.
+10. **Vegetation:** import Poly Haven species that fit the climate, bake them to meshes, set `SRC`, `NAMES`, bounds and zones, then run.
+11. **Edit `assemble_sitemap.py`:** the `LINK` list for hand-made files, `SKIP`, terrain bounds `X0…Y1`, the `SATS` dictionary and camera positions. Then run it.
+12. **Run `check_sitemap.py`** until all five checks pass. Then render with `render_views.py`, look, fix, repeat, and document in the survey (section 9) and the gap checklist.
 
 ### Lessons learned (avoid these traps)
 - Plain decimation turns leafy trees into bare sticks. Thin the leaf-card islands instead (step 7).
+- Alpha-card foliage looks leafless from far away even when it's all there (mip-mapped alpha + dithering). Boost leaf alpha and give far LODs crown volumes (`foliage.py`). Judge it from the actual site-map camera distance.
 - Poly Haven assets with rigs or geometry nodes can crash background Blender. Load meshes with `bpy.data.libraries.load` and keep plain meshes only.
 - Set the **parent before the location**, or children end up at the world origin.
 - Boolean operations on curved concrete failed. Build annulus or apron shapes directly as bmesh vertex rings.
@@ -382,3 +621,15 @@ Example: **Kellis Castle, Batu Gajah, Perak** (about 4.47 N, 101.08 E).
 - Sketch maps distort by up to 30 m. Label sketch-derived positions as approximate and replace them with GPS when possible.
 - Keep **one CSV** as the source of positions. Don't hard-code coordinates in the model scripts.
 - Never overwrite: back up, then rebuild. Never edit a .blend the user has open; work in background Blender on copies.
+- **Solid boxes with painted doors look fine from the air but can't be entered.** Build hollow shells with real openings from the start.
+- **A root height is one point; a building on a slope needs a level pad under its whole outline.** Fit the terrain to the models (step 6b) and verify with `check_sitemap.py`. Don't judge it from an overhead render.
+- Flat zones narrower than the terrain grid diagonal are not resolved by the mesh. Keep the flat margin above the grid diagonal, or refine the grid.
+- Approximate positions overlap. Space placeholders apart, nudge surveyed models only within their stated accuracy, and say so in comments.
+- Linked objects outside a scene have stale `matrix_world`. Compose the parent chain yourself. The same applies to a freshly created text object: use `matrix_basis`.
+- Furnish with evidence first. Tag every prop `survey` or `typical`, so the twin never presents a guess as fact.
+- Downloaded asset files vary: some hold several variants, some have a wrong scale. Print dimensions after baking and check them.
+- Cut terrain to a floor's **real** outline. A bounding box leaves holes at the corners of round or octagonal buildings.
+- Wall builders must support openings stacked at the same position (a door with a slit above it). Otherwise one silently fills the other.
+- A hollow earth cover over a tunnel needs a closed back end, and its inner face must hug the tunnel.
+- Anything draped on the ground (grass, paths) must follow the final terrain **mesh**, not only the height function, or it sinks where the mesh interpolates.
+- Poly Haven models attach materials to the **object**, not the mesh. When you bake to a plain mesh, read `obj.material_slots`, pack every texture explicitly and print the counts. A white prop in a render means its materials were lost.

@@ -269,7 +269,7 @@ Request: "copy reproduce.md and other folder there and paste it into our virtual
   - **Vegetation:** drops the twin's own vegetation (46M triangles) and the 6 baked plaza trees (322k triangles each); their spots become hero-tree spots. Decimates 47 heavy plaza assets to about 3,000 triangles each.
   - **Roles and materials:** bakes and merges faces by role and material (`floor_twin_*`, `struct_twin_*`, `deco_twin_*`), using the same rules as `user_models.py` plus "flat" objects (walk on top, no collision). Procedural materials map to the scene's Poly Haven materials by name; others are flattened to their colour.
   - **Terrain and sea:** the terrain keeps the twin's SRTM data calibrated against Street View, as `ground_terrain` with Poly Haven forest floor. The Google satellite drape is not shipped. The sea is at the real height (z −68.3; the gate is z 0).
-  - **Markers:** a `loc_*` for every CSV row, a memorial plaque (not in the twin; provisional, beside R34/R05), the spawn 8 m north of the gate, and 10 hotspots: main-entrance B03, weapons-display B17, lookout R37, Japanese tunnel R26, escape route B12 (#29 tunnel entrance), observation post R24, command centre R11, bunker R08, prison R19, memorial.
+  - **Markers:** a `loc_*` for every CSV row, a memorial plaque (not in the twin; provisional, beside R34/R05), the spawn north of the gate (8 m at first, 2 m since 2026-11-29), and 10 hotspots: main-entrance B03, weapons-display B17, lookout R37, Japanese tunnel R26, escape route B12 (#29 tunnel entrance), observation post R24, command centre R11, bunker R08, prison R19, memorial.
   - **Outputs:** `hotspots.json`, `site_points.json`, and `fixtures.json` (200 tree-exclusion zones and the tree spots).
 - **Shared code:** the materials, `TILE` and `uv_box()` moved from `build_muzium.py` into the new `scene_lib.py`, which both builders exec.
 - **Twin mode** (`scene["twin"]`):
@@ -292,3 +292,21 @@ Request: "copy reproduce.md and other folder there and paste it into our virtual
     - the user's type-1/type-2 pill boxes, which the twin keeps as stand-alone PB1/PB2 studies (its pill boxes are sketch placeholders);
     - the reeaki-specific coast items: the jetty, the submarine bay and the sand bar.
   - **Recommendation:** keep the old scripts as a fallback until the twin is accepted, then move them to `blender/scripts/legacy/`. Port the pill boxes (PB1/PB2 at R01, R02, R37 and the coast pill boxes) and the interiors into twin mode if they are wanted.
+
+## As built: enterable twin, synced to the user's update (2026-11-29)
+Requests: "please confirm if the sitemap 100% follow blender? … no entrance in some of the buildings … kinda floating"; the user then rebuilt the twin ("go thru reproduce.md and penang_war_museum_sitemap.blend, i just rebuild and replace with new file"), and later updated `blender/reproduce.md`, the survey .md files and the sitemap .blend in the repo ("please sync app same as this update").
+
+- **Twin self-check:** `Blender -b blender/penang_war_museum/penang_war_museum_sitemap.blend --python blender/penang_war_museum/museum_survey/tools/check_sitemap.py`. All 16 checks pass (0 floating, 0 blocked doorways).
+- **What the app changes from the twin:** the 180° turn into the web frame, materials mapped to Poly Haven, decimation, the twin's vegetation replaced by our trees, and the provisional memorial plaque. Positions, doors, interiors and terrain come straight from the twin.
+- **`twin_build.py` roles:**
+  - Walk names (floor, stair, steps, landing, flight, plinth, deck, apron, pitfloor, driveway, paving, court, opencut, threshold, verandah, ramp, kerb): the up-facing faces become `floor_twin_*`.
+  - Roofs and ceilings are walkable only in two-storey groups (names with `_storey2`), and only their lowest faces.
+  - Interiors (`INT_*`), open door leaves (`Door_Open`) and handrails are decoration, so doorways stay open.
+  - Interior props: each unique mesh is decimated once (about 700 triangles) and kept as linked copies `deco_int_*`, which the GLB exports as GPU instances (766 copies of 44 meshes).
+  - Twin prop textures are renamed `prop_*`; `optimize_glb.sh` caps them at 512 px (desktop) and 256 px (phone). A glob such as `!(*_1k|*_2k)` must not be used: GLB images have empty URIs, so it matched every texture.
+- **Hotspots:** taken from the twin's root empties (which include `relic_offsets.json`), 1.6 m above the floor. The escape route sits in the R29 underground chamber, reached through the 0.8 m doorway by an `approach` path (threshold ±1.4 m).
+- **Tour planner (twin mode):** 0.5 m grid anchored at each leg's start (a corner-anchored grid missed narrow passages), 0.2 m radius, doorway-gap ground fallback (±0.3 m, highest hit), climb 0.35 m + 0.8 × distance, and after an unreachable leg it continues from the last walkable point. `MovementSystem.groundAt` has the same ±0.3 m gap fallback.
+- **Spawn moved to 2 m in front of the gate.** In the updated twin the VIP car park pad (`F_VIP_car_park_AsphaltPad`, north of y 3.5) lies 1.74 m below the gate, behind a terrain bank of about 40°. From the old spawn 8 m out on the pad, a visitor could not walk to the gate. The twin geometry was left as it is; raising the pad or adding a ramp would be a change in the twin itself.
+- **Results:** 4.67M triangles (instances counted); desktop 34.3 MB, phone 16.4 MB; tour 542 m, all 10 stops reachable. Hotspot positions unchanged from the previous build.
+- **Checks (headless Edge, swiftshader):** float (800 samples, none above 5 cm), gate walk (22 m from the spawn through the passage into the plaza), chunk, full guided tour (10 arrived), phone, desktop, desktop-lite and opening flight, all without console errors. Walk-in day shots at the gate, R19 lock-up (open door, interior), R29 portal, passage and chamber, R08 portal and interior, R13, R11 interior and the covered walkway.
+- **Harness lessons:** `_tryMove()` sets `_targetY` and `pos.y` only follows it in `update()`, so a scripted walk must copy the height each step; close each browser context between heavy WebGL runs under swiftshader, or the next load times out.

@@ -7,6 +7,8 @@ targets: gun_emplacement, watchtower, bunker, amenities, walkway, courtyard, bar
 import bpy, math, os, sys, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pwm_lib import *  # noqa
+from pwm_lib import _wall_run
+from terrain import z_model
 
 args = sys.argv[sys.argv.index("--") + 1:]
 TARGET = args[0]
@@ -25,14 +27,15 @@ def loc_of(pid):
     return float(r["model_x"]), float(r["model_y"]), float(r["rot_deg_ccw"] or 0)
 
 
-def info_board(col, parent, name, loc, rot_z, w=0.8, h=0.6, mat=None):
+def info_board(col, parent, name, loc, rot_z, w=0.8, h=0.6, mat=None, z0=0.0):
+    """Board on two legs; loc z = panel bottom above the legs' foot, z0 = height of the foot (the ground it stands on)."""
     p = Part(col, name, pal["timber"], parent)
     x, y, z = loc
     for dx in (-w / 2 - 0.05, w / 2 + 0.05):
-        p.boxz((0.08, 0.08, z + h), (x + dx * math.cos(rot_z), y + dx * math.sin(rot_z), 0))
+        p.boxz((0.08, 0.08, z + h), (x + dx * math.cos(rot_z), y + dx * math.sin(rot_z), z0))
     p.done()
     q = Part(col, name + "_Panel", mat or pal["sign_yellow"], parent)
-    q.box((w, 0.04, h), (x, y, z + h / 2), (0, 0, rot_z)); q.done()
+    q.box((w, 0.04, h), (x, y, z0 + z + h / 2), (0, 0, rot_z)); q.done()
 
 
 # =============================================================== B17 gun emplacement
@@ -106,8 +109,8 @@ def gun_emplacement():
     mound = Part(top, "B17_EarthCover", pal["earth"], rt, smooth=True); mound.sphere(1, (-12.4, 0, 1.4), (2.8, 3.4, 0.9)); mound.done()
     # steps up to the upper terrace, terrace, retaining wall
     stp = Part(top, "B17_Steps", C, rt)
-    for i in range(6):
-        stp.boxz((1.4, 0.5, 0.3 * (i + 1)), (-2.3, 4.25 + i * 0.5, 0))
+    for i in range(6):                                   # start outside the parapet ring (r 4.85), climb to the terrace edge
+        stp.boxz((1.4, 0.25, 0.3 * (i + 1)), (-2.3, 5.1 + i * 0.25, 0))
     stp.done()
     ter = Part(top, "B17_UpperTerrace", C, rt); ter.boxz((15, 6, 1.8), (-8.5, 9.5, 0)); ter.done()
     rw = Part(top, "B17_RetainingWall_Cracked", C, rt); rw.boxz((10, 0.5, 2.6), (-11, 6.6, 0)); rw.done()
@@ -152,7 +155,7 @@ def gun_emplacement():
 def watchtower():
     top = collection("PWM_B05_Watchtower")
     x, y, rot = loc_of("B05")
-    rt = root(top, "B05_Watchtower_Root", x, y, rot)
+    rt = root(top, "B05_Watchtower_Root", x, y, rot, z=z_model(-2.0, 18.0))   # stands on the entrance plaza (plaza level, not the slope below)
     base = Part(top, "B05_BrickPlinth", pal["brick"], rt); base.boxz((3.8, 3.8, 0.4), (0, 0, 0)); base.done()
     T = Part(top, "B05_TimberFrame", pal["timber"], rt)
     for dx in (-1.4, 1.4):
@@ -161,24 +164,29 @@ def watchtower():
     for z in (2.4, 4.4, 6.4):        # ring beams + deck at each level
         for s in (-1, 1):
             T.box((3.05, 0.15, 0.2), (0, s * 1.4, z)); T.box((0.15, 3.05, 0.2), (s * 1.4, 0, z))
-        T.box((2.8, 1.6, 0.06), (0, 0.6, z + 0.12))       # landing deck (stair opening on the -y side)
+        T.box((2.8, 1.2, 0.06), (0, 0.8, z + 0.12))       # floor deck behind the stair well (well: y < 0.2)
     for s in (-1, 1):                 # diagonal bracing on two faces
         T.beam((-1.4, s * 1.4, 0.5), (1.4, s * 1.4, 2.3), 0.1, 0.1)
         T.beam((s * 1.4, -1.4, 2.5), (s * 1.4, 1.4, 4.3), 0.1, 0.1)
-    T.box((3.0, 3.0, 0.08), (0, 0, 6.54))                 # top deck
+    T.box((3.0, 2.05, 0.08), (0, 0.475, 6.54))            # top deck, open over the last flight (hatch y < -0.55)
+    T.box((0.55, 0.85, 0.08), (-1.225, -0.975, 6.54))     # top deck corner beside the hatch
     for s in (-1, 1):                                      # top railing
         T.box((3.0, 0.08, 0.08), (0, s * 1.45, 7.5)); T.box((0.08, 3.0, 0.08), (s * 1.45, 0, 7.5))
         T.box((3.0, 0.05, 0.06), (0, s * 1.45, 7.0)); T.box((0.05, 3.0, 0.06), (s * 1.45, 0, 7.0))
     T.done()
-    S = Part(top, "B05_SteelStairs", pal["steel"], rt)
-    for f, (z0, sx) in enumerate(((0.4, 1), (2.5, -1), (4.5, 1))):
-        y0 = -0.9 if f % 2 == 0 else -0.3
-        for side in (-0.45, 0.45):
-            S.beam((-1.1 * sx, y0 + side, z0), (1.1 * sx, y0 + side, z0 + 1.95), 0.05, 0.18)
-        for k in range(10):
-            S.box((0.25, 0.9, 0.04), (-1.1 * sx + sx * (k + 0.5) * 0.22, y0, z0 + (k + 0.5) * 0.195))
-        S.rod((-1.1 * sx, y0 - 0.5, z0 + 0.9), (1.1 * sx, y0 - 0.5, z0 + 2.85), 0.02)
-    S.done()
+    LV = [0.4, 2.55, 4.55, 6.58]                                     # plinth top, deck tops
+    for f, sx in enumerate((1, -1, 1)):                              # switchback: lanes y -0.95 and -0.2, never above each other
+        S = Part(top, f"B05_SteelStairs_Flight{f + 1}", pal["steel"], rt)
+        z0, z1 = LV[f], LV[f + 1]; y0 = -0.95 if f % 2 == 0 else -0.2; n_ = 11
+        for side in (-0.33, 0.33):
+            S.beam((-0.9 * sx, y0 + side, z0), (0.9 * sx, y0 + side, z1), 0.05, 0.16)
+        for k in range(n_):
+            S.box((1.8 / n_ + 0.02, 0.62, 0.04), (-0.9 * sx + sx * (k + 0.5) * 1.8 / n_, y0, z0 + (k + 1) * (z1 - z0) / (n_ + 1)))
+        S.rod((-0.9 * sx, y0 - 0.36, z0 + 0.9), (0.9 * sx, y0 - 0.36, z1 + 0.9), 0.02)
+        S.done()
+    LD = Part(top, "B05_TurnLandings", pal["timber"], rt)          # landing platforms at the two turns
+    LD.box((0.47, 1.5, 0.06), (1.12, -0.575, 2.55 - 0.03)); LD.box((0.47, 1.5, 0.06), (-1.12, -0.575, 4.55 - 0.03))
+    LD.box((0.47, 0.5, 0.06), (-1.12, -0.95, 0.4 - 0.03 + 0.02)); LD.done()
     rf = Part(top, "B05_GableRoof", pal["timber_light"], rt)
     gable_roof(rf, 3.0, 3.0, 8.2, 9.2, 0.45, 0.08); rf.done()
     ge = Part(top, "B05_GableEnds", pal["timber"], rt); gable_ends(ge, 3.0, 8.2, 9.15, (-1.5, 1.5), 0.06); ge.done()
@@ -186,6 +194,34 @@ def watchtower():
 
 
 # =============================================================== B12 bunker
+def walkway_pts():
+    pts, i = [], 0
+    while f"B09_{i}" in P:
+        r = P[f"B09_{i}"]; pts.append(Vector((float(r["model_x"]), float(r["model_y"]), 0))); i += 1
+    return pts
+
+
+R29_FACADE_FRONT = 3.125     # facade front face, measured from the R29 root along its local -y
+
+
+def r29_placement():
+    """#29 tunnel entrance opens off the covered walkway through the hill-side retaining wall (B11): project the surveyed
+    point onto the walkway, then put the facade flush with the wall's walkway-side face, facing the walkway.
+    Returns (x, y, rot_deg, z, segment index, distance along segment)."""
+    x, y, _ = loc_of("B12"); pts = walkway_pts(); best = None
+    for si in range(len(pts) - 1):
+        a, b = pts[si], pts[si + 1]; d = b - a; t = max(0.0, min(1.0, ((x - a.x) * d.x + (y - a.y) * d.y) / d.length_squared))
+        f = a + d * t; dist = math.hypot(x - f.x, y - f.y)
+        if best is None or dist < best[0]: best = (dist, si, f, d.normalized(), t * d.length)
+    _, si, f, u, along = best
+    hill = -Vector((-u.y, u.x, 0))                     # walkway(): hill side (retaining wall) is -n
+    off = 1.6 + 1.0 - 0.3 - 0.05 + R29_FACADE_FRONT    # half + wall offset - half wall thickness - 5 cm proud
+    c = f + hill * off
+    rot = math.degrees(math.atan2(-hill.x, hill.y))    # local +y points into the hill
+    edge = f + hill * 1.6                                # floor flush with the walkway deck at its hill-side edge
+    return c.x, c.y, rot, ground_z(edge.x, edge.y) + 0.15, si, along
+
+
 def vault_profile(w, wall_h, seg=24):
     r = w / 2
     pts = [(-r, 0), (r, 0)]
@@ -197,24 +233,197 @@ def vault_profile(w, wall_h, seg=24):
 
 
 def bunker():
+    """#29 ammunition tunnel system, laid out from the survey's descriptions (section 10); only the 1.2 x 2.2 m passage
+    section is a measured figure, all lengths / positions are estimates. Local frame: floor z = 0 (walkway deck level),
+    facade at y = -2.95 facing the walkway (-y), the hill rises towards +y.
+      facade (photo) -> straight bulb-lit passage 1.2 x 2.2 m, ~10 m  -> ammunition chamber (interpretation gallery)
+      chamber back wall: escape door -> short passage -> narrow shaft with a steep steel stair -> moss-covered rock cutting
+                         with chequer-plate concrete steps to the surface ("ESCAPE ROUTE TO TOP")
+                         hoist opening -> inclined chute with timber guide rails rising to daylight ("AMMUNITION HOIST")
+      passage roof: vertical shaft from the old hill road: concrete collar, mesh-panel enclosure, arched steel frame + winch,
+                    white lattice "MERBAHAYA" gate (survey: "shaft going down to the ammunition chamber")
+    Naming for the ground step: *_UG_* = underground (terrain covers it), *_NoCover = underground but reaches the surface,
+    *_OpenCut = the terrain is cut open to this object's outline."""
     top = collection("PWM_R29_TunnelEntrance")
-    x, y, rot = loc_of("B12")
-    rt = root(top, "R29_AmmunitionTunnelEntrance_Root (survey B12)", x, y, rot)
-    v = Part(top, "R29_BarrelVault", pal["concrete"], rt, smooth=False)
-    prof = [(-2.5, 0), (2.5, 0), (2.5, 0.5)] + [(2.5 * math.cos(math.pi * i / 24), 0.5 + 2.5 * math.sin(math.pi * i / 24)) for i in range(1, 24)] + [(-2.5, 0.5)]
-    v.prism(prof, 6.0, (0, 0.2, 0)); v.done()
-    fw = Part(top, "R29_FrontFacade", pal["concrete"], rt); fw.box((5.6, 0.35, 3.2), (0, -2.95, 1.6)); fw.done()
-    d = Part(top, "R29_CamouflageSteelDoor", pal["camo"], rt); d.box((1.0, 0.06, 2.0), (0, -3.15, 1.0)); d.done()
+    x, y, rot, z, _, _ = r29_placement()                # in the walkway retaining wall, floor level with the walkway deck
+    rt = root(top, "R29_AmmunitionTunnelEntrance_Root (survey B12)", x, y, rot, z=z)
+    import ground as _g
+    COV = _g.COVER_DEPTH
+    Rm = rt.matrix_basis.copy()                         # (matrix_world is not evaluated yet for a new object)
+    _pads_all = list(_g.PADS)
+
+    def surf(lx, ly):
+        """final ground height (local z) at a local point, ignoring #29's own (old) footprint"""
+        w = Rm @ Vector((lx, ly, 0)); _g.PADS[:] = [p_ for p_ in _pads_all if not p_[6].startswith("R29")]
+        try: return _g.site_height(w.x, w.y) - z
+        finally: _g.PADS[:] = _pads_all
+
+    C, CD = pal["concrete"], pal["concrete_dark"]
+    cream = M("CreamPaint", (0.78, 0.74, 0.6), 0.8)
+    bulb = EM("TunnelBulbGlow", (1.0, 0.8, 0.5), 8.0)
+    rock = NM("MossyRockCutting", (0.2, 0.22, 0.16), (0.42, 0.42, 0.36), 7, 1.0, 0.95, extra=[(0.7, (0.16, 0.26, 0.09))])
+    chequer = NM("ChequerPlateConcrete", (0.45, 0.45, 0.43), (0.62, 0.62, 0.6), 60, 0.5, 0.6)
+    # ---------------- facade (photo-confirmed) ----------------
+    fw = Part(top, "R29_FrontFacade", C, rt)
+    for u0, u1, z0, z1 in _wall_run(5.6, [(0.0, 1.0, 2.0, 0.0)], 3.2):
+        fw.box((u1 - u0, 0.35, z1 - z0), ((u0 + u1) / 2, -2.95, (z0 + z1) / 2))
+    fw.done()
+    d = Part(top, "R29_CamouflageSteelDoor_Open", pal["camo"], rt); door_leaf(d, (-0.5, -2.74), 1.0, 2.0, 0, 85, 0.06); d.done()
+    th = Part(top, "R29_Threshold_OpenCut", C, rt); th.box((1.1, 0.6, 0.12), (0, -2.9, -0.04)); th.done()   # threshold; terrain cut through the doorway
     s = Part(top, "R29_Sign_AmmunitionStorage", pal["sign_yellow"], rt); s.box((0.8, 0.04, 0.6), (1.6, -3.15, 1.6)); s.done()
     text(top, "R29_SignText", "AMMUNITION\nSTORAGE", 0.09, (1.6, -3.18, 1.62), (R(90), 0, 0), pal["dark"], rt)
-    m = Part(top, "R29_EarthMound_Behind", pal["earth"], rt, smooth=True); m.sphere(1, (0, 3.6, 0.2), (3.8, 3.2, 2.8)); m.done()
-    info_board(top, rt, "R29_InfoBoard", (-2.2, -5.0, 0.9), 0.0, 1.2, 0.9, pal["sign_paper"])
     pl = Part(top, "R29_NumberPlate_29", pal["white"], rt); pl.box((0.5, 0.03, 0.3), (-1.2, -3.15, 1.9)); pl.done()
     text(top, "R29_NumberPlate_Text", "29", 0.22, (-1.2, -3.17, 1.9), (R(90), 0, 0), pal["dark"], rt, 0.003)
     dp = Part(top, "R29_DedicationPlaque_2002", pal["sign_paper"], rt); dp.box((0.7, 0.04, 0.5), (1.6, -3.15, 2.5)); dp.done()
-    tn = Part(top, "R29_TunnelInterior_Corridor", pal["dark"], rt); tn.box((1.2, 6.0, 2.2), (0, 0.0, 1.1)); tn.done()   # dark corridor seen through the door
+    # ---------------- entrance passage 1.2 x 2.2 m (survey), facade -> chamber ----------------
+    PY0, PY1 = -2.775, 7.0; SHY0, SHY1 = 4.6, 5.8          # hill-road shaft opening in the passage roof
+    shell(top, rt, "R29_UG_Passage", 1.6, PY1 - PY0, 2.2, CD, {"S": [(0.0, 1.0, 2.0, 0.0)], "N": [(0.0, 1.2, 2.2, 0.0)]},
+          loc=(0, (PY0 + PY1) / 2, 0), floor_mat=CD, inner_mat=cream)
+    rf = Part(top, "R29_UG_PassageRoof", CD, rt)
+    rf.box((1.6, SHY0 - PY0, 0.2), (0, (PY0 + SHY0) / 2, 2.3)); rf.box((1.6, PY1 - SHY1, 0.2), (0, (SHY1 + PY1) / 2, 2.3)); rf.done()
+    lk = Part(top, "R29_UG_Passage_AmmunitionLockerRecess", pal["dark"], rt); lk.box((0.02, 0.8, 1.0), (0.58, 1.0, 0.9)); lk.done()
+    lks = Part(top, "R29_UG_Passage_Sign_AmmunitionLocker", pal["sign_yellow"], rt); lks.box((0.02, 0.7, 0.18), (0.58, 1.0, 1.55)); lks.done()
+    text(top, "R29_UG_Passage_SignText_Locker", "AMMUNITION LOCKER", 0.06, (0.565, 1.0, 1.55), (R(90), 0, R(-90)), pal["dark"], rt, 0.002)
+    bl = Part(top, "R29_UG_Passage_Bulbs", bulb, rt, smooth=True)
+    for yy in (-1.0, 1.5, 3.8, 6.4): bl.sphere(0.05, (0, yy, 2.12)); lamp(top, rt, f"R29_Light_Passage_{yy}", (0, yy, 2.0), 18)
+    bl.done()
+    cb = Part(top, "R29_UG_Passage_Cable", pal["steel"], rt); cb.rod((0.0, -2.7, 2.17), (0.0, 6.9, 2.17), 0.01); cb.done()
+    # ---------------- ammunition chamber (now an interpretation gallery) ----------------
+    CY = 10.0; DY = CY - 0.2                              # chamber centre; DY = shift of the old gallery layout
+    v = Part(top, "R29_UG_ChamberVault", C, rt)
+    arch_band(v, 5.0, 0.5, 0.3, 6.0, (0, CY, 0))
+    end_wall(v, 5.0, 0.5, 0.3, CY - 2.85, [(0.0, 1.2, 2.2)])                            # from the passage
+    end_wall(v, 5.0, 0.5, 0.3, CY + 2.85, [(1.3, 0.9, 2.0, 0.0), (-1.3, 0.8, 0.8, 0.6)])  # escape door + hoist opening
+    v.done()
+    ln = Part(top, "R29_UG_Chamber_CreamLining", cream, rt); arch_band(ln, 4.38, 0.5, 0.02, 5.4, (0, CY, 0)); ln.done()
+    fl = Part(top, "R29_UG_Chamber_Floor", CD, rt); fl.box((4.4, 6.0, 0.06), (0, CY, 0.0)); fl.done()   # through both end-wall doorways
+    bm_ = Part(top, "R29_UG_Chamber_TimberBeams", pal["timber"], rt)
+    for yy in (-2.0, -1.0, 0.0, 1.0, 2.0): bm_.box((3.0, 0.14, 0.18), (0, yy + DY, 2.12))
+    for xx in (-0.7, 0.7): bm_.box((0.12, 5.4, 0.12), (xx, CY, 2.25))
+    bm_.done()
+    bn = Part(top, "R29_UG_Chamber_Benches_Stools", pal["timber_light"], rt, smooth=True)
+    for sx in (-1.55, 1.55):
+        bn.box((0.4, 2.4, 0.06), (sx, 0.6 + DY, 0.45)); bn.boxz((0.35, 0.1, 0.42), (sx, -0.5 + DY, 0)); bn.boxz((0.35, 0.1, 0.42), (sx, 1.7 + DY, 0))
+    for sx, sy in ((-0.6, 1.4), (0.6, 1.6), (0.0, 0.7)): bn.cyl(0.18, 0.4, (sx, sy + DY, 0.2), seg=12)
+    bn.done()
+    fr = Part(top, "R29_UG_Chamber_FramedPictures", pal["photo_banner"], rt)
+    for sy in (-1.5, 0.0, 1.5): fr.box((0.03, 0.6, 0.45), (-2.16, sy + DY, 1.3)); fr.box((0.03, 0.6, 0.45), (2.16, sy + DY, 1.3))
+    fr.done()
+    es = Part(top, "R29_UG_Chamber_Sign_EscapeRouteToTop", pal["sign_red"], rt); es.box((0.7, 0.03, 0.25), (1.3, CY + 2.68, 2.25)); es.done()
+    text(top, "R29_UG_Chamber_SignText_Escape", "ESCAPE ROUTE TO TOP", 0.06, (1.3, CY + 2.66, 2.25), (R(90), 0, 0), pal["white"], rt, 0.002)
+    hs = Part(top, "R29_UG_Chamber_Sign_AmmunitionHoist", pal["sign_red"], rt); hs.box((0.8, 0.03, 0.22), (-1.3, CY + 2.68, 1.65)); hs.done()
+    text(top, "R29_UG_Chamber_SignText_Hoist", "AMMUNITION HOIST", 0.06, (-1.3, CY + 2.66, 1.65), (R(90), 0, 0), pal["white"], rt, 0.002)
+    lp = Part(top, "R29_UG_Chamber_Bulbs", bulb, rt, smooth=True)
+    for yy in (-1.6, 0.4, 2.0): lp.sphere(0.06, (0, yy + DY, 2.55)); lamp(top, rt, f"R29_Light_Chamber_{yy}", (0, yy + DY, 2.4), 35)
+    lp.done()
+    # ---------------- escape route: door -> passage -> stair shaft -> rock cutting -> surface ----------------
+    EX = 1.3; EY0, EY1 = CY + 3.0, CY + 5.0               # escape passage, 1.0 m wide inside
+    shell(top, rt, "R29_UG_EscapePassage", 1.4, EY1 - EY0, 2.2, CD, {"S": [(0.0, 0.9, 2.0, 0.0)], "N": [(0.0, 1.0, 2.2, 0.0)]},
+          loc=(EX, (EY0 + EY1) / 2, 0), floor_mat=CD)
+    er = Part(top, "R29_UG_EscapePassageRoof", CD, rt); er.box((1.4, EY1 - EY0, 0.2), (EX, (EY0 + EY1) / 2, 2.3)); er.done()
+    SY0, SY1 = EY1, EY1 + 3.0                              # stair shaft (open to the cutting above)
+    Zs = max(2.6, surf(EX, SY1) - 1.6)                    # shaft top = bottom of the rock cutting
+    sh = Part(top, "R29_UG_EscapeShaft_NoCover", C, rt)
+    for sx in (-0.6, 0.6): sh.box((0.2, SY1 - SY0 + 0.2, Zs + 0.2), (EX + sx, (SY0 + SY1) / 2, (Zs + 0.2) / 2))
+    sh.box((1.4, 0.2, Zs + 0.2), (EX, SY1 + 0.1, (Zs + 0.2) / 2)); sh.box((1.4, 0.2, Zs + 0.2 - 2.4), (EX, SY0 - 0.1, 2.4 + (Zs - 2.2) / 2))
+    sh.box((1.0, SY1 - SY0, 0.06), (EX, (SY0 + SY1) / 2, 0.0)); sh.done()
+    n_ = int(math.ceil(Zs / 0.25)); run = (SY1 - SY0 - 0.25) / n_; rise = Zs / n_
+    st = Part(top, "R29_UG_EscapeShaft_SteelStair_NoCover", pal["steel"], rt)
+    tr = Part(top, "R29_UG_EscapeShaft_ChequerTreads_NoCover", M("ChequerSteel", (0.32, 0.32, 0.33), 0.35, 0.9), rt)
+    for i in range(n_):
+        tr.box((0.9, run + 0.04, 0.04), (EX, SY0 + 0.15 + (i + 0.5) * run, (i + 1) * rise - 0.02))
+    for sx in (-0.47, 0.47): st.beam((EX + sx, SY0 + 0.15, 0.0), (EX + sx, SY0 + 0.15 + n_ * run, Zs), 0.05, 0.2)
+    st.rod((EX + 0.42, SY0 + 0.15, 0.95), (EX + 0.42, SY0 + 0.15 + n_ * run, Zs + 0.95), 0.02)
+    st.done(); tr.done()
+    # rock cutting: concrete steps with chequer-plate treads climbing from the shaft top to the ground, mossy rock walls
+    cs = Part(top, "R29_EscapeCutting_Steps", chequer, rt); rw = Part(top, "R29_EscapeCutting_RockWalls", rock, rt, smooth=False)
+    yy, zz = SY1 + 0.2, Zs; steps = 0
+    while zz < surf(EX, yy) - 0.1 and steps < 30:
+        cs.box((1.0, 0.32, zz + 0.2 - Zs + 0.2), (EX, yy + 0.15, Zs - 0.2 + (zz + 0.2 - Zs + 0.2) / 2)); zz += 0.2; yy += 0.3; steps += 1
+    Y_END = yy + 0.3
+    for y0_ in [SY0 - 0.2 + k * 0.5 for k in range(int((Y_END - SY0 + 0.2) / 0.5) + 1)]:
+        zb = Zs - 0.2
+        for sx in (-0.8, 0.8):
+            g_ = surf(EX + sx * 1.15, y0_ + 0.25) + 0.12                    # just proud of the ground on that side
+            if g_ > zb + 0.1: rw.box((0.4, 0.5, g_ - zb), (EX + sx, y0_ + 0.25, zb + (g_ - zb) / 2))
+    g_ = surf(EX, SY0 - 0.3) + 0.25; rw.box((2.0, 0.4, g_ - Zs), (EX, SY0 - 0.4, Zs + (g_ - Zs) / 2))     # rock face behind the shaft top
+    rw.done(); cs.done()
+    hr = Part(top, "R29_EscapeCutting_Handrail", pal["steel"], rt)
+    hr.rod((EX + 0.45, SY1, Zs + 0.95), (EX + 0.45, Y_END, zz + 0.95), 0.025)
+    for k in range(steps // 3 + 2): yk = SY1 + (Y_END - SY1) * k / (steps // 3 + 1); hr.rod((EX + 0.45, yk, Zs + (zz - Zs) * k / (steps // 3 + 1)), (EX + 0.45, yk, Zs + (zz - Zs) * k / (steps // 3 + 1) + 0.95), 0.02)
+    hr.done()
+    ins = Part(top, "R29_EscapeCutting_InscriptionPlaque", pal["sign_paper"], rt); ins.box((0.02, 0.6, 0.35), (EX - 0.59, SY1 + 1.0, Zs + 1.3)); ins.done()
+    cut = Part(top, "R29_EscapeCutting_OpenCut", rock, rt); cut.box((1.6, Y_END - SY0 + 0.6, 0.05), (EX, (SY0 - 0.6 + Y_END) / 2 + 0.0, Zs - 0.22)); cut.done()
+    # ---------------- ammunition hoist: inclined chute with timber guide rails rising to daylight ----------------
+    HX, ang = -1.3, R(35); HY0, HZ0 = CY + 2.85, 0.6
+    L = 0.0
+    while HZ0 + (L + 0.5) * math.sin(ang) < surf(HX, HY0 + (L + 0.5) * math.cos(ang)) - 0.2 and L < 25: L += 0.5
+    a_ = Vector((HX, HY0, HZ0)); dvec = Vector((0, math.cos(ang), math.sin(ang))); b_ = a_ + dvec * L
+    up = Vector((0, -math.sin(ang), math.cos(ang)))
+    hc = Part(top, "R29_UG_HoistChute_NoCover", C, rt)
+    hc.beam(a_ + up * -0.05, b_ + up * -0.05, 1.0, 0.1)                                     # floor
+    hc.beam(a_ + up * 0.85, b_ + up * 0.85, 1.0, 0.1)                                      # roof
+    for sx in (-0.45, 0.45): hc.beam(a_ + Vector((sx, 0, 0)) + up * 0.4, b_ + Vector((sx, 0, 0)) + up * 0.4, 0.1, 0.9)
+    hc.done()
+    gr = Part(top, "R29_UG_HoistChute_TimberGuideRails_NoCover", pal["timber"], rt)
+    for sx in (-0.2, 0.2): gr.beam(a_ + Vector((sx, 0, 0)) + up * 0.04, b_ + Vector((sx, 0, 0)) + up * 0.04, 0.06, 0.06)
+    gr.done()
+    gtop = surf(HX, b_.y) + 0.45
+    hm = Part(top, "R29_HoistMouth_Collar", C, rt)
+    for sx in (-0.55, 0.55): hm.box((0.15, 1.2, gtop - b_.z + 0.6), (HX + sx, b_.y, b_.z - 0.3 + (gtop - b_.z + 0.6) / 2))
+    for sy in (-0.55, 0.55): hm.box((1.25, 0.15, gtop - b_.z + 0.6), (HX, b_.y + sy, b_.z - 0.3 + (gtop - b_.z + 0.6) / 2))
+    hm.done()
+    hg = Part(top, "R29_HoistMouth_Grille", pal["grille"], rt)
+    for k in range(7): hg.box((0.04, 1.0, 0.04), (HX - 0.42 + k * 0.14, b_.y, gtop + 0.02))
+    hg.done()
+    hcut = Part(top, "R29_HoistMouth_OpenCut", C, rt); hcut.box((1.4, 1.4, 0.05), (HX, b_.y, b_.z - 0.3)); hcut.done()
+    # ---------------- shaft from the old hill road down to the passage (winch, arched frame, mesh enclosure, MERBAHAYA) ----------------
+    g0 = max(surf(0.0, (SHY0 + SHY1) / 2), 2.4 + COV); ctop = g0 + 0.45
+    hs_ = Part(top, "R29_UG_HillShaft_NoCover", C, rt)
+    for sx in (-0.7, 0.7): hs_.box((0.2, SHY1 - SHY0 + 0.4, ctop - 2.2), (sx, (SHY0 + SHY1) / 2, 2.2 + (ctop - 2.2) / 2))
+    for sy in (SHY0 - 0.1, SHY1 + 0.1): hs_.box((1.6, 0.2, ctop - 2.2), (0, sy, 2.2 + (ctop - 2.2) / 2))
+    hs_.done()
+    rg = Part(top, "R29_UG_HillShaft_LadderRungs_NoCover", pal["steel"], rt)
+    for k in range(int((ctop - 2.3) / 0.3)): rg.rod((-0.25, SHY1 - 0.04, 2.4 + k * 0.3), (0.25, SHY1 - 0.04, 2.4 + k * 0.3), 0.015)
+    rg.done()
+    scut = Part(top, "R29_HillShaft_OpenCut", C, rt); scut.box((1.6, SHY1 - SHY0 + 0.4, 0.05), (0, (SHY0 + SHY1) / 2, g0 - 0.3)); scut.done()
+    # mesh enclosure on the sloping hillside: every post stands on the final ground, panels slope between them
+    def gz(lx, ly):
+        w_ = Rm @ Vector((lx, ly, 0)); return _g.mesh_height(w_.x, w_.y) - z
+    enc = Part(top, "R29_HillShaft_MeshEnclosure", M("SteelMeshPanel", (0.25, 0.27, 0.25), 0.5, 0.7, 0.55), rt)
+    cy_ = (SHY0 + SHY1) / 2; hw = 1.6
+    for (ax, ay), (bx, by) in (((-hw, -hw), (hw, -hw)), ((-hw, hw), (hw, hw)), ((-hw, -hw), (-hw, hw)), ((hw, -hw), (hw, 0.6))):
+        za, zb = gz(ax, cy_ + ay) + 0.05, gz(bx, cy_ + by) + 0.05
+        enc.quad([(ax, cy_ + ay, za), (bx, cy_ + by, zb), (bx, cy_ + by, zb + 1.2), (ax, cy_ + ay, za + 1.2)])
+    enc.done()
+    po = Part(top, "R29_HillShaft_EnclosurePosts", pal["steel"], rt)
+    for sx, sy in ((-hw, -hw), (-hw, hw), (hw, -hw), (hw, hw), (hw, 0.6)):
+        g_ = gz(sx, cy_ + sy); po.rod((sx, cy_ + sy, g_ - 0.1), (sx, cy_ + sy, g_ + 1.3), 0.03)
+    po.done()
+    gg = min(gz(hw, cy_ + 0.6), gz(hw, cy_ + hw))                       # gate hangs level, clear of the ground at its low end
+    gate = Part(top, "R29_HillShaft_MerbahayaLatticeGate", pal["white"], rt)                # white steel lattice grille gate
+    for k in range(7): gate.box((0.03, 0.03, 1.15), (hw, cy_ + hw - 0.1 - k * 0.15, max(gg, gz(hw, cy_ + hw - 0.1 - k * 0.15)) + 0.65))
+    for k in range(5): gate.beam((hw, cy_ + hw - 0.05, gg + 0.15 + k * 0.25), (hw, cy_ + 0.65, gg + 0.4 + k * 0.25), 0.02, 0.02)
+    gate.done()
+    gs_ = gz(hw, cy_ + 1.25)
+    ms = Part(top, "R29_HillShaft_Sign_Merbahaya", pal["sign_red"], rt); ms.box((0.02, 0.7, 0.22), (hw + 0.03, cy_ + 1.25, gs_ + 1.0)); ms.done()
+    text(top, "R29_HillShaft_SignText_Merbahaya", "MERBAHAYA", 0.09, (hw + 0.045, cy_ + 1.25, gs_ + 1.0), (R(90), 0, R(90)), pal["white"], rt, 0.002)
+    fr_ = Part(top, "R29_HillShaft_ArchedFrame_Winch", pal["steel"], rt, smooth=True)
+    for sx in (-1.0, 1.0): fr_.rod((sx, cy_, g0), (sx, cy_, g0 + 2.0), 0.05)
+    fr_.done()
+    fa = Part(top, "R29_HillShaft_ArchedFrame_Top", pal["steel"], rt, smooth=True)
+    for i in range(12):
+        a0, a1 = math.pi * i / 12, math.pi * (i + 1) / 12
+        fa.rod((math.cos(a0) * 1.0, cy_, g0 + 2.0 + math.sin(a0) * 0.6), (math.cos(a1) * 1.0, cy_, g0 + 2.0 + math.sin(a1) * 0.6), 0.04)
+    fa.cyl(0.18, 0.5, (0.0, cy_ + 0.0, g0 + 0.9), (0, R(90), 0), seg=16)                  # winch drum on the frame
+    fa.rod((0.0, cy_, g0 + 2.6), (0.0, cy_, 1.2), 0.008)                                   # hoisting cable down into the passage
+    fa.done()
+    _wi = Rm @ Vector((-2.2, -5.0, 0))                 # on the walkway deck (draped: natural ground + 0.15), legs set through it
+    info_board(top, rt, "R29_InfoBoard", (-2.2, -5.0, 1.05), 0.0, 1.2, 0.9, pal["sign_paper"], z0=_g.mesh_height(_wi.x, _wi.y) - z)
     interp_board(top, rt, "R29", (3.4, -4.6, 0), 29)
-    finish(top, os.path.join(OUT, "penang_war_museum_R29_tunnel_entrance.blend"), "#29 Entrance to the ammunition storage tunnel (survey B12, photo-confirmed)")
+    print("R29 tunnel: passage %.1f m, chamber at y %.1f, escape shaft top %.2f m, cutting %d steps, hoist chute %.1f m, hill shaft %.2f m"
+          % (PY1 - PY0, CY, Zs, steps, L, ctop - 2.2))
+    finish(top, os.path.join(OUT, "penang_war_museum_R29_tunnel_entrance.blend"), "#29 ammunition tunnel system: passage, chamber, escape shaft + rock cutting, hoist chute, hill-road shaft (layout estimated from the survey)")
 
 
 # =============================================================== B07 + B08 amenities
@@ -222,15 +431,22 @@ def amenities():
     top = collection("PWM_B07_B08_Amenities")
     # --- B07 cafe / souvenir + rest area
     x, y, rot = loc_of("B07")
-    rt = root(top, "B07_Cafe_Souvenir_Root", x, y, rot)
-    w = Part(top, "B07_Walls_Teal", pal["teal"], rt); w.boxz((10, 5, 2.7), (0, 1.5, 0)); w.done()
+    y -= 2.5         # surveyed +-4 m; at the CSV point the cafe intersected the toilet block (B08). Smallest shift that clears
+                     # B08 by 0.8 m and keeps off the walkway (found by search; see the gap checklist)
+    from terrain import z_model as _zm
+    rt = root(top, "B07_Cafe_Souvenir_Root", x, y, rot, z=round(_zm(-2.0, 18.0), 3) + 0.1)   # one 10 cm step above the plaza paving
+    shell(top, rt, "B07_Cafe", 10, 5, 2.7, pal["teal"], {"S": [(-2.5, 1.0, 2.1, 0.0), (2.0, 2.6, 1.2, 0.9)],
+          "E": [(0.0, 1.2, 1.0, 1.1)], "W": [(0.0, 1.2, 1.0, 1.1)]}, loc=(0, 1.5, 0), foundation=1.2)
+    dl = Part(top, "B07_Door_Open", pal["timber"], rt); door_leaf(dl, (-3.0, -0.78), 1.0, 2.05, 0, 95); dl.done()
+    fit = Part(top, "B07_Interior_Counter_Shelves", pal["timber_light"], rt)
+    fit.boxz((3.0, 0.6, 1.0), (2.0, -0.3, 0)); fit.boxz((6.5, 0.4, 2.0), (-0.5, 3.55, 0))
+    for sh in (0.7, 1.3): fit.box((6.5, 0.42, 0.04), (-0.5, 3.5, sh))
+    fit.boxz((1.4, 0.8, 0.8), (-2.6, 1.9, 0)); fit.boxz((1.4, 0.8, 0.8), (0.2, 1.9, 0)); fit.done()
     rs = Part(top, "B07_RoofSlab", pal["concrete"], rt); rs.box((10.6, 5.6, 0.18), (0, 1.5, 2.79)); rs.done()
-    op = Part(top, "B07_Openings", pal["dark"], rt)
-    op.box((1.6, 0.06, 2.1), (-2.5, -1.03, 1.05)); op.box((2.6, 0.06, 1.2), (2.0, -1.03, 1.5)); op.done()
     pg = Part(top, "B07_Pergola_Timber", pal["timber"], rt)
     for xx in (-4.8, -2.4, 0, 2.4, 4.8):
-        pg.boxz((0.14, 0.14, 2.55), (xx, -4.2, 0)); pg.beam((xx, -4.3, 2.6), (xx, -1.0, 2.75), 0.1, 0.15)
-    pg.box((10, 0.14, 0.2), (0, -4.2, 2.58)); pg.done()
+        pg.boxz((0.14, 0.14, 2.7), (xx, -4.2, -0.15)); pg.beam((xx, -4.3, 2.6), (xx, -1.0, 2.75), 0.1, 0.15)
+    pg.box((10, 0.14, 0.2), (0, -4.2, 2.58)); pg.done()["no_footprint"] = 1
     tr = Part(top, "B07_Pergola_TranslucentRoof", pal["translucent"], rt)
     tr.quad([(-5.2, -4.6, 2.7), (5.2, -4.6, 2.7), (5.2, -1.0, 2.88), (-5.2, -1.0, 2.88)]); tr.done()
     bn = Part(top, "B07_TIPPNA_Banner", pal["sign_red"], rt); bn.box((3.0, 0.04, 0.6), (2.5, -1.06, 2.35)); bn.done()
@@ -241,9 +457,10 @@ def amenities():
     tb = Part(top, "B07_PicnicTables", pal["timber_light"], rt)
     lg = Part(top, "B07_LogBenches", NM("LogBark", (0.16, 0.1, 0.06), (0.4, 0.3, 0.22), 14, 0.7, 0.9, stretch=(1, 1, 4)), rt, smooth=True)
     for k, (tx, ty) in enumerate(((-3.0, -7.0), (0.5, -7.3), (3.8, -6.8))):
-        tb.box((1.6, 0.8, 0.06), (tx, ty, 0.75)); tb.boxz((0.12, 0.6, 0.72), (tx - 0.6, ty, 0)); tb.boxz((0.12, 0.6, 0.72), (tx + 0.6, ty, 0))
-        for s in (-1, 1): lg.cyl(0.18, 1.6, (tx, ty + s * 0.75, 0.2), (0, R(90), 0), seg=12)
-    tb.done(); lg.done()
+        PZ = -0.1                                           # out on the plaza paving, one step below the cafe floor
+        tb.box((1.6, 0.8, 0.06), (tx, ty, 0.75 + PZ)); tb.boxz((0.12, 0.6, 0.72), (tx - 0.6, ty, PZ)); tb.boxz((0.12, 0.6, 0.72), (tx + 0.6, ty, PZ))
+        for s in (-1, 1): lg.cyl(0.18, 1.6, (tx, ty + s * 0.75, 0.2 + PZ), (0, R(90), 0), seg=12)
+    for o_ in (tb.done(), lg.done()): o_["no_footprint"] = 1      # they stand on the plaza's ground, they don't set it
     fr = Part(top, "B07_PhotoBanner_Frame", pal["steel"], rt)
     for xx in (-3, 3): fr.boxz((0.1, 0.1, 5.2), (xx, 3.9, 0))
     fr.done()
@@ -251,10 +468,18 @@ def amenities():
     # --- B08 toilets
     x, y, rot = loc_of("B08")
     r2 = root(top, "B08_ToiletBlock_Root", x, y, rot)
-    w = Part(top, "B08_Walls_BlueGrey", pal["bluegrey"], r2); w.boxz((8, 4, 2.6), (0, 0, 0)); w.done()
+    shell(top, r2, "B08_Toilets", 8, 4, 2.6, pal["bluegrey"], {"S": [(-1.8, 0.95, 2.05, 0.0), (1.8, 0.95, 2.05, 0.0),
+          (-3.3, 0.7, 0.4, 1.95), (3.3, 0.7, 0.4, 1.95)]}, floor_mat=M("WhiteTiles", (0.75, 0.76, 0.74), 0.4), foundation=1.2)
+    pt_ = Part(top, "B08_Interior_Partitions", pal["bluegrey"], r2); pt_.boxz((0.12, 3.6, 2.6), (0, 0, 0))
+    for xx in (-2.6, -1.0, 1.0, 2.6): pt_.boxz((0.05, 1.3, 2.0), (xx, 1.15, 0))
+    pt_.done()
+    wc = Part(top, "B08_Interior_Fixtures", pal["white"], r2, smooth=True)
+    for xx in (-3.3, -1.8, 1.8, 3.3): wc.boxz((0.4, 0.55, 0.42), (xx, 1.45, 0))
+    for xx in (-0.5, 0.5): wc.boxz((0.45, 0.4, 0.85), (xx * 2.2, -1.45, 0))
+    wc.done()
     rs = Part(top, "B08_FlatRoof", pal["concrete"], r2); rs.box((8.4, 4.4, 0.15), (0, 0, 2.67)); rs.done()
-    d = Part(top, "B08_CamouflageDoors", pal["camo"], r2)
-    for xx in (-1.8, 1.8): d.box((0.95, 0.06, 2.05), (xx, -2.03, 1.03))
+    d = Part(top, "B08_CamouflageDoors_Open", pal["camo"], r2)
+    for xx in (-1.8, 1.8): door_leaf(d, (xx - 0.475, -1.78), 0.95, 2.05, 0, 75)
     d.done()
     sg = Part(top, "B08_GenderSigns", pal["sign_red"], r2)
     for xx in (-1.8, 1.8): sg.cyl(0.15, 0.03, (xx, -2.08, 1.7), (R(90), 0, 0))
@@ -274,6 +499,16 @@ def amenities():
 
 
 # =============================================================== B09-B11, B13 covered walkway
+def _wall_spans(s0, s1, gaps):
+    """Solid spans between s0..s1 with gaps removed."""
+    out, cur = [], s0
+    for g0, g1 in sorted(gaps):
+        if g0 > cur: out.append((cur, min(g0, s1)))
+        cur = max(cur, g1)
+    if cur < s1: out.append((cur, s1))
+    return [(a_, b_) for a_, b_ in out if b_ - a_ > 0.05]
+
+
 def walkway():
     top = collection("PWM_B09_CoveredWalkway")
     rt = root(top, "B09_Walkway_Root_(site_coords)", 0, 0, 0, z=0.0)
@@ -282,6 +517,18 @@ def walkway():
     while f"B09_{i}" in P:
         r = P[f"B09_{i}"]; pts.append(Vector((float(r["model_x"]), float(r["model_y"]), 0))); i += 1
     half, eave, ridge = 1.6, 2.4, 3.4
+    # the first surveyed vertex lies inside the B08 toilet block: start the walkway at the block's wall instead
+    bx, by, brot = loc_of("B08"); cb, sb = math.cos(R(brot)), math.sin(R(brot))
+    def in_b08(px, py, m=0.15):
+        lx, ly = (px - bx) * cb + (py - by) * sb, -(px - bx) * sb + (py - by) * cb
+        return abs(lx) < 4 + m and abs(ly) < 2 + m
+    a0, a1 = pts[0], pts[1]; u0 = (a1 - a0).normalized(); n0 = Vector((-u0.y, u0.x, 0)); tt = 0.0
+    while tt < (a1 - a0).length - 1 and any(in_b08(*(a0 + u0 * tt + n0 * w)[:2]) for w in (-1.95, -1.0, 0, 1.0, 1.95)): tt += 0.1
+    if tt > 0: pts[0] = a0 + u0 * tt; print("walkway start trimmed by %.1f m at the toilet block" % tt)
+    r29x, r29y, r29rot, _, r29_si, r29_along = r29_placement()
+    fd = Vector((math.sin(math.radians(r29rot)), -math.cos(math.radians(r29rot)), 0))      # R29 local -y (facing the walkway)
+    fside = Vector((-fd.y, fd.x, 0)); fc = Vector((r29x, r29y, 0)) + fd * R29_FACADE_FRONT
+    r29_ends = (fc - fside * 3.0, fc + fside * 3.0)
     deck = Part(top, "B09_ConcreteDeck", pal["paving"], rt)
     pil = Part(top, "B09_ConcretePillars", M("GreenGreyRender", (0.3, 0.36, 0.32), 0.8), rt)
     post = Part(top, "B09_TimberPosts_Frame", pal["timber"], rt)
@@ -301,9 +548,18 @@ def walkway():
             o = Vector((n.x * s * (half + 0.35), n.y * s * (half + 0.35), 0))
             roof.quad([(a.x + o.x, a.y + o.y, eave - 0.1), (b.x + o.x, b.y + o.y, eave - 0.1), (b.x, b.y, ridge + 0.08), (a.x, a.y, ridge + 0.08)])
         post.beam((a.x, a.y, ridge), (b.x, b.y, ridge), 0.12, 0.18)
-        if 3 <= si <= 6:   # hill-side rubble retaining wall
+        if 3 <= si <= 6:   # hill-side rubble retaining wall (opened where the #29 tunnel facade stands)
             off = -(half + 1.0)
-            wall.box((Ls + 0.4, 0.6, 2.2), (mid.x + n.x * off, mid.y + n.y * off, 1.1), (0, 0, ang))
+            gaps = []                                 # every wall run the R29 facade touches gets an opening
+            wl_a = a + n * off; dpar = (b - a)
+            if abs((fc - wl_a).dot(n)) < 1.5:
+                ts = sorted(((e - a).dot(u)) for e in r29_ends)
+                if ts[1] > -0.5 and ts[0] < Ls + 0.5: gaps = [(ts[0] - 0.1, ts[1] + 0.1)]
+            if si == 6: gaps.append((-0.9, 0.9))              # B11 hillside steps pass through the wall here
+            if si == 5: gaps.append((Ls - 0.9, Ls + 0.9))
+            for g0, g1 in [(lo_, hi_) for lo_, hi_ in _wall_spans(-0.2, Ls + 0.2, gaps)]:
+                cpos = a + u * ((g0 + g1) / 2)
+                wall.box((g1 - g0, 0.6, 2.2), (cpos.x + n.x * off, cpos.y + n.y * off, 1.1), (0, 0, ang))
         t = (2.4 - total % 2.4) % 2.4
         while t <= Ls:
             p = a + u * t
@@ -322,10 +578,26 @@ def walkway():
     # B11 steps up through the wall near P12 (vertex 6)
     a, b = pts[6], pts[7]; u = (b - a).normalized(); n = Vector((-u.y, u.x, 0)); ang = math.atan2(u.y, u.x)
     st = Part(top, "B11_StepsUpHillside", pal["concrete"], rt)
-    for k in range(9):
-        q = a + n * -(half + 0.6 + k * 0.32)
-        st.box((1.2, 0.32, 0.25 * (k + 1)), (q.x, q.y, 0.125 * (k + 1)), (0, 0, ang))
+    ztop = ground_z(a.x, a.y) + 0.15                     # walkway deck level at the vertex
+    for k in range(20):                                  # 0.2 m risers, 0.3 m treads, until the step reaches the ground
+        q = a + n * -(half + 0.25 + k * 0.3); g = ground_z(q.x, q.y)
+        zt = ztop + 0.2 * (k + 1)
+        if k > 0 and zt - 0.2 >= g + 0.05: break
+        zb = min(g, zt) - 0.4
+        st.box((1.2, 0.3, zt - zb), (q.x, q.y, zb + (zt - zb) / 2), (0, 0, ang))
+        last_k = k
     st.done()
+    ck = Part(top, "B11_HillsideCheekWalls", pal["rubble"], rt)              # the steps are cut into the retained hillside
+    for k in range(last_k + 1):
+        q = a + n * -(half + 0.25 + k * 0.3)
+        for sd in (-0.75, 0.75):
+            p_ = q + u * sd; g = ground_z(p_.x, p_.y) + 0.15; zt = ztop + 0.2 * (k + 1)
+            if g > zt - 0.1: ck.box((0.3, 0.32, g - (zt - 0.5)), (p_.x, p_.y, (zt - 0.5) + (g - (zt - 0.5)) / 2), (0, 0, ang))
+    ck.done()
+    c0 = a + n * -(half + 0.1); c1 = a + n * -(half + 0.4 + last_k * 0.3)
+    cc = (c0 + c1) / 2; ln_ = (c1 - c0).length
+    cut = Part(top, "B11_StepsCut_OpenCut", pal["rubble"], rt)
+    cut.box((1.5, ln_, 0.05), (cc.x, cc.y, ztop - 0.5), (0, 0, math.atan2(n.y, n.x) - math.pi / 2)); cut.done()
     # B10 site-map board
     x, y, rot = loc_of("B10")
     r10 = root(top, "B10_SiteMapBoard_Root", x, y, rot)
@@ -368,7 +640,9 @@ def walkway():
             bb.rod((cx + ox, cy + oy, gz), (cx + ox * 2.5, cy + oy * 2.5, gz + h), 0.04, 6)
     bb.done()
     bpy.context.view_layer.update()
-    drape([o for o in top.objects if o.parent == rt and not o.name.startswith("B13_")])
+    from ground import mesh_height as _mh, PADS as _pads      # drape on the terrain MESH itself, so the deck lies on what you see
+    drape([o for o in top.objects if o.parent == rt and not o.name.startswith("B13_") and o.name not in ("B11_StepsUpHillside", "B11_HillsideCheekWalls", "B11_StepsCut_OpenCut")],
+          height=_mh if _pads else None)
     finish(top, os.path.join(OUT, "penang_war_museum_B09_walkway.blend"), "B09 covered walkway + B10 board + B11 wall/steps + B13 huts")
 
 
@@ -430,7 +704,15 @@ def barrack_blue():
     top = collection("PWM_B15_B16_BlueBarrack_Trail")
     x, y, rot = loc_of("B15")
     rt = root(top, "B15_BlueBarrack_Root", x, y, rot)
-    w = Part(top, "B15_Walls_Blue", pal["blue"], rt); w.boxz((12, 7, 3.0), (0, 0, 0)); w.done()
+    shell(top, rt, "B15_Barrack", 12, 7, 2.65, pal["blue"],
+          {"S": [(xx, 1.0, 1.0, 0.75) for xx in (-4.5, -1.5, 3.0, 5.0)] + [(1.0, 1.0, 2.1, 0.0)],
+           "N": [(xx, 1.0, 1.0, 0.75) for xx in (-4.0, 0.0, 4.0)]}, floor_z=0.35, floor_mat=pal["timber_light"])
+    bk = Part(top, "B15_Interior_Bunks", pal["timber"], rt)
+    for xx in (-5.0, -3.0, -1.0, 2.0, 4.0):
+        bk.boxz((0.9, 2.0, 0.08), (xx, 2.2, 0.75)); bk.boxz((0.9, 2.0, 0.08), (xx, 2.2, 1.85))
+        for dx in (-0.42, 0.42):
+            for dy in (-0.95, 0.95): bk.boxz((0.06, 0.06, 1.95), (xx + dx, 2.2 + dy, 0.35))
+    bk.boxz((2.0, 0.9, 0.75), (-1.5, -1.2, 0.35)); bk.done()
     rs = Part(top, "B15_RoofSlab_Overhang", pal["concrete"], rt); rs.box((13.2, 8.2, 0.25), (0, 0, 3.12)); rs.done()
     rr = Part(top, "B15_CorrugatedRoof", pal["roof_brown"], rt)
     rr.quad([(-6.6, -4.1, 3.3), (6.6, -4.1, 3.3), (6.6, 4.1, 3.75), (-6.6, 4.1, 3.75)]); rr.done()
@@ -441,22 +723,31 @@ def barrack_blue():
             fr.box((sx, 0.08, sz), (xx + dx, -3.54, 1.6 + dz))
         for k in range(9): bb.box((0.07, 0.05, 1.0), (xx - 0.44 + k * 0.11, -3.52, 1.6))
     fr.done(); bb.done()
-    dr = Part(top, "B15_TimberDoor", pal["timber"], rt); dr.box((1.0, 0.06, 2.1), (1.0, -3.53, 1.05)); dr.done()
+    dr = Part(top, "B15_TimberDoor_Open", pal["timber"], rt); door_leaf(dr, (0.5, -3.28), 1.0, 2.1, 0, 80, 0.05, 0.35); dr.done()
     wk = Part(top, "B15_FrontWalkway", pal["timber_light"], rt); wk.box((12.5, 1.3, 0.1), (0, -4.25, 0.35)); wk.done()
     hr = Part(top, "B15_BlackHandrail", pal["steel"], rt)
     for k in range(9): hr.rod((-6 + k * 1.5, -4.85, 0.4), (-6 + k * 1.5, -4.85, 1.3), 0.025)
     hr.rod((-6, -4.85, 1.3), (6, -4.85, 1.3), 0.025); hr.done()
     # B16 jungle trail
     r16 = root(top, "B16_JungleTrail_Root", 8.5, 76.0, -45)   # P16 Street View point (model 6.9, 74.7), trail climbs SW (model +x,+y)
+    from ground import site_height as _sh
+    M16 = r16.matrix_basis.copy(); z16 = r16.location.z
+    def g16(lx, ly):                                       # final ground height in the trail's local frame
+        w = M16 @ Vector((lx, ly, 0)); return _sh(w.x, w.y) - z16
     stp = Part(top, "B16_LogSteps", NM("LogBark", (0.16, 0.1, 0.06), (0.4, 0.3, 0.22), 14, 0.7, 0.9), r16, smooth=True)
-    for k in range(8): stp.cyl(0.1, 1.4, (0, k * 0.9, 0.1 + k * 0.18), (0, R(90), 0), seg=8)
+    for k in range(8): stp.cyl(0.1, 1.4, (0, k * 0.9, max(g16(-0.6, k * 0.9), g16(0.6, k * 0.9)) + 0.06), (0, R(90), 0), seg=8)   # logs lie on the slope
     stp.done()
-    tr = Part(top, "B16_TrailEarth", pal["earth"], r16); tr.quad([(-0.8, -0.5, 0.02), (0.8, -0.5, 0.02), (0.8, 7.5, 1.5), (-0.8, 7.5, 1.5)]); tr.done()
+    tr = Part(top, "B16_TrailEarth", pal["earth"], r16)
+    for k in range(8):                                      # trail strip follows the ground in 1 m pieces
+        y0_, y1_ = -0.5 + k, 0.5 + k
+        tr.quad([(-0.8, y0_, g16(-0.8, y0_) + 0.03), (0.8, y0_, g16(0.8, y0_) + 0.03), (0.8, y1_, g16(0.8, y1_) + 0.03), (-0.8, y1_, g16(-0.8, y1_) + 0.03)])
+    tr.done()
     rp = Part(top, "B16_RopeFence", pal["rope"], r16)
     pp = Part(top, "B16_FencePosts", pal["timber_light"], r16)
     for k in range(5):
-        for s in (-1.1, 1.1): pp.rod((s, k * 1.8, 0.2 + k * 0.33), (s, k * 1.8, 1.1 + k * 0.33), 0.05)
-    for s in (-1.1, 1.1): rp.rod((s, 0, 1.0), (s, 7.2, 2.3), 0.015)
+        for s in (-1.1, 1.1): gz_ = g16(s, k * 1.8); pp.rod((s, k * 1.8, gz_ - 0.2), (s, k * 1.8, gz_ + 0.9), 0.05)
+    for s in (-1.1, 1.1):
+        for k in range(4): rp.rod((s, k * 1.8, g16(s, k * 1.8) + 0.8), (s, (k + 1) * 1.8, g16(s, (k + 1) * 1.8) + 0.8), 0.015)
     rp.done(); pp.done()
     tk = Part(top, "B16_NooseTree", NM("LogBark", (0.16, 0.1, 0.06), (0.4, 0.3, 0.22), 14, 0.7, 0.9), r16, smooth=True)
     tk.cyl(0.35, 9, (-2.4, 2, 4.5), seg=12); tk.rod((-2.4, 2, 4.0), (0.2, 2, 4.6), 0.12)
@@ -471,7 +762,12 @@ def barrack_blue():
 
 # =============================================================== S1-S6 satellite placeholders
 def block_building(col, parent, name, L, Wd, H, roof_mat, wall_mat, ridge=1.2, chimney=False):
-    w = Part(col, name + "_Walls", wall_mat, parent); w.boxz((L, Wd, H), (0, 0, 0)); w.done()
+    n_ = max(1, int(L // 3))
+    xs = [-L / 2 + 1.5 + k * 3 for k in range(n_)]
+    sh = {"S": [(xs[0], 0.9, 2.0, 0.0)] + [(x_, 0.9, 1.0, 1.0) for x_ in xs[1:]], "N": [(x_, 0.9, 1.0, 1.0) for x_ in xs[1:]]}
+    if Wd >= 6: sh["E"] = [(0.0, 0.9, 1.0, 1.0)]
+    shell(col, parent, name, L, Wd, H, wall_mat, sh, ceiling=True, foundation=1.5)       # painted ceiling: the roof tiles are not seen from inside
+    dl = Part(col, name + "_Door_Open", pal["timber"], parent); door_leaf(dl, (xs[0] - 0.45, -Wd / 2 + 0.22), 0.9, 2.0, 0, 80); dl.done()
     r = Part(col, name + "_Roof", roof_mat, parent)
     if ridge > 0:
         gable_roof(r, L, Wd, H, H + ridge, 0.5)
@@ -480,18 +776,27 @@ def block_building(col, parent, name, L, Wd, H, roof_mat, wall_mat, ridge=1.2, c
     r.done()
     if ridge > 0:
         g = Part(col, name + "_GableEnds", wall_mat, parent); gable_ends(g, Wd, H, H + ridge - 0.05, (-L / 2, L / 2), 0.1); g.done()
-    d = Part(col, name + "_Openings", pal["dark"], parent)
-    for k in range(max(1, int(L // 3))):
-        d.box((0.9, 0.06, 1.0 if k else 2.0), (-L / 2 + 1.5 + k * 3, -Wd / 2 - 0.02, 1.5 if k else 1.0))
-    d.done()
     if chimney:
         c = Part(col, name + "_Chimney", pal["brick"], parent); c.boxz((0.8, 0.8, H + ridge + 1.2), (L / 2 - 1.2, 0, 0)); c.done()
 
 
 def satellite():
     top = collection("PWM_S_SatelliteOnly_Placeholders")
-    x, y, rot = loc_of("S1"); r = root(top, "S1_OpenClearing_ParadeGround_Root", x, y, rot)
-    g = Part(top, "S1_GrassClearing", pal["grass"], r); g.box((25, 25, 0.04), (0, 0, 0.02)); g.done()
+    x, y, rot = loc_of("S1"); r = root(top, "S1_OpenClearing_ParadeGround_Root (draped)", 0, 0, 0, z=0.0)
+    g = Part(top, "S1_GrassClearing", pal["grass"], r)                     # open clearing follows the slope (draped, not flattened)
+    c_, s_ = math.cos(R(rot)), math.sin(R(rot)); n_ = 50; k_ = 25.0 / n_          # 0.5 m cells so it follows steps in the ground
+    V_ = [[g.bm.verts.new((x + (i - n_ / 2) * k_ * c_ - (j - n_ / 2) * k_ * s_, y + (i - n_ / 2) * k_ * s_ + (j - n_ / 2) * k_ * c_, 0.04)) for i in range(n_ + 1)] for j in range(n_ + 1)]
+    from ground import walk_dist as _wd
+    for j in range(n_):
+        for i in range(n_):
+            q_ = (V_[j][i], V_[j][i + 1], V_[j + 1][i + 1], V_[j + 1][i])
+            if min(_wd(v.co.x, v.co.y) for v in q_) < 1.6: continue      # never over the walkway deck
+            g.bm.faces.new(q_)
+    bmesh.ops.delete(g.bm, geom=[v for v in g.bm.verts if not v.link_faces], context='VERTS')
+    go = g.done(); bpy.context.view_layer.update()
+    from ground import site_height                                          # the FINAL ground (pads around neighbours included)
+    from ground import mesh_height as mesh_z                                 # follow the terrain MESH (2 m grid), not just site_height
+    for v in go.data.vertices: v.co.z = mesh_z(v.co.x, v.co.y) + 0.07
     x, y, rot = loc_of("S2"); r = root(top, "S2_SmallBuilding_Root (placeholder)", x, y, rot)
     block_building(top, r, "S2_SmallBuilding", 8, 10, 3.0, pal["roof_brown"], pal["placeholder"], 1.3)
     x, y, rot = loc_of("S3"); r = root(top, "S3_SmallWhiteHut_Root (placeholder)", x, y, rot)
@@ -500,7 +805,7 @@ def satellite():
     block_building(top, r, "S4_ForestHut", 4, 4, 2.6, pal["roof_brown"], pal["placeholder"], 1.0)
     x, y, rot = loc_of("S5"); r = root(top, "S5_ExhibitionHall_Cafeteria_Root (placeholder)", x, y, rot)
     block_building(top, r, "S5_ExhibitionHall", 12, 13, 4.0, M("DarkBrownRoof", (0.18, 0.08, 0.05), 0.7), pal["placeholder"], 2.0)
-    ra = root(top, "S5b_GreyAnnex_Root (placeholder)", x - 8, y - 5, rot); ra.parent = None
+    ra = root(top, "S5b_GreyAnnex_Root (placeholder)", x - 12.5, y - 5, rot, z=r.location.z); ra.parent = None   # beside the hall, on its floor level
     block_building(top, ra, "S5b_GreyAnnex", 12, 11, 3.5, pal["zinc"], pal["placeholder"], 1.2)
     x, y, rot = loc_of("S6"); r = root(top, "S6_BrownRoofBuilding_Root (placeholder)", x, y, rot)
     block_building(top, r, "S6_BrownRoofBuilding", 15, 9, 3.2, pal["roof_brown"], pal["placeholder"], 1.6)
@@ -510,27 +815,50 @@ def satellite():
 # =============================================================== R01-R37 + named sketch features
 def octagon_pillbox(col, parent, name):
     p = Part(col, name + "_Body", pal["concrete"], parent)
-    n = 8; r = 2.2
-    prof = [(r * math.cos(R(22.5 + 45 * i)), r * math.sin(R(22.5 + 45 * i))) for i in range(n)]
-    vs = [p.bm.verts.new((px, py, 0)) for px, py in prof]
-    f = p.bm.faces.new(vs); e = bmesh.ops.extrude_face_region(p.bm, geom=[f])
-    for v in [g for g in e["geom"] if isinstance(g, bmesh.types.BMVert)]: v.co.z = 1.9
+    r, t, Hb = 2.2, 0.3, 1.9
+    ap, side = r * math.cos(R(22.5)), 2 * r * math.sin(R(22.5))
+    for k in range(8):
+        th = R(45 * k)
+        ops = [(0.0, 0.8, 1.75, 0.0)] if k == 7 else [(0.0, 0.6, 0.22, 1.2)]     # doorway at 315 deg, loopholes elsewhere
+        nx, ny = math.cos(th), math.sin(th); tx, ty = -ny, nx
+        for u0, u1, z0, z1 in _wall_run(side + 0.12, ops, Hb):
+            u = (u0 + u1) / 2
+            p.box((u1 - u0, t, z1 - z0), (nx * (ap - t / 2) + tx * u, ny * (ap - t / 2) + ty * u, (z0 + z1) / 2), (0, 0, th + R(90)))
     p.cyl(2.55, 0.3, (0, 0, 2.05), seg=8)
     p.done()
-    s = Part(col, name + "_Loopholes", pal["dark"], parent)
-    for k in range(7):
-        a = R(45 * k); s.box((0.1, 0.6, 0.22), (2.0 * math.cos(a), 2.0 * math.sin(a), 1.3), (0, 0, a))
-    s.done()
+    f = Part(col, name + "_Floor", pal["concrete_dark"], parent); f.cyl(1.95, 0.06, (0, 0, 0.0), seg=8); f.done()
+    sh = Part(col, name + "_GunShelf", pal["concrete"], parent)
+    # gun ledge under the loopholes, 1.2 m per side (long enough to lay a rifle on; the 7 sides away from the doorway)
+    for k in range(7): sh.box((1.2, 0.25, 0.08), (1.6 * math.cos(R(45 * k)), 1.6 * math.sin(R(45 * k)), 1.15), (0, 0, R(45 * k + 90)))
+    sh.done()
 
 
-def portal(col, parent, name, w=2.4, depth=3.0):
+def portal(col, parent, name, w=2.4, depth=3.0, corridor=4.0):
+    """Tunnel portal (sketch relic): portal facade, a short walk-in tunnel, then a narrower bulb-lit corridor that ends at
+    a locked steel grille gate (the tunnel beyond is not surveyed), all under an earth cover."""
+    ER_IN, EWH = w / 2 + 0.75, 1.6                                       # earth cover: inner radius / springing, clears the box tunnel
     p = Part(col, name + "_ConcretePortal", pal["concrete"], parent)
-    prof = [(-w / 2 - 0.4, 0), (w / 2 + 0.4, 0), (w / 2 + 0.4, 2.6), (-w / 2 - 0.4, 2.6)]
-    p.prism(prof, 0.5, (0, -depth / 2, 0)); p.done()
-    d = Part(col, name + "_DarkOpening", pal["dark"], parent)
-    arch = [(-w / 2, 0), (w / 2, 0), (w / 2, 1.4)] + [(w / 2 * math.cos(math.pi * i / 12), 1.4 + w / 2 * math.sin(math.pi * i / 12)) for i in range(1, 12)] + [(-w / 2, 1.4)]
-    d.prism(arch, 0.55, (0, -depth / 2 - 0.02, 0)); d.done()
-    m = Part(col, name + "_EarthMound", pal["earth"], parent, smooth=True); m.sphere(1, (0, 1.0, 0.3), (w + 1.5, depth + 1.0, 2.4)); m.done()
+    FW, FH = 2 * ER_IN + 0.2, EWH + ER_IN + 0.15                          # facade covers the whole cover opening
+    for u0, u1, z0, z1 in _wall_run(FW, [(0.0, w, 2.3, 0.0)], FH):
+        p.box((u1 - u0, 0.5, z1 - z0), ((u0 + u1) / 2, -depth / 2, (z0 + z1) / 2))
+    p.done()
+    shell(col, parent, name + "_Tunnel", w + 0.4, depth, 2.4, pal["concrete_dark"], {"S": [(0.0, w, 2.3, 0.0)], "N": [(0.0, 1.2, 2.2, 0.0)]})
+    rf = Part(col, name + "_TunnelRoof", pal["concrete_dark"], parent); rf.box((w + 0.6, depth, 0.25), (0, 0, 2.5)); rf.done()
+    c0, c1 = depth / 2, depth / 2 + corridor
+    shell(col, parent, name + "_Corridor", 1.6, corridor, 2.2, pal["concrete_dark"], {"S": [(0.0, 1.2, 2.2, 0.0)]}, loc=(0, (c0 + c1) / 2, 0))
+    cr = Part(col, name + "_CorridorRoof", pal["concrete_dark"], parent); cr.box((1.6, corridor, 0.2), (0, (c0 + c1) / 2, 2.3)); cr.done()
+    g = Part(col, name + "_LockedGrilleGate", pal["grille"], parent)
+    for k in range(9): g.box((0.03, 0.03, 2.15), (-0.56 + k * 0.14, c1 - 0.6, 1.08))
+    for zz in (0.15, 1.1, 2.05): g.box((1.2, 0.04, 0.05), (0, c1 - 0.6, zz))
+    g.box((0.12, 0.08, 0.1), (0.35, c1 - 0.66, 1.1)); g.done()                            # padlock
+    d = Part(col, name + "_DarkContinuation", pal["dark"], parent); d.box((1.18, 0.02, 2.18), (0, c1 - 0.22, 1.1)); d.done()   # not surveyed beyond
+    b = Part(col, name + "_Bulbs", EM("TunnelBulbGlow", (1.0, 0.8, 0.5), 8.0), parent, smooth=True)
+    for yy in (0.0, c0 + 1.2, c1 - 1.3): b.sphere(0.05, (0, yy, 2.12 if yy > c0 else 2.3)); lamp(col, parent, f"{name}_Light_{yy:.1f}", (0, yy, 2.0), 15)
+    b.done()
+    m = Part(col, name + "_EarthCover", pal["earth"], parent, smooth=True)
+    arch_band(m, 2 * (ER_IN + 0.9), EWH, 0.9, depth + corridor + 0.8, (0, corridor / 2 + 0.4, 0))   # runs past the corridor end
+    end_wall(m, 2 * (ER_IN + 0.9), EWH, 0.8, c1 + 0.4)                                      # closed back, inside the band's end
+    m.sphere(1, (0, c1 + 2.0, 0.0), (ER_IN + 0.9, 1.8, EWH + ER_IN + 0.6)); m.done()       # mound behind; stays behind the end wall
 
 
 def gun_bay(col, parent, name):
@@ -543,7 +871,13 @@ def gun_bay(col, parent, name):
 def interp_board(col, parent, name, loc=(3.2, -3.2, 0), num=None):
     """Museum-standard interpretation board: brick pedestal + yellow board (+ number)."""
     x, y, z = loc
-    b = Part(col, name + "_Board_BrickPedestal", pal["brick"], parent); b.boxz((0.9, 0.4, 1.0), (x, y, z)); b.done()
+    try:                                    # stand on the FINAL ground at this spot (boards are not part of any footprint)
+        import ground as _gb
+        if _gb.PADS:
+            ws_ = [parent.matrix_basis @ Vector((x + dx, y + dy, 0)) for dx in (-0.45, 0.45) for dy in (-0.2, 0.2)]
+            z = min(_gb.mesh_height(w.x, w.y) for w in ws_) - parent.matrix_basis.translation.z     # lowest corner of the meshed ground
+    except Exception as e: print("board ground lookup failed", e)
+    b = Part(col, name + "_Board_BrickPedestal", pal["brick"], parent); b.boxz((0.9, 0.4, 1.12), (x, y, z - 0.12)); b.done()   # 12 cm footing
     t = Part(col, name + "_Board_YellowPanel", pal["sign_yellow"], parent); t.box((0.85, 0.05, 0.65), (x, y - 0.05, z + 1.35), (R(-12), 0, 0)); t.done()
     if num is not None:
         text(col, name + "_Board_No", f"No. {num}", 0.09, (x - 0.25, y - 0.09, z + 1.6), (R(78), 0, 0), pal["dark"], parent, 0.003)
@@ -554,7 +888,23 @@ def colonnade_building(col, parent, name, L, W, H=3.2, storeys=1, verandah=2.2, 
     wall = M("FortConcreteGreenGrey", (0.42, 0.46, 0.42), 0.9)
     C = pal["concrete"]
     Ht = H * storeys
-    w = Part(col, name + "_Walls", wall, parent); w.boxz((L, W, Ht), (0, verandah / 2, 0)); w.done()
+    xs = []
+    for i in range(max(1, int(L // 3.5))):
+        x_ = -L / 2 + 1.8 + i * 3.5
+        if x_ > L / 2 - 1: break
+        xs.append((i, x_))
+    for k in range(storeys):
+        z0 = 0.0 if k == 0 else H * k + 0.1
+        z1 = H * (k + 1) - (0.1 if k < storeys - 1 else 0.0)
+        ops = [(x_, 1.1, 2.1, 0.0) if i % 2 == 0 else (x_, 1.0, 1.2, 1.0) for i, x_ in xs]
+        shell(col, parent, f"{name}_Storey{k + 1}", L, W, z1 - z0, wall, {"S": ops, "N": [(x_, 1.0, 1.0, 1.1) for i, x_ in xs if i % 2]},
+              loc=(0, verandah / 2, z0), t=0.25)
+        pw = Part(col, f"{name}_Storey{k + 1}_Partitions", wall, parent)      # one room per door, linked by inner doorways
+        for i, x_ in xs:
+            if i % 2 == 1 and x_ + 1.75 < L / 2 - 1.2:
+                for u0, u1, a, b in _wall_run(W - 0.5, [(0.0, 0.9, 2.1, 0.0)], z1 - z0):
+                    pw.box((0.15, u1 - u0, b - a), (x_ + 1.75, verandah / 2 + (u0 + u1) / 2, z0 + (a + b) / 2))
+        pw.done()
     sl = Part(col, name + "_RoofSlab_Floors", C, parent)
     sl.box((L + 0.5, W + verandah + 0.5, 0.25), (0, 0, Ht + 0.125))
     sl.box((L + 0.5, 0.15, 0.4), (0, -(W + verandah) / 2 - 0.2, Ht + 0.45))           # parapet lip
@@ -570,20 +920,27 @@ def colonnade_building(col, parent, name, L, W, H=3.2, storeys=1, verandah=2.2, 
             co.boxz((0.4, 0.4, H - 0.55), (x, yf, z0))
             co.cyl(0.29, 0.45, (x, yf, z0 + H - 0.33), (0, 0, R(45)), seg=4, r2=0.62)   # flared capital
     co.box((L, 0.35, 0.35), (0, yf, Ht - 0.15)); co.done()
-    op = Part(col, name + "_Openings", pal["dark"], parent)
-    for k in range(storeys):
-        for i in range(max(1, int(L // 3.5))):
-            x = -L / 2 + 1.8 + i * 3.5
-            if x > L / 2 - 1: break
-            op.box((1.0 if i % 2 else 1.1, 0.08, 1.2 if i % 2 else 2.1), (x, -W / 2 + verandah / 2 - 0.02, H * k + (1.6 if i % 2 else 1.05)))
-    op.done()
+    if storeys > 1:
+        rl = Part(col, name + "_UpperVerandahRailing", pal["steel"], parent)
+        yr = -(W + verandah) / 2 + 0.08
+        for k in range(1, storeys):
+            z = H * k + 0.1
+            xa, xb = -L / 2 - 0.1, L / 2 - (1.4 if stair else -0.1)       # leave the stair end open
+            rl.rod((xa, yr, z + 1.0), (xb, yr, z + 1.0), 0.025); rl.rod((xa, yr, z + 0.5), (xb, yr, z + 0.5), 0.015)
+            n_ = int((xb - xa) / 1.5) + 1
+            for i in range(n_ + 1): rl.rod((xa + (xb - xa) * i / n_, yr, z), (xa + (xb - xa) * i / n_, yr, z + 1.0), 0.02)
+            if not stair: rl.rod((L / 2 + 0.1, yr, z + 1.0), (L / 2 + 0.1, yr + verandah, z + 1.0), 0.025)
+        rl.done()
     if stair:
         st = Part(col, name + "_ExternalStair", C, parent)
-        for k in range(14):
-            st.boxz((1.2, 0.3, 0.22 * (k + 1)), (L / 2 + 0.8, -(W + verandah) / 2 + 0.3 + k * 0.3, 0))
+        ytop = -(W + verandah) / 2 + 0.6
+        for k in range(15):
+            st.boxz((1.2, 0.3, H / 15 * (k + 1)), (L / 2 + 0.85, ytop + (14 - k) * 0.3, 0))
         st.done()
+        lnd = Part(col, name + "_StairTopLanding", C, parent)          # top landing, joins the upper verandah slab
+        lnd.box((1.4, 1.0, 0.2), (L / 2 + 0.75, ytop - 0.65, H - 0.1)); lnd.done()
         hr = Part(col, name + "_StairHandrail", pal["steel"], parent)
-        hr.rod((L / 2 + 1.4, -(W + verandah) / 2 + 0.3, 1.0), (L / 2 + 1.4, -(W + verandah) / 2 + 4.2, H + 0.9), 0.025); hr.done()
+        hr.rod((L / 2 + 1.45, ytop + 4.2, 1.0), (L / 2 + 1.45, ytop, H + 0.9), 0.025); hr.done()
     if chimney:
         c = Part(col, name + "_Chimney", pal["brick"], parent); c.boxz((0.8, 0.8, Ht + 1.3), (L / 2 - 1.2, verandah / 2 + W / 4, 0)); c.done()
 
@@ -593,6 +950,7 @@ def teal_shed(col, parent, name):
     w = Part(col, name + "_TealWalls", pal["teal"], parent)
     w.boxz((6, 0.15, 3.0), (0, 2.5, 0)); w.boxz((0.15, 5, 3.0), (-3, 0, 0)); w.boxz((0.15, 5, 3.0), (3, 0, 0))
     w.prism([(-3.2, 3.0), (3.2, 3.0), (0, 4.6)], 0.15, (0, -2.5, 0))                 # front gable above opening
+    w.prism([(-3.075, 3.0), (3.075, 3.0), (0, 4.55)], 0.15, (0, 2.5, 0))             # back gable (was open)
     w.done()
     r = Part(col, name + "_ZincGableRoof", pal["zinc"], parent); gable_roof(r, 5.0, 6.4, 3.0, 4.6, 0.4)
     for v in r.bm.verts: v.co.x, v.co.y = v.co.y, v.co.x
@@ -662,6 +1020,9 @@ def bl_gun_6inch(col, parent, name):
 
 SKIP_DUPLICATE = {7: "B15", 25: "B17", 29: "B12/R29 tunnel entrance"}   # sketch relics that ARE surveyed structures
 OVERRIDE_POS = {36: (-32.0, 24.0)}   # 6-inch gun replica: east of plaza near S5 (Tye 2013 sequence), +-15 m
+_RO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "relic_offsets.json")
+import json as _json
+RELIC_OFFSETS = _json.load(open(_RO)) if os.path.exists(_RO) else {}   # placeholder spacing written by separate_relics.py
 
 
 def sketch_relics():
@@ -685,6 +1046,7 @@ def sketch_relics():
             no = 0; nm = "F_" + lab.replace(" ", "_")
             if lab in ("Information & ticketing", "Souvenir", "Cafeteria", "Toilet"):
                 continue      # already modelled (entrance2 / amenities / S5)
+        if nm in RELIC_OFFSETS: x, y = x + RELIC_OFFSETS[nm][0], y + RELIC_OFFSETS[nm][1]     # de-overlap (separate_relics.py)
         rt = root(top, nm + " (approx. sketch position)", x, y, ROT)
         L = lab.lower()
         if no in (13, 14, 15, 16):
@@ -708,12 +1070,16 @@ def sketch_relics():
         elif no in (8, 23, 26, 29) or "torture" in L:
             portal(top, rt, nm)
             if no == 23:
-                h = Part(top, nm + "_TankSlab_Hatch", pal["concrete"], rt); h.box((8, 8, 0.4), (0, 4, 1.2)); h.box((0.8, 0.8, 0.3), (0, 4, 1.55)); h.done()
+                h = Part(top, nm + "_TankSlab_Hatch", pal["concrete"], rt); h.box((8, 8, 0.4), (0, 12.5, 0.2)); h.box((0.8, 0.8, 0.3), (0, 12.5, 0.55)); h.done()   # behind the tunnel + corridor
         elif no == 24:
-            o = Part(top, nm + "_ObservationTower", pal["concrete"], rt); o.boxz((3, 3, 5.0), (0, 0, 0)); o.box((3.8, 3.8, 0.3), (0, 0, 5.15)); o.done()
-            s = Part(top, nm + "_ViewSlits", pal["dark"], rt)
-            for a in range(4): s.box((0.1, 2.0, 0.25), (1.52 * math.cos(R(90 * a)), 1.52 * math.sin(R(90 * a)), 4.3), (0, 0, R(90 * a)))
-            s.done()
+            slit = [(0.0, 2.0, 0.3, 4.15)]
+            shell(top, rt, nm + "_ObservationTower", 3, 3, 5.0, pal["concrete"], {"S": [(0.0, 0.8, 2.0, 0.0)] + slit, "N": slit, "E": [(0.0, 2.0, 0.3, 4.15)], "W": [(0.0, 2.0, 0.3, 4.15)]})
+            o = Part(top, nm + "_Roof_UpperFloor", pal["concrete"], rt); o.box((3.8, 3.8, 0.3), (0, 0, 5.15))
+            o.box((2.6, 1.8, 0.15), (0, 0.4, 3.4)); o.box((1.8, 0.8, 0.15), (0.4, -0.9, 3.4)); o.done()      # upper floor with a ladder hatch
+            ld = Part(top, nm + "_Ladder", pal["steel"], rt)
+            for sx in (-0.95, -0.55): ld.rod((sx, -1.25, 0), (sx, -1.25, 3.6), 0.025)
+            for k in range(11): ld.rod((-0.95, -1.25, 0.3 + k * 0.3), (-0.55, -1.25, 0.3 + k * 0.3), 0.02)
+            ld.done()
         elif no in (25, 27):
             gun_bay(top, rt, nm)
         elif no == 28:
@@ -744,9 +1110,19 @@ def sketch_relics():
             b = Part(top, nm + "_Blade", pal["steel"], rt); b.box((0.55, 0.05, 0.35), (0, 0, 2.8)); b.done()
         elif no == 35 or "armoury" in L:
             v = Part(top, nm + "_ArmouryVault", pal["concrete"], rt)
-            prof = [(-2, 0), (2, 0), (2, 1.0)] + [(2 * math.cos(math.pi * i / 16), 1.0 + 2 * math.sin(math.pi * i / 16)) for i in range(1, 16)] + [(-2, 1.0)]
-            v.prism(prof, 5, (0, 0, 0)); v.done()
-            d = Part(top, nm + "_SteelDoor", pal["camo"], rt); d.box((1.0, 0.06, 2.0), (0, -2.53, 1.0)); d.done()
+            arch_band(v, 4.0, 1.0, 0.25, 5.0, (0, 0, 0))
+            end_wall(v, 4.0, 1.0, 0.25, 2.375); end_wall(v, 4.0, 1.0, 0.25, -2.375, [(0.0, 1.0, 2.0)])
+            v.done()
+            fl = Part(top, nm + "_Floor", pal["concrete_dark"], rt); fl.box((3.5, 4.5, 0.06), (0, 0, 0)); fl.done()
+            d = Part(top, nm + "_SteelDoor_Open", pal["camo"], rt); door_leaf(d, (-0.5, -2.2), 1.0, 2.0, 0, 85); d.done()
+            rk = Part(top, nm + "_RifleRacks", pal["timber"], rt)      # open timber racks: butt trough, back board, notched top rail
+            for sx in (-1.45, 1.45):
+                wx = sx + (0.17 if sx > 0 else -0.17)
+                rk.boxz((0.4, 3.0, 0.15), (sx, 0.5, 0)); rk.boxz((0.03, 3.0, 1.3), (wx, 0.5, 0.0))
+                rk.box((0.12, 3.0, 0.06), (sx + (0.1 if sx > 0 else -0.1), 0.5, 1.15))
+                for yy in (-0.95, 0.5, 1.95): rk.boxz((0.4, 0.06, 1.3), (sx, yy, 0))
+                for k in range(14): rk.box((0.12, 0.05, 0.03), (sx + (0.1 if sx > 0 else -0.1), -0.85 + k * 0.21, 1.195))
+            rk.done()
             if crate:
                 instance(top, nm + "_PH_WoodenMilitaryCrate", crate, (-1.2, -3.4, 0), 0.3, 1.0, rt)
                 for k in range(3): instance(top, nm + f"_PH_AmmoBox_{k}", ammo, (0.6 + k * 0.3, -3.3, 0), 0.0, 1.0, rt)
@@ -773,7 +1149,17 @@ def sketch_relics():
         else:
             block_building(top, rt, nm, 8, 6, 3.0, rf, ph, 1.2)
         if r["type"] == "sketch_relic":
-            interp_board(top, rt, nm, (4.5, -4.5, 0), no)
+            # board at a front corner; take the left one when the right one is close to another model's footprint
+            # (a neighbour at another level would bury or float it)
+            import ground as _gr
+            Rb = rt.matrix_basis.copy()
+            def _clear(lx, ly):
+                w = Rb @ Vector((lx, ly, 0))
+                ds = [_gr.foot_dist(w.x, w.y, q) for x0_, x1_, y0_, y1_, q, z_, n_ in _gr.PADS
+                      if n_ != rt.name and x0_ - 12 < w.x < x1_ + 12 and y0_ - 12 < w.y < y1_ + 12]
+                return min(ds) if ds else 99.0
+            bx = 4.5 if _clear(4.5, -4.5) >= min(_clear(-4.5, -4.5), 4.0) else -4.5
+            interp_board(top, rt, nm, (bx, -4.5, 0), no)
     finish(top, os.path.join(OUT, "penang_war_museum_R_sketch_relics.blend"), "R01-R37 + named features from the museum sketch map (approximate massing)")
 
 

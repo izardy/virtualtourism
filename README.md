@@ -29,7 +29,7 @@ Sign in: with no OAuth keys configured, use **Continue as demo visitor**. To ope
 | VR | `Enter VR Experience`: WebXR immersive-vr (controllers: trigger to teleport or select, thumbsticks to move) or split-screen Cardboard mode with gyroscope head tracking, gaze selection and tap-to-walk |
 | Auth | Google, Microsoft, GitHub via Authlib (shown only when keys are set), plus demo login. Users auto-register |
 | Admin | Add or edit destinations, upload GLB models, images and audio, create hotspots, CSRF-protected |
-| Performance | 37 MB Draco+WebP model (2K textures), about 64 draw calls, adaptive pixel ratio, lazy images |
+| Performance | 34 MB Draco+WebP desktop model (2K textures) and a 16 MB phone model (1K textures), instanced interior props, adaptive pixel ratio, lazy images |
 
 Guided tour: pick it on the start screen or open `/viewer/1?mode=guided` (free mode: `?mode=free`, VR: add `&vr=1`). Outside VR the guide walks at 2 m/s and turns the view toward the route unless you are looking around; in VR (WebXR or Cardboard) it hops between stops with soft fades for comfort. Prev, Pause and Next sit at the bottom; the story panel and narration open at every stop. Tap the screen in Cardboard to pause.
 

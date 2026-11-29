@@ -15,9 +15,9 @@ HOT = json.load(open(ROOT + "/blender/out/hotspots.json"))
 SC = bpy.context.scene
 TWIN = bool(SC.get("twin", False))            # scene from twin_build.py
 SEA_Z = float(SC.get("sea_z", -36.0))
-STEP = 1.5
+STEP = 0.5 if TWIN else 1.5     # the twin's tunnels and doorways are 1-2 m wide: a finer grid finds them
 X0, Y0, X1, Y1 = tuple(SC["bounds"]) if TWIN else (-330.0, -260.0, 300.0, 260.0)
-RADIUS = 0.45
+RADIUS = 0.2 if TWIN else 0.45     # the twin has 0.8-1 m doorways
 
 # the order of the story: purpose of the fort, the sea view, the tunnels, the command rooms, the prison, then remembrance
 ORDER = [
@@ -43,9 +43,19 @@ WALLS = merged_bvh(lambda n: n.startswith("struct_"))
 DOWN = Vector((0, 0, -1))
 
 
-def ground_z(x, y, from_z):
+def _gz(x, y, from_z):
     hit = GROUND.ray_cast(Vector((x, y, from_z)), DOWN, 80.0)
     return hit[0].z if hit[0] is not None else None
+
+
+def ground_z(x, y, from_z):
+    """Walkable height below (x, y). Doorways have a gap the width of the wall between the room floor and the ground
+    outside (the twin cuts the terrain to the floor outline), so a miss looks 0.3 m around and takes the highest hit."""
+    z = _gz(x, y, from_z)
+    if z is not None: return z
+    zs = [_gz(x + dx, y + dy, from_z) for dx, dy in ((0.3, 0), (-0.3, 0), (0, 0.3), (0, -0.3))]
+    zs = [v for v in zs if v is not None]
+    return max(zs) if zs else None
 
 
 def blocked(ax, ay, az, bx, by):
@@ -73,7 +83,7 @@ def step_ok(ax, ay, az, bx, by):
     if gz is None or gz < SEA_Z + 0.8:
         return None
     d = math.hypot(bx - ax, by - ay)
-    if gz - az > 0.35 + d * 1.1 or az - gz > 1.2:
+    if gz - az > 0.35 + d * (0.8 if TWIN else 1.1) or az - gz > 1.2:
         return None
     if blocked(ax, ay, az, bx, by):
         return None
@@ -100,12 +110,15 @@ def to_cell(x, y): return round((x - X0) / STEP), round((y - Y0) / STEP)
 NEI = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)]
 
 
-def astar(start, target, ring=(1.8, 4.6), margin=70, limit=80000):
+def astar(start, target, ring=(1.8, 6.0) if TWIN else (1.8, 4.6), margin=70, limit=400000 if TWIN else 80000):
     """start = (x, y, z); target = (x, y, feet_z). Goal = any walkable cell within `ring` metres (horizontally) of the target
     and within 3 m of its height (so the hill above a tunnel does not count).
     Returns (path [(x,y,z)], reached(bool), expansions)."""
     sx, sy, sz = start
-    si, sj = to_cell(sx, sy)
+    # the grid is anchored at the start point: a 1-2 m wide tunnel or doorway is found from where the walker stands,
+    # while a grid anchored at the map corner can put every cell of a narrow passage on its walls
+    def cell_xy(i, j): return sx + i * STEP, sy + j * STEP
+    si, sj = 0, 0
     lo_x, hi_x = min(sx, target[0]) - margin, max(sx, target[0]) + margin
     lo_y, hi_y = min(sy, target[1]) - margin, max(sy, target[1]) + margin
     def h(x, y): return max(0.0, math.hypot(x - target[0], y - target[1]) - ring[0])
@@ -189,13 +202,25 @@ STAIR_FOOT, STAIR_TOP, PLAT = (tx + 10.9, ty), (tx + 2.8, ty), (tx + 1.3, ty)
 def at(p, from_z): return (p[0], p[1], ground_z(p[0], p[1], from_z))
 ENTER = {"observation-tower": [at((tx + 9.0, ty), tz + 1.0), at((tx + 5.5, ty), tz + 1.0), at(STAIR_TOP, tz + 1.0), at(PLAT, tz + 1.0)]}
 LEAVE = {"observation-tower": [at(STAIR_TOP, tz + 1.0), at((tx + 5.5, ty), tz + 1.0), at((tx + 9.0, ty), tz + 1.0), at(STAIR_FOOT, tz + 1.0)]}
-if TWIN: ENTER, LEAVE = {}, {}                # the twin's observation post is a placeholder without the stairs
+if TWIN:     # the twin's observation post is a placeholder without stairs; narrow doorways come with hand-set approaches
+    ENTER, LEAVE = {}, {}
+    for _s, _h in HOT.items():
+        if _h.get("approach"):
+            _z = _h["blender_xyz"][2] - 1.6
+            _pts = [at(tuple(p), _z + 1.0) for p in _h["approach"]]
+            ENTER[_s] = _pts; LEAVE[_s] = list(reversed(_pts))
 
 stops, total, prefix = [], 0.0, []
 for slug, title in ORDER:
     hx, hy, hz = HOT[slug]["blender_xyz"]
     jump = None
-    if slug in ENTER:
+    if slug in ENTER and TWIN:
+        a0 = ENTER[slug][0]
+        path, r1, n = astar(cur, a0, ring=(0.0, 0.6))
+        path = straighten(path) + ENTER[slug][1:]
+        rest, reached, n2 = astar(ENTER[slug][-1], (hx, hy, hz - 1.6))
+        path = path + straighten(rest)[1:]; n += n2; reached = reached and r1
+    elif slug in ENTER:
         fz = ground_z(STAIR_FOOT[0], STAIR_FOOT[1], hz - 5.0) or cur[2]
         path, reached, n = astar(cur, (STAIR_FOOT[0], STAIR_FOOT[1], fz), ring=(0.0, 2.2))
         path = straighten(path) + ENTER[slug]
@@ -214,16 +239,20 @@ for slug, title in ORDER:
         end = jump
     else:
         end = last
+    reached_any = reached
     length = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(path, path[1:]))
     total += length
     yaw = math.atan2(-(hx - end[0]), hy - end[1])                   # camera yaw (glTF space) facing the hotspot
     stops.append({"slug": slug, "title": title, "path": [gl(p) for p in path], "jump": gl(jump) if jump else None,
                   "stand": gl(end), "yaw": round(yaw, 3), "length_m": round(length, 1)})
     print(f"{slug:20s} reached={reached!s:5s} expansions={n:6d} length={length:6.1f} m waypoints={len(path)} jump={'yes' if jump else 'no'}")
-    if slug in LEAVE:
+    if slug in LEAVE and TWIN:
+        back, _, _ = astar(end, LEAVE[slug][0], ring=(0.0, 0.6))     # walk back out to the doorway, then through it
+        prefix = straighten(back) + LEAVE[slug][1:]; cur = prefix[-1]
+    elif slug in LEAVE:
         prefix = list(LEAVE[slug]); cur = prefix[-1]
     else:
-        cur = end
+        cur = end if reached_any else last          # after a fade-jump, walk on from the last walkable point
 
 start = (spawn.x, spawn.y, ground_z(spawn.x, spawn.y, spawn.z + 2) or spawn.z)
 out = {"version": 1, "walk_speed_mps": 2.0, "start": gl(start),

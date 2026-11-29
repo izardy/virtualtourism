@@ -38,37 +38,11 @@ import csv
 from terrain import z_model, SEA_Z
 O_LAT, O_LON = 5.281400, 100.288800
 def enu(lat, lon): return ((lon - O_LON) * 110847.0, (lat - O_LAT) * 110574.0)
-CSVF = os.path.join(BL, "museum_survey", "penang_war_museum_sitemap_points.csv")
-rows = list(csv.DictReader(open(CSVF, encoding="utf-8")))
-pads = []   # (cx, cy, half_x, half_y, rot_rad, z)
-for r in rows:
-    x, y = float(r["model_x"]), float(r["model_y"])
-    if r["type"] in ("surveyed", "satellite") and r["size_E_m"]:
-        pads.append((x, y, float(r["size_E_m"]) / 2 + 1.0, float(r["size_N_m"]) / 2 + 1.0, math.radians(float(r["rot_deg_ccw"] or 0)), z_model(x, y)))
-    elif r["type"] in ("sketch_relic", "sketch_feature"):
-        pads.append((x, y, 9.5, 5.0, math.radians(-154), z_model(x, y)))
-pads.append((0.0, 5.0, 12.5, 8.0, 0.0, 0.0))                       # entrance 1 forecourt / drive
-pads.append((-2.0, 18.0, 14.0, 10.0, 0.0, z_model(-2.0, 18.0)))    # entrance 2 plaza
-walk = [(float(r["model_x"]), float(r["model_y"])) for r in rows if r["id"].startswith("B09_")]
-BLEND = 6.0
-def smooth(t): t = max(0.0, min(1.0, t)); return t * t * (3 - 2 * t)
-def height(x, y):
-    h = z_model(x, y); best_w, best_z = 0.0, h
-    for cx, cy, hx, hy, rot, pz in pads:
-        dx, dy = x - cx, y - cy
-        if abs(dx) > hx + BLEND + 20 or abs(dy) > hy + BLEND + 20: continue
-        c, s_ = math.cos(-rot), math.sin(-rot); lx, ly = dx * c - dy * s_, dx * s_ + dy * c
-        d = math.hypot(max(0.0, abs(lx) - hx), max(0.0, abs(ly) - hy))
-        w = smooth(1 - d / BLEND)
-        if w > best_w: best_w, best_z = w, pz
-    for (ax, ay), (bx, by) in zip(walk, walk[1:]):          # walkway corridor follows its own profile
-        vx, vy = bx - ax, by - ay; L2 = vx * vx + vy * vy
-        t = max(0.0, min(1.0, ((x - ax) * vx + (y - ay) * vy) / L2)); px, py = ax + t * vx, ay + t * vy
-        d = max(0.0, math.hypot(x - px, y - py) - 2.6); w = smooth(1 - d / BLEND)
-        if w > best_w: best_w, best_z = w, z_model(px, py)
-    return h + (best_z - h) * best_w
+# terrain height = calibrated SRTM fitted to the real footprint of every linked model (ground.py / ground_pads.json)
+from ground import site_height as height, CUTS, PADS
+if not PADS: raise SystemExit("ground_pads.json missing: run ground_pads.py first")
 
-X0, X1, Y0, Y1, STEP = -450.0, 350.0, -250.0, 330.0, 4.0
+X0, X1, Y0, Y1, STEP = -450.0, 350.0, -250.0, 330.0, 2.0
 nx, ny = int((X1 - X0) / STEP) + 1, int((Y1 - Y0) / STEP) + 1
 SATS = {"SAT07": ("SAT07_context_912m_center_5.2805_100.289.jpg", 5.2805, 100.2890, 0.2667 * 912 / 166, (60, 140, 800, 560)),
         "SAT01": ("SAT01_site_overview_228m.jpg", 5.2809, 100.2893, 0.2667 * 228 / 166, (60, 60, 800, 560))}
@@ -93,6 +67,44 @@ for j in range(ny - 1):
             lp[uv7].uv = a7; lp[uv1].uv = a1; lp[mask] = (1.0, 1.0, 1.0, 1.0) if ins else (0.0, 0.0, 0.0, 1.0)
 for f in bm.faces:
     if f.normal.z < 0: f.normal_flip()
+# open the terrain where structures go below ground (gun pit, AA pit): slice along each cut hull, delete the faces inside
+from ground import poly_dist
+# portal faces of underground structures: slice the terrain exactly along the facade's back and front planes so the
+# step from walkway level up to the covering hillside happens inside the facade's thickness (hidden), then re-evaluate
+import json as _json
+from ground import DATA as _GD
+for cv in _GD.get("covers", []):
+    fr = cv.get("front")
+    if not fr: continue
+    (bx, by), (fx, fy), (nx_, ny_) = fr["back"], fr["front"], fr["n"]; tx, ty = -ny_, nx_
+    def _near(g):
+        c = g.calc_center_median(); dx, dy = c.x - bx, c.y - by
+        return abs(dx * tx + dy * ty) < fr["half"] + 3 and -8 < dx * nx_ + dy * ny_ < 8
+    for (px, py) in ((bx, by), (fx, fy)):
+        near = [g for g in bm.faces if _near(g)]
+        ed = list({e for g in near for e in g.edges}); vs = list({v for g in near for v in g.verts})
+        bmesh.ops.bisect_plane(bm, geom=near + ed + vs, plane_co=(px, py, 0.0), plane_no=(nx_, ny_, 0.0))
+    for v in {v for g in bm.faces if _near(g) for v in g.verts}:
+        v.co.z = height(v.co.x, v.co.y)
+    print("PORTAL split", cv["name"])
+ncut = 0
+for x0, x1, y0, y1, quads, z, nm in CUTS:
+    hull = quads[0]
+    i0, i1 = max(0, int((x0 - X0) / STEP) - 2), min(nx - 2, int((x1 - X0) / STEP) + 2)   # grid cells under the cut
+    j0, j1 = max(0, int((y0 - Y0) / STEP) - 2), min(ny - 2, int((y1 - Y0) / STEP) + 2)
+    near = {g for j in range(j0, j1 + 1) for i in range(i0, i1 + 1) for g in V[j][i].link_faces if g.is_valid}
+    for _ in range(3):      # grow: faces made by earlier splits (e.g. the portal step strip) may touch no original grid vertex
+        near |= {f for g in list(near) for v in g.verts for f in v.link_faces}
+    near = list(near)
+    for (ax, ay), (bx, by) in zip(hull, hull[1:] + hull[:1]):
+        if not near: break
+        ed = list({e for g in near for e in g.edges}); vs = list({v for g in near for v in g.verts})
+        res = bmesh.ops.bisect_plane(bm, geom=near + ed + vs, plane_co=(ax, ay, 0.0), plane_no=(by - ay, -(bx - ax), 0.0))
+        near = [g for g in res["geom"] if isinstance(g, bmesh.types.BMFace)]
+    dead = [g for g in near if poly_dist(g.calc_center_median().x, g.calc_center_median().y, hull) == 0.0]
+    bmesh.ops.delete(bm, geom=dead, context='FACES_ONLY'); ncut += len(dead)   # keep verts: later cuts index the grid
+bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+print("CUTS", len(CUTS), "faces removed", ncut)
 me = bpy.data.meshes.new("PWM_Terrain"); bm.to_mesh(me); bm.free()
 for p in me.polygons: p.use_smooth = True
 m = bpy.data.materials.new("Terrain_Satellite"); m.use_nodes = True
@@ -119,9 +131,7 @@ sb = next(n for n in sm.node_tree.nodes if n.type == "BSDF_PRINCIPLED"); sb.inpu
 sbm = bmesh.new(); bmesh.ops.create_grid(sbm, x_segments=1, y_segments=1, size=500)
 seame = bpy.data.meshes.new("Sea"); sbm.to_mesh(seame); sbm.free(); seame.materials.append(sm)
 sea = bpy.data.objects.new("Sea_MeanSeaLevel", seame); ground.objects.link(sea); sea.location = ((X0 + X1) / 2, (Y0 + Y1) / 2, SEA_Z + 0.3); sea.scale = (0.8, 0.58, 1)
-# lift the entrance models (built flat) onto the terrain
-for o in site.objects:
-    if o.name == "WarMuseumEntrance2": o.location.z = z_model(-2.0, 18.0)
+# (entrance 2 is lifted to the plaza height inside its own file: WarMuseumEntrance2_Root.z)
 print("TERRAIN", nx, "x", ny, "verts; sea z", round(SEA_Z, 1))
 
 # origin marker, sun, cameras

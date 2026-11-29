@@ -7,9 +7,9 @@
 #   sh blender/scripts/optimize_glb.sh mobile   phone model (export_mobile.py), capped at 1024 px -> muzium_perang_mobile.glb
 set -e
 if [ "$1" = "mobile" ]; then
-  IN=blender/out/muzium_perang_mobile_raw.glb; OUT=app/static/models/muzium_perang_mobile.glb; PX=1024; PROP_PX=512
+  IN=blender/out/muzium_perang_mobile_raw.glb; OUT=app/static/models/muzium_perang_mobile.glb; PX=1024; PROP_PX=512; TWIN_PX=256
 else
-  IN=blender/out/muzium_perang_raw.glb; OUT=app/static/models/muzium_perang.glb; PX=2048; PROP_PX=512
+  IN=blender/out/muzium_perang_raw.glb; OUT=app/static/models/muzium_perang.glb; PX=2048; PROP_PX=512; TWIN_PX=512
 fi
 # Small Poly Haven props (furniture, tools, clutter, ground plants, rocks): their 1k textures are capped lower
 # (512 px on desktop and phone). They are seen from a metre or more and stay sharp enough; the island trees keep 1k.
@@ -22,7 +22,9 @@ $CLI instance "$T/1.glb" "$T/2.glb"
 $CLI weld "$T/2.glb" "$T/3.glb"
 $CLI simplify "$T/3.glb" "$T/4.glb" --ratio 0.7 --error 0.001
 $CLI resize "$T/4.glb" "$T/4b.glb" --width $PX --height $PX
-$CLI resize "$T/4b.glb" "$T/5.glb" --width $PROP_PX --height $PROP_PX --pattern "$PROPS"
+$CLI resize "$T/4b.glb" "$T/4c.glb" --width $PROP_PX --height $PROP_PX --pattern "$PROPS"
+# the twin's baked Poly Haven props (furniture, plants): twin_build.py names their textures prop_*; cap them too
+$CLI resize "$T/4c.glb" "$T/5.glb" --width $TWIN_PX --height $TWIN_PX --pattern "prop_*"
 $CLI webp "$T/5.glb" "$T/6.glb"
 $CLI draco "$T/6.glb" "$OUT"
 rm -rf "$T"

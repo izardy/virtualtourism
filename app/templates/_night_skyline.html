@@ -1,0 +1,94 @@
+{# Landing hero backdrop: a generic Kiroween night over heritage silhouettes (fort, clock tower, shophouses, domed hall,
+   temple roofs, lighthouse). Pure SVG and CSS, no photo, so no single destination is implied. Decorative only. #}
+<div class="night-sky absolute inset-0 -z-20" aria-hidden="true">
+  <svg class="sky-art absolute inset-0 h-full w-full" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+    <defs>
+      <radialGradient id="ns-moon" cx="45%" cy="40%" r="60%">
+        <stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e6f8ff"/><stop offset="1" stop-color="#9fdcef"/>
+      </radialGradient>
+      <radialGradient id="ns-halo"><stop offset="0" stop-color="#00D4FF" stop-opacity=".35"/><stop offset=".45" stop-color="#00D4FF" stop-opacity=".08"/><stop offset="1" stop-color="#00D4FF" stop-opacity="0"/></radialGradient>
+      <radialGradient id="ns-lamp"><stop offset="0" stop-color="#e9fbff" stop-opacity=".95"/><stop offset=".3" stop-color="#00D4FF" stop-opacity=".35"/><stop offset="1" stop-color="#00D4FF" stop-opacity="0"/></radialGradient>
+      <linearGradient id="ns-beam" x1="1" x2="0"><stop offset="0" stop-color="#bfe9f5" stop-opacity=".45"/><stop offset="1" stop-color="#bfe9f5" stop-opacity="0"/></linearGradient>
+      <linearGradient id="ns-ghost" y1="0" y2="1"><stop offset="0" stop-color="#e6f8ff" stop-opacity=".55"/><stop offset="1" stop-color="#bfe9f5" stop-opacity="0"/></linearGradient>
+      <filter id="ns-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
+      <filter id="ns-soft" x="-30%" y="-200%" width="160%" height="500%"><feGaussianBlur stdDeviation="9"/></filter>
+    </defs>
+
+    {# stars #}
+    <g fill="#ffffff">
+      <circle class="twinkle" cx="120" cy="90" r="1.6"/><circle class="twinkle d1" cx="260" cy="170" r="1.1"/><circle class="twinkle d2" cx="410" cy="60" r="1.4"/>
+      <circle class="twinkle d3" cx="530" cy="210" r="1"/><circle class="twinkle d1" cx="690" cy="120" r="1.5"/><circle class="twinkle" cx="820" cy="40" r="1.1"/>
+      <circle class="twinkle d2" cx="940" cy="190" r="1.2"/><circle class="twinkle d3" cx="1010" cy="80" r="1.6"/><circle class="twinkle d1" cx="1480" cy="70" r="1.3"/>
+      <circle class="twinkle" cx="1560" cy="230" r="1"/><circle class="twinkle d2" cx="60" cy="260" r="1.2"/><circle class="twinkle d3" cx="350" cy="300" r=".9"/>
+      <circle class="twinkle d1" cx="760" cy="280" r=".9"/><circle class="twinkle" cx="1110" cy="300" r="1"/><circle class="twinkle d2" cx="1530" cy="360" r=".9"/>
+    </g>
+
+    {# moon with halo and drifting cloud #}
+    <circle cx="1220" cy="210" r="260" fill="url(#ns-halo)" class="moon-pulse"/>
+    <circle cx="1220" cy="210" r="92" fill="url(#ns-moon)"/>
+    <g fill="#9fd3e6" opacity=".35"><circle cx="1190" cy="185" r="16"/><circle cx="1250" cy="240" r="11"/><circle cx="1245" cy="175" r="7"/><circle cx="1185" cy="245" r="6"/></g>
+    <g class="cloud" fill="#13304f" opacity=".6" filter="url(#ns-soft)">
+      <ellipse cx="1150" cy="250" rx="120" ry="16"/><ellipse cx="1210" cy="238" rx="70" ry="14"/><ellipse cx="1320" cy="262" rx="90" ry="11"/>
+    </g>
+
+    {# far hills, pagoda and lighthouse #}
+    <path fill="#0d2038" d="M0 900V610Q160 560 330 590T640 585Q760 560 900 585T1180 570Q1320 545 1460 585T1600 590V900Z"/>
+    <g fill="#0d2038">
+      <path d="M300 590v-30h-22l14-12h-10l12-10h-8l14-14 14 14h-8l12 10h-10l14 12h-22v30z"/>
+      <rect x="1418" y="470" width="4" height="10"/>
+      <path d="M1406 585l6-105h16l6 105z"/><rect x="1408" y="462" width="24" height="18"/><path d="M1404 462l16-14 16 14z"/>
+    </g>
+    <polygon class="beam" points="1420,470 1040,430 1040,512" fill="url(#ns-beam)"/>
+    <circle cx="1420" cy="471" r="7" fill="#e9fbff" class="lit"/>
+
+    {# near silhouettes #}
+    <g fill="#050c18">
+      <path d="M0 900V700Q300 680 600 694T1200 688Q1420 680 1600 700V900Z"/>
+      {# fort wall with a round bastion and a cannon #}
+      <path d="M60 700V610h12v-14h14v14h12v-14h14v14h12v-14h14v14h12v-14h14v14h12v-14h14v14h12v-14h14v14h12v-14h14v14h12v-14h14v14h12v-14h14v14h12v-14h14v14h12v-14h14v14h12v-14h14v14h12v-14h14v14h12v-14h14v14h18V700z"/>
+      <path d="M90 700V540h-8v-16h12v-12h14v12h14v-12h14v12h14v-12h14v12h12v16h-8V700z"/>
+      <path d="M430 604l52-12 2 8-52 12z"/><circle cx="436" cy="606" r="9"/>
+      {# clock tower #}
+      <path d="M610 700V440h12V380h-6l24-46 24 46h-6v60h12V700z"/><rect x="648" y="300" width="4" height="34"/>
+      {# shophouse row with gables #}
+      <path d="M690 700V560l30-26 30 26 30-26 30 26 30-26 30 26V700z"/>
+      {# domed hall with columns #}
+      <path d="M900 700V590h20v-14h30q0-74 56-88 56 14 56 88h30v14h20V700z"/><rect x="1004" y="470" width="4" height="22"/>
+      {# temple with upturned eaves #}
+      <path d="M1180 700V630h-26q30-4 46-34h-10q26-6 40-34 14 28 40 34h-10q16 30 46 34h-26V700z"/>
+      {# palms #}
+      <path d="M560 700q-4-90 10-150" stroke="#050c18" stroke-width="7" fill="none"/>
+      <path d="M570 550q-40-6-62 22 30-16 62-18zM570 550q34-14 64 6-30-6-62-2zM570 550q-24-30-58-30 30 8 56 34zM570 550q18-34 52-36-28 12-50 40zM570 550q4 30-8 56 14-26 10-56z"/>
+      <path d="M1500 700q6-110-12-170" stroke="#050c18" stroke-width="8" fill="none"/>
+      <path d="M1488 530q-44 0-66 30 32-20 66-26zM1488 530q38-10 70 14-34-8-68-10zM1488 530q-22-34-60-36 34 10 58 40zM1488 530q22-34 58-34-32 12-56 38z"/>
+      {# gnarled dead tree #}
+      <path d="M1360 700q6-60-4-110l-28-40 6-2 26 34q2-30-16-60l6-2q22 28 18 60l22-34 6 4-26 40q6 40 2 110z"/>
+    </g>
+    {# lit windows #}
+    <g fill="#bfe9f5">
+      <rect class="lit" x="704" y="600" width="10" height="16" rx="5"/><rect class="lit d2" x="756" y="600" width="10" height="16" rx="5"/>
+      <rect class="lit d1" x="816" y="600" width="10" height="16" rx="5"/><rect class="lit d3" x="1000" y="620" width="12" height="20" rx="6"/>
+      <rect class="lit d2" x="1196" y="650" width="8" height="14"/><rect class="lit" x="122" y="580" width="6" height="12"/>
+    </g>
+    <circle cx="650" cy="410" r="10" fill="#bfe9f5" opacity=".12"/>
+
+    {# lantern on a post #}
+    <rect x="874" y="600" width="4" height="100" fill="#050c18"/><rect x="866" y="596" width="26" height="4" fill="#050c18"/>
+    <g class="swing" style="transform-origin:886px 600px">
+      <line x1="886" y1="600" x2="886" y2="612" stroke="#050c18" stroke-width="2"/>
+      <circle cx="886" cy="624" r="46" fill="url(#ns-lamp)" class="lamp"/>
+      <path d="M878 612h16l-2 22h-12z" fill="#e9fbff" opacity=".9"/><path d="M876 612h20l-4-6h-12z" fill="#050c18"/>
+    </g>
+
+    {# a faint ghost drifting along the fort wall (folklore, kept subtle) #}
+    <g class="ghost" filter="url(#ns-blur)">
+      <path d="M300 600q0-46 24-46t24 46l-6 10-6-8-6 10-6-10-6 10-6-8-6 8z" fill="url(#ns-ghost)"/>
+      <circle cx="316" cy="574" r="2.4" fill="#06101f"/><circle cx="331" cy="574" r="2.4" fill="#06101f"/>
+    </g>
+  </svg>
+
+  {# bats #}
+  <svg class="bat b1" viewBox="0 0 48 20"><path class="wing" d="M24 8c-2-3-6-4-9-2-2-3-7-5-15-2 5 1 8 5 9 9 2-2 5-2 7 0 2-2 5-3 8-1 3-2 6-1 8 1 2-2 5-2 7 0 1-4 4-8 9-9-8-3-13-1-15 2-3-2-7-1-9 2z" fill="#03070f"/></svg>
+  <svg class="bat b2" viewBox="0 0 48 20"><path class="wing" d="M24 8c-2-3-6-4-9-2-2-3-7-5-15-2 5 1 8 5 9 9 2-2 5-2 7 0 2-2 5-3 8-1 3-2 6-1 8 1 2-2 5-2 7 0 1-4 4-8 9-9-8-3-13-1-15 2-3-2-7-1-9 2z" fill="#03070f"/></svg>
+  <svg class="bat b3" viewBox="0 0 48 20"><path class="wing" d="M24 8c-2-3-6-4-9-2-2-3-7-5-15-2 5 1 8 5 9 9 2-2 5-2 7 0 2-2 5-3 8-1 3-2 6-1 8 1 2-2 5-2 7 0 1-4 4-8 9-9-8-3-13-1-15 2-3-2-7-1-9 2z" fill="#03070f"/></svg>
+</div>
