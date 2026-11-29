@@ -20,7 +20,7 @@ The goal is a digital twin as close as possible to the real site. Legend: ✅ ha
 | B03–B08 plaza, kiosk, watchtower, café, toilets | ✅ ±4–5 m | ✅ | ⚠️ enterable, layouts assumed (Nov 27) | ⚠️ posters are stand-ins | Checkpoint gate (G003) not modelled |
 | B09 walkway (≈140 m) | ✅ ±3 m | ✅ | n/a | ⚠️ | **Exhibits along it (flags, uniform mannequins, notice boards, G009) not modelled** |
 | #29 tunnel entrance (was "B12") | ✅ | ✅ | ⚠️ chamber modelled from the description (no dimensions); hoist and escape stair not modelled | ⚠️ | Enterable from the walkway (Nov 27) |
-| B13 garden huts, bamboo | ⚠️ | ✅ (Tye 2013) | — | — | Bamboo clumps and gravel beds missing |
+| B13 garden huts, bamboo | ⚠️ | ✅ (Tye 2013) | — | — | Bamboo clumps and gravel bed modelled (29 Nov 2026); clump size and positions approximate |
 | B14 courtyard + Senior British Army Residence replica | ✅ | ✅ | — | ⚠️ | ✅ 3-storey replica modelled |
 | B15 blue barrack, B16 trail | ✅ | ✅ | ❌ | ⚠️ | — |
 | B17 Penang Battery | ✅ ±3 m | ✅ 2017 + 2026 | n/a | ⚠️ | ✅ 2026 state modelled |
@@ -92,6 +92,15 @@ The goal is a digital twin as close as possible to the real site. Legend: ✅ ha
 - **Overlapping furniture:** the office flags and the store crate stacks fixed. Check 15 added.
 - **Furniture at windows:** nine hung boards moved off windows; a cabinet, a mannequin and a flag moved away from windows. Check 16 added (144 windows).
 - All 16 checks pass, 766 props. **Needed from a site visit:** where the real notice boards, maps and display cases hang and stand in each room. The current layout is typical, not surveyed.
+
+## 3h. Pillbox types (29 Nov 2026) ⚠️
+- #1, #2, #37 are now **ruins of the PB3 hexagonal hill pillbox** (the museum's "Remains of a pill box"): broken walls with rusted bars, the roof fallen in pieces, rubble, a rubble-stone wall and a small lattice mast. The intact PB3 is kept as a stand-alone reference.
+- The four coastal pillboxes are **PB4, a small round type** sized from the restored Teluk Kumbar pillbox (about 2.5 m inside, 6–8 men on a ledge). They now also get a terrain cut, a door approach and furniture (three were missed by name matching).
+- All 16 checks pass, 773 props. **Needed from a site visit:** the real wall heights and layout of the three ruins, and a photo of the coastal pillboxes to confirm their shape.
+
+## 3i. Trees and bamboo up close (29 Nov 2026) ✅
+- Far-LOD trees: the dark crown volumes that keep crowns full from a distance showed as green balloons up close. They now fade out within 25 m of the camera and are hidden in Solid view.
+- B13 bamboo: the 42 plain rods are replaced by real clumps: jointed, tapering culms arching over, leaf sprays, dead culms, leaf litter. One clump stood on the walkway and grew through its deck, posts and roof (the old rods did too); clumps now move to the nearest clear spot by the huts, and no culm or leaf spray comes within 0.7 m of a structure. All 16 checks still pass. **Needed from a site visit:** the real size and position of the bamboo clumps round the attap huts.
 
 ## 4. What only an on-site visit can provide (biggest remaining gaps)
 | Need | Why | How (suggested) |

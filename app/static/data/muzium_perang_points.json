@@ -362,17 +362,17 @@
  "loc_r26_tunnel": {
   "label": "Tunnel",
   "gltf_xyz": [
-   100.07,
-   -17.57,
-   55.72
+   100.64,
+   -18.03,
+   54.61
   ]
  },
  "loc_r27_canon_firing_bay": {
   "label": "Canon firing bay",
   "gltf_xyz": [
-   88.2,
-   -9.09,
-   68.8
+   87.65,
+   -8.83,
+   69.0
   ]
  },
  "loc_r28_well": {
@@ -450,9 +450,9 @@
  "loc_r37_pill_box": {
   "label": "Pill box",
   "gltf_xyz": [
-   96.77,
-   -13.59,
-   65.09
+   97.08,
+   -13.57,
+   65.65
   ]
  },
  "loc_f_information___ticketing_information___ticketing": {
@@ -563,7 +563,7 @@
   "label": "Pill box (coast)",
   "gltf_xyz": [
    146.0,
-   -58.48,
+   0.0,
    -38.0
   ]
  },

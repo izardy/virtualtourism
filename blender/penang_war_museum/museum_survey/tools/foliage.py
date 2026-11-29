@@ -1,6 +1,7 @@
 """Foliage helpers for distant viewing (used by build_vegetation.py).
 boost_leaf_alpha(): keep alpha-card leaves opaque when mipmapping averages them at distance.
-add_canopy_fill(): low-poly crown volumes inside a far-LOD tree so the crown reads full from the site-map cameras."""
+add_canopy_fill(): low-poly crown volumes inside a far-LOD tree so the crown reads full from the site-map cameras;
+    they fade out within 25 m of the camera (camera View Distance), so up close the tree shows only real leaves."""
 import bpy, bmesh, random
 from mathutils import Vector
 
@@ -27,7 +28,18 @@ def canopy_material():
     cr = N.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].color = (0.012, 0.025, 0.008, 1); cr.color_ramp.elements[1].color = (0.06, 0.09, 0.03, 1)
     L(nz.outputs["Fac"], cr.inputs[0]); L(cr.outputs[0], b.inputs["Base Color"])
     bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 1.0; L(nz.outputs["Fac"], bp.inputs["Height"]); L(bp.outputs[0], b.inputs["Normal"])
-    m.diffuse_color = (0.08, 0.13, 0.04, 1)
+    # far-LOD only: fade the volumes out as the camera comes close (gone by 25 m), so up close only the real leaf cards
+    # and branches show and the crown never looks like green balloons; from the site-map cameras the crown stays full
+    out = next(n for n in N if n.type == "OUTPUT_MATERIAL")
+    cam = N.new("ShaderNodeCameraData"); mr = N.new("ShaderNodeMapRange"); mr.name = "CanopyFillFade"
+    mr.inputs["From Min"].default_value = 15.0; mr.inputs["From Max"].default_value = 25.0; mr.clamp = True
+    tr = N.new("ShaderNodeBsdfTransparent"); mx = N.new("ShaderNodeMixShader")
+    L(cam.outputs["View Distance"], mr.inputs["Value"]); L(mr.outputs["Result"], mx.inputs["Fac"])
+    L(tr.outputs[0], mx.inputs[1]); L(b.outputs[0], mx.inputs[2]); L(mx.outputs[0], out.inputs["Surface"])
+    if hasattr(m, "surface_render_method"): m.surface_render_method = 'DITHERED'
+    else: m.blend_method = 'HASHED'
+    if hasattr(m, "shadow_method"): m.shadow_method = 'HASHED'
+    m.diffuse_color = (0.08, 0.13, 0.04, 0.0)   # Solid view draws leaf cards as full quads (crowns look full): hide the volumes there
     return m
 
 def add_canopy_fill(mesh, leaf_idx, k=9, shrink=0.68, seed=3):

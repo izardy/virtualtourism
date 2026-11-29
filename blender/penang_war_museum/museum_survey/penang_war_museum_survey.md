@@ -446,11 +446,14 @@ by survey ID**, placed at the surveyed model x/y. All files share origin O, so l
 | `site_structures/penang_war_museum_B14_courtyard.blend` | B14 steel pergola with vine canopy, wooden fort model, fenced exhibit, stone wall | Street View |
 | `site_structures/penang_war_museum_B15_B16_barrack_trail.blend` | B15 blue barrack (bamboo-screened windows, handrail walkway); B16 jungle trail, noose display, info pillar | Street View |
 | `site_structures/penang_war_museum_B17_gun_emplacement.blend` | **B17 gun pit** (r 4.25 m, −1.1 m) with parapet, pivot, racer ring, 24 holdfast bolts, ammunition recesses with grilles, rear trench, ready magazine, terrace, steps, lookout hut, display shell | Photo Sphere 2017 |
-| `site_structures/penang_war_museum_V_vegetation.blend` | **Poly Haven vegetation across the whole site (CC0):** 404 Island Tree 02 instances (~41 full-detail near visitor areas, ~363 far LOD that keeps ~30 % of leaf cards scaled ×1.45 with decimated wood), plus ~150 understory plants near the paths (Pachira, Shrub 04, Fern 02, Calathea, Anthurium). All seated on the terrain; they avoid every structure footprint, the walkway corridor, the gate/plaza and the approach road. Leaf alpha is boosted and far trees get crown volumes (`tools/foliage.py`), so the canopy reads full from the site-map cameras. Trees stand on the fitted ground (`tools/ground.py`). Rebuild with `tools/build_vegetation.py`. | Poly Haven + survey CSV |
+| `site_structures/penang_war_museum_V_vegetation.blend` | **Poly Haven vegetation across the whole site (CC0):** 404 Island Tree 02 instances (~41 full-detail near visitor areas, ~363 far LOD that keeps ~30 % of leaf cards scaled ×1.45 with decimated wood), plus ~150 understory plants near the paths (Pachira, Shrub 04, Fern 02, Calathea, Anthurium). All seated on the terrain; they avoid every structure footprint, the walkway corridor, the gate/plaza and the approach road. Leaf alpha is boosted and far trees get crown volumes (`tools/foliage.py`), so the canopy reads full from the site-map cameras; the volumes fade out within 25 m of the camera and are hidden in Solid view, so up close a tree shows only its real leaves. Trees stand on the fitted ground (`tools/ground.py`). Rebuild with `tools/build_vegetation.py`. | Poly Haven + survey CSV |
 | `site_structures/penang_war_museum_S_satellite_placeholders.blend` | S1–S6 massing placeholders | Satellite only |
 | `site_structures/penang_war_museum_R_sketch_relics.blend` | R01–R37 and named sketch features as **approximate massing**: barracks, cook houses, pill boxes, tunnel portals, observation post, AA pit, gun bays, gallow, guillotine, trench, booby-trap stakes, well, water tanks, jetty, slipway, car parks. R36 Canon uses the Poly Haven `cannon_01`; R35 Armoury uses Poly Haven crates and ammo boxes. | Sketch map (±30 m) |
-| `site_structures/penang_war_museum_PB1_pillbox_loaf_cupola.blend` | Rectangular "loaf" pillbox with round cupola, furnished interior. Candidate model for sketch-map pill boxes R01, R02, R37 and the coastal pill boxes. **Not placed on the site map; generic type.** | Penang sample photos |
-| `site_structures/penang_war_museum_PB2_pillbox_octagonal_halfburied.blend` | Octagonal half-buried watch-post pillbox (Bumbong Lima type), furnished interior. **Not placed on the site map; generic type.** | Bumbong Lima type |
+| `site_structures/penang_war_museum_PB1_pillbox_loaf_cupola.blend` | Rectangular "loaf" pillbox with round cupola, furnished interior. **Not placed on the site map; generic study.** | Penang sample photos |
+| `site_structures/penang_war_museum_PB2_pillbox_octagonal_halfburied.blend` | Octagonal half-buried watch-post pillbox (Bumbong Lima type), furnished interior. **Not placed on the site map; generic study.** | Bumbong Lima type |
+| `site_structures/penang_war_museum_PB3_pillbox_hexagonal_hill_ruin.blend` | **PB3 ruin, on the map as #1, #2 and #37** ("Remains of a pill box"): the hexagonal footing and floor survive; walls broken off at 0.3–1.25 m with rusted reinforcing bars; the roof slab fallen in three pieces (one inside); rubble and leaf litter; a low rubble-stone wall and a small steel lattice mast beside it (survey photos). Not enterable as a room, no furniture. | Survey photos of #37 / #1 / #2 |
+| `site_structures/penang_war_museum_PB3_pillbox_hexagonal_hill.blend` | **PB3 as built (reference only, not on the map).** Hexagonal hill pillbox: 0.45 m walls, 2.0 m inside, five splayed embrasures with concrete hoods and steel shutters, doorway with an open olive-steel door behind a detached blast wall, stepped footing, chamfered roof slab with ventilator, gun ledges at 1.0 m, ammunition locker, stencilled post number. Stand-alone copy of `tools/pillboxes.py`; **generic type, not surveyed.** | Typical Malaya Command type |
+| `site_structures/penang_war_museum_PB4_pillbox_round_coastal.blend` | **PB4, on the map as the four coastal pill boxes.** Small round beach pillbox sized from the restored Teluk Kumbar example (about 2.5 m wide inside, six to eight men on a ledge just under the roof): 3.6 m outside, 0.5 m walls, 1.9 m headroom, five hooded and shuttered loopholes (one wider Bren opening), a continuous ledge, roof slab with chamfered lip, stepped footing, curved blast wall at the doorway. **Generic type: the museum's own coastal pillboxes were not photographed.** | The Star, 24 May 2023 (Teluk Kumbar); Penang Travel Tips ("rounded pillboxes built by the British") |
 | **`penang_war_museum_sitemap.blend`** | **Links all of the above** as collection instances, over georeferenced satellite ground. Includes `Cam_TopDown_NorthUp` (ortho) and `Cam_Oblique_FromNorthEast`. | — |
 
 Renders: `sitemap3d_oblique.png`, `sitemap3d_topdown.png`.
@@ -519,7 +522,7 @@ structures floated by more than 15 cm.
 | #29 tunnel entrance | open camouflage door into a hollow barrel vault: cream walls, timber beams, benches, log stools, framed pictures, bulbs, "ESCAPE ROUTE TO TOP" sign |
 | Colonnade barracks / cook houses / quarters (R03, R06, R09–R18, R20–R22) | rooms behind the verandah with door and window openings, inner doorways; the 2-storey Indian quarters have an enterable upper floor via the external stair |
 | Tunnel portals (R08, R23, R26, generator/torture room) | open arch into a short walk-in tunnel (dark beyond: not surveyed) under an earth cover |
-| Pillboxes (R01, R02, R37) | hollow octagon, rear doorway, real loophole slots, gun shelf |
+| Pillboxes (four coastal: PB4) | hollow drum, doorway behind a blast wall, splayed loopholes, gun ledge. R01, R02, R37 are ruins (PB3 remains): walk-in, open to the sky |
 | Armoury (R35) | hollow vault, doorway, rifle racks |
 | Observation post (R24) | doorway, ladder to an upper floor with real view slits |
 | S2–S6, R04, R19 placeholders | hollow with doorway (open door) and window openings |
@@ -581,7 +584,7 @@ Eye-level renders are in `renders/enterable/`.
 | #4 mortuary | — | two concrete slabs with white sheets (no figures), medical box |
 | #19 lock-up | — | stool, bucket |
 | #35 armoury (and coastal armoury) | — | rifles lying on both racks, crate, ammunition boxes |
-| #1, #2, #37 pillboxes | — | rifle on the gun shelf, ammunition box, stool |
+| Coastal pillboxes | — | rifle on the gun ledge, two ammunition boxes, stool (#1, #2, #37 are ruins: rubble and leaf litter only) |
 | #24 observation post | — | binoculars and stool on the upper floor, ammunition box below |
 | #8 communication centre tunnel | — | table, radio transceiver, stool, oil lamp |
 | #23 / #26 tunnels, generator / torture room | — | crate, or barrel and toolbox, oil lamp |
@@ -625,7 +628,7 @@ fittings and against the other props. A 1.0 × 1.4 m entry zone inside every doo
 
 | Flaw | Where | Fix |
 |---|---|---|
-| Square holes in the terrain at the corners | octagonal pillboxes (R01, R02, R37, coastal) | terrain cut follows the floor's real outline, not its bounding box (`ground_pads.py`) |
+| Square holes in the terrain at the corners | pillboxes (R01, R02, R37, coastal; octagonal at the time) | terrain cut follows the floor's real outline, not its bounding box (`ground_pads.py`) |
 | No doorway | R24 observation post | `pwm_lib._wall_run` now handles openings stacked at the same wall position (door + view slit) |
 | Concrete tank slab through the walk-in tunnel | R23 underground water tank | slab moved behind the tunnel, at ground level |
 | Earth cover open at the back, gap to the mound, crack beside the tunnel | tunnel portals R08, R23, R26, generator / torture room; R29 | cover hugs the tunnel and has a closed back end |
@@ -719,6 +722,17 @@ binoculars set into the upper floor slab. Props now slide out of any wall they t
 Checks 13 (stricter: any height, overhangs), 15 (furniture overlap) and 16 (windows, 144 found geometrically) cover
 this. All 16 checks pass with 766 props. One S5 picture frame was dropped: the hall has no window-free wall left for it.
 
+**Pillbox types on the map (29 Nov 2026):** the site's pillboxes were one plain octagon. They now come from
+`tools/pillboxes.py` (stand-alone copies in `site_structures/`). No photo of the museum's own coastal pillboxes was
+available, so the choices follow the survey photos and published Penang examples:
+- **#1, #2, #37: PB3 ruin.** The museum labels them "Remains of a pill box" and the photos show a ruined base beside a rubble-stone wall and a small lattice mast. The ruin keeps the hexagonal footing; the walls are broken off at 0.3–1.25 m with rusted bars, the roof slab lies in pieces, and rubble and leaf litter cover the floor. The intact PB3 (splayed embrasures, blast wall, steel door, gun ledges, locker, ventilator) is kept as a reference model of the type as built.
+- **Four coastal: PB4, a small round pillbox.** British coastal pillboxes on Penang's south coast are described as rounded, and the restored Teluk Kumbar example is about 2.5 m wide inside, holding six to eight men on a ledge just under the roof (The Star, 24 May 2023). PB4 is 3.6 m outside with 1.9 m headroom, five loopholes, a continuous ledge and a curved blast wall.
+
+Gun ledges sit 0.2 m below the loophole sills so a rifle on them does not cover the opening (check 16). The three
+repeated coastal pillboxes (`.001`–`.003`) had been missed by name matching: no terrain cut, door approach or furniture.
+They now have all three. All 16 checks pass, 773 props. **Still generic:** the real wall heights of the ruins and
+the real shape of the coastal pillboxes need a site visit.
+
 **Still needed from a site visit:** the real tunnel length and any turns, the chamber's size, where the escape stair,
 hoist and hill-road shaft really surface, and what lies behind the other portals.
 
@@ -776,7 +790,7 @@ All ten fixes from the gap checklist are built. Renders are in `renders/`.
 | 6 | Museum-standard **brick-pedestal yellow interpretation boards** ("No. NN") at every sketch relic, plus B17, #29 and B14 | several |
 | 7 | B17 Penang Battery in its 2026 state: ring railing round the pivot, blue gas cylinders on display, terrace lean-to shed | `B17_gun_emplacement` |
 | 8 | Kiosk upper roof darkened to timber shingle (plaza file backed up first) | `B03_B04_B06_entrance_plaza` |
-| 9 | Walkway exhibits: hanging flags, uniform mannequins, notice boards; bamboo clumps and a gravel bed round the attap huts | `B09_walkway` |
+| 9 | Walkway exhibits: hanging flags, uniform mannequins, notice boards; bamboo clumps and a gravel bed round the attap huts. Bamboo rebuilt 29 Nov 2026 (`bamboo_clumps()`): three clumps of about 20 jointed, tapering culms that lean out and arch over, leaf sprays on the upper half, a few dead culms and leaf litter; every culm and spray keeps 0.7 m clear of the walkway and huts (two clumps moved 4.5 and 7.5 m off the walkway deck, still beside the huts) | `B09_walkway` |
 | 10 | B14 **Senior British Army Residence replica**: 3 storeys, central tower, windows, flag, chain fence, blue name sign | `B14_courtyard` |
 
 Sketch relics #7, #25 and #29 are no longer duplicated: they are the surveyed B15, B17 and B12/R29. The CSV `sketch_match` column records this.

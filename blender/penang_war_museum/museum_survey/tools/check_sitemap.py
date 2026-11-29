@@ -27,7 +27,7 @@ blender -b penang_war_museum_sitemap.blend --python check_sitemap.py
              through a window, it must not meet a prop in the last 1.1 m before the wall. Window frames, louvres,
              screens, grilles and door leaves don't count as wall. Reports windows more than 25 % covered
 Prints one summary line per check and the offenders."""
-import bpy, math
+import bpy, math, re
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
@@ -86,7 +86,7 @@ print(f"1 FLOATING  {len(fl)} of {len(groups)} structures float > 15 cm"); [prin
 nf, pk = 0, []
 for rt, objs in groups.items():
     for o in objs:
-        if not (o.name.endswith("_Floor") or "Interior_Floor" in o.name): continue
+        if not (o.name.split(".")[0].endswith("_Floor") or "Interior_Floor" in o.name): continue
         mw = o.matrix_world; lv = [v.co for v in o.data.vertices]
         x0, x1 = min(v.x for v in lv), max(v.x for v in lv); y0, y1 = min(v.y for v in lv), max(v.y for v in lv); zt = max(v.z for v in lv)
         if (mw @ Vector((0, 0, zt))).z > rt.matrix_world.translation.z + 0.6: continue      # upper storeys
@@ -133,7 +133,7 @@ for rt, objs in groups.items():
             y0 = min(v.co.y for v in slab.data.vertices) if slab else min(v.y for v in lv)
             xa, xb = min(v.x for v in lv), max(v.x for v in lv)
             cols = [[M_ @ Vector((xa + 0.8 + k, y0 - d, 0)) for d in (0.6, 1.2)] for k in range(int(xb - xa - 1.6) + 1)]
-        elif o.name.endswith("Pill_box_Body"):
+        elif re.search(r"Pill_box.*_Body$", o.name.split(".")[0]):
             a = math.radians(315); cols = [[M_ @ Vector((math.cos(a) * d, math.sin(a) * d, 0)) for d in (2.6, 3.2)]]
         else:
             continue
@@ -150,7 +150,7 @@ for rt, objs in groups.items():
 ni, intr = 0, []
 for rt, objs in groups.items():
     for o in objs:
-        if not (o.name.endswith("_Floor") or "Interior_Floor" in o.name): continue
+        if not (o.name.split(".")[0].endswith("_Floor") or "Interior_Floor" in o.name): continue
         mw = o.matrix_world; lv = [v.co for v in o.data.vertices]
         x0, x1 = min(v.x for v in lv), max(v.x for v in lv); y0, y1 = min(v.y for v in lv), max(v.y for v in lv); zt = max(v.z for v in lv)
         hits = set(); hl = _hull2([(v.x, v.y) for v in lv])     # sample inside the real outline (round rooms)
@@ -203,7 +203,7 @@ def cast_skip_props(p, d, dist):
 
 for rt, objs in groups.items():
     for o in objs:
-        if not (o.name.endswith("_Floor") or "Interior_Floor" in o.name): continue
+        if not (o.name.split(".")[0].endswith("_Floor") or "Interior_Floor" in o.name): continue
         if "Trench" in o.name: continue                       # open-air trench floors are meant to be open
         mw = o.matrix_world; lv = [v.co for v in o.data.vertices]
         x0, x1 = min(v.x for v in lv), max(v.x for v in lv); y0, y1 = min(v.y for v in lv), max(v.y for v in lv); zt = max(v.z for v in lv)
@@ -480,7 +480,7 @@ def cast16(p, d, dist):
 bad16, n16 = [], 0
 for rt, objs in groups.items():
     for o in objs:
-        if not (o.name.endswith("_Floor") or "Interior_Floor" in o.name) or "Trench" in o.name: continue
+        if not (o.name.split(".")[0].endswith("_Floor") or "Interior_Floor" in o.name) or "Trench" in o.name: continue
         mw = o.matrix_world; R3 = mw.to_3x3(); lv = [v.co for v in o.data.vertices]
         zt = max(v.z for v in lv); hl = _hull2([(v.x, v.y) for v in lv])
         if len(hl) < 3: continue

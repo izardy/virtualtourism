@@ -310,3 +310,17 @@ Requests: "please confirm if the sitemap 100% follow blender? … no entrance in
 - **Results:** 4.67M triangles (instances counted); desktop 34.3 MB, phone 16.4 MB; tour 542 m, all 10 stops reachable. Hotspot positions unchanged from the previous build.
 - **Checks (headless Edge, swiftshader):** float (800 samples, none above 5 cm), gate walk (22 m from the spawn through the passage into the plaza), chunk, full guided tour (10 arrived), phone, desktop, desktop-lite and opening flight, all without console errors. Walk-in day shots at the gate, R19 lock-up (open door, interior), R29 portal, passage and chamber, R08 portal and interior, R13, R11 interior and the covered walkway.
 - **Harness lessons:** `_tryMove()` sets `_targetY` and `pos.y` only follows it in `update()`, so a scripted walk must copy the height each step; close each browser context between heavy WebGL runs under swiftshader, or the next load times out.
+
+## As built: pillbox update synced (2026-11-29, afternoon)
+Request: "i already updated the sitemap with pillboxes, go thru all the md files in penang war museum folder and the reproduce.md".
+
+- **What the user's update contains** (survey §"Pillbox types on the map", gaps §3g–3i, `reproduce.md`):
+  - #1, #2 and #37 are ruins of the PB3 hexagonal hill pillbox: broken walls with rusted bars, fallen roof slabs, rubble, a rubble-stone wall and a lattice mast. Their floors are named `*_RuinFloor` and walls `*_RuinWalls`, so the existing name rules make the floor walkable and the walls colliders.
+  - The four coastal pillboxes are PB4, a small round type with loopholes, a ledge, a blast wall, a terrain cut, a door approach and furniture. The repeats are named `.001`–`.003`; the role rules match by substring, so all four come through.
+  - Also: the furniture pass (773 props), B13 bamboo clumps and far-tree crown volumes.
+  - Twin self-check: all 16 checks pass.
+- **Pipeline change:** `SKIP_FILES` in `twin_build.py` also skips `_PB3_` and `_PB4_`. These are stand-alone reference copies; the map's pillboxes are in `R_sketch_relics.blend`.
+- **Hotspots moved:** Lookout Point (R37) by 0.6 m and Japanese Tunnel (R26) by 1.2 m, synced to `app/seed_data.py` and the database.
+- **Results:** 773 interior copies of 44 meshes; 4.73M triangles (instances counted); desktop 34.5 MB, phone 16.6 MB; tour 543 m, all 10 stops reachable. Float, gate walk, chunk, full tour, phone, desktop, desktop-lite and opening-flight checks pass without console errors. Day shots of the three ruins and of the coastal pillboxes from outside and inside.
+- **Known texture faults, not new:** the terrain keeps the twin's top-down UVs, so steep terrain faces (the bank beside R37 and R26) show stretched stripes. A wide coastal flat 0.3–1 m above the sea plane (SRTM over shallow water, about 13,000 vertices) shows as a grassy plain toward the horizon. Possible fixes: box-project UVs on steep terrain faces, and lower or drop terrain within 1 m of sea level away from the shore.
+

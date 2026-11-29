@@ -25,7 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); PRJ = os.path.dirname(os.path
 SS = os.path.join(PRJ, "site_structures"); AB = os.path.join(PRJ, "museum_survey", "assets_baked")
 LINK = {"penang_war_museum_B01_B02_entrance_gate.blend": "WarMuseumEntrance",
         "penang_war_museum_B03_B04_B06_entrance_plaza.blend": "WarMuseumEntrance2"}
-SKIP_FILES = ("PB1_pillbox", "PB2_pillbox", "_V_vegetation", "_I_interiors")
+SKIP_FILES = ("PB1_pillbox", "PB2_pillbox", "PB3_pillbox", "PB4_pillbox", "_V_vegetation", "_I_interiors")
 random.seed(29)
 reset_scene()
 pal = palette()
@@ -202,7 +202,7 @@ for f in sorted(os.listdir(SS)):
 rooms = []      # (root name, floor object, local frame matrix, x0, x1, y0, y1, z_top)
 for rn, objs in groups.items():
     for o in objs:
-        if o.name.endswith("_Floor") or "Interior_Floor" in o.name:
+        if o.name.split(".")[0].endswith("_Floor") or "Interior_Floor" in o.name:     # .001: repeated relics (coastal pillboxes)
             vs = [v.co for v in o.data.vertices]
             rooms.append((rn, o, world(o), min(v.x for v in vs), max(v.x for v in vs), min(v.y for v in vs), max(v.y for v in vs), max(v.z for v in vs), objs))
 print("ROOMS", len(rooms))
@@ -392,36 +392,36 @@ def put(room, key, lx, ly, rz_deg=0.0, src="typical", lz=0.0, label=None, tries=
     me = LIB.get(key)
     if me is None: skipped.append((rn, key, "missing")); return None
     sc_ = scale or SCALE.get(key, 1.0); d = DIM[key] * sc_
-    why = "?"
+    why = "?"; whys = []
     for k in range(tries):
         sgn = 1 if k % 2 == 0 else -1; off = ((k + 1) // 2) * step * sgn
         px, py = lx + slide[0] * off, ly + slide[1] * off
         r = math.radians(rz_deg); ex = abs(d.x / 2 * math.cos(r)) + abs(d.y / 2 * math.sin(r)); ey = abs(d.x / 2 * math.sin(r)) + abs(d.y / 2 * math.cos(r))
-        if px - ex < x0 + 0.01 or px + ex > x1 - 0.01 or py - ey < y0 + 0.01 or py + ey > y1 - 0.01: why = "outside room"; continue
+        if px - ex < x0 + 0.01 or px + ex > x1 - 0.01 or py - ey < y0 + 0.01 or py + ey > y1 - 0.01: why = "outside room"; whys.append(why); continue
         mw = F @ Matrix.Translation((px, py, zt + lz)) @ Matrix.Rotation(r, 4, 'Z') @ Matrix.Scale(sc_, 4)
         b = box_bvh(mw, d)
-        if gb and b.overlap(gb): why = "hits building"; continue
-        if any(b.overlap(p) for p in placed_boxes): why = "hits prop"; continue
-        if any(b.overlap(k_) for k_ in KEEPOUT): why = "door path"; continue
+        if gb and b.overlap(gb): why = "hits building"; whys.append(why); continue
+        if any(b.overlap(p) for p in placed_boxes): why = "hits prop"; whys.append(why); continue
+        if any(b.overlap(k_) for k_ in KEEPOUT): why = "door path"; whys.append(why); continue
         alo, ahi = _aabb(mw, d)
-        if (max(d) < 0.5 or min(d) < 0.08) and _hits_aabb(alo, ahi, on): why = "hits prop"; continue   # small / flat items:
+        if (max(d) < 0.5 or min(d) < 0.08) and _hits_aabb(alo, ahi, on): why = "hits prop"; whys.append(why); continue   # small / flat items:
         # the box test above only sees intersecting faces, so it misses binoculars wholly inside a crate or two frames
         # meeting edge-on; furniture may still tuck in (chairs under tables)
         o = bpy.data.objects.new(f"INT_{rn.split(' ')[0][:24]}_{label or key}", me); top.objects.link(o)
         o.matrix_world = mw; o["source"] = src; o["room"] = rn
         if (stack if stack is not None else lz > 0.05) and settle(o, gb) < 0.6 and support:    # floating, or hanging off a table edge
-            bpy.data.objects.remove(o, do_unlink=True); why = "nothing under it"; continue
+            bpy.data.objects.remove(o, do_unlink=True); why = "nothing under it"; whys.append(why); continue
         if not unpoke(o, gb):
-            bpy.data.objects.remove(o, do_unlink=True); why = "pokes into wall"; continue
+            bpy.data.objects.remove(o, do_unlink=True); why = "pokes into wall"; whys.append(why); continue
         if mesh_hits(o, on):
-            bpy.data.objects.remove(o, do_unlink=True); why = "hits prop (mesh)"; continue
+            bpy.data.objects.remove(o, do_unlink=True); why = "hits prop (mesh)"; whys.append(why); continue
         if stack is not False and blocks_window(o, room):
-            bpy.data.objects.remove(o, do_unlink=True); why = "blocks window"; continue
+            bpy.data.objects.remove(o, do_unlink=True); why = "blocks window"; whys.append(why); continue
         if WALL_HUNG.search(key) and over_opening(o, room):                # hung over a window
-            bpy.data.objects.remove(o, do_unlink=True); why = "over window"; continue
+            bpy.data.objects.remove(o, do_unlink=True); why = "over window"; whys.append(why); continue
         placed_boxes.append(box_bvh(o.matrix_world, d)); placed_aabb.append(_register(o))
         return o
-    skipped.append((rn, key, why)); return None
+    skipped.append((rn, key, " / ".join(dict.fromkeys(whys)) or why)); return None
 
 
 def on_top(room, t, key, dx=0.0, dy=0.0, rz_deg=0.0, src="typical", tries=3, scale=None):
@@ -574,9 +574,13 @@ def R_armoury(r):     # rifles on the racks, crates and ammunition boxes
     put(r, "WoodenMilitaryCrate", (x0 + x1) / 2, y1 - 0.6, 0); put(r, "AmmoBox", (x0 + x1) / 2 + 0.6, y1 - 1.2, 20); put(r, "AmmoBox", (x0 + x1) / 2 - 0.6, y1 - 1.2, -15)
 
 
-def R_pillbox(r):     # Bren/rifle on the gun shelf, ammunition box, stool
+def R_pillbox(r):     # rifle on the gun ledge, ammunition boxes, stool (PB3 hill / PB4 round coastal, pillboxes.py)
     rn, fl, F, x0, x1, y0, y1, zt, objs, gb = r
-    put(r, "bolt_action_rifle_7_62", 1.55, 0.0, 90, lz=1.2, tries=3); put(r, "AmmoBox", 0.0, -0.9, 0); put(r, "folding_wooden_stool", -0.2, 0.6, 0)
+    round_ = "coast" in rn                                        # PB4 (the #1/#2/#37 ruins have no floor room, so no props)
+    a, d = (60.0, 1.08) if round_ else (15.0, 1.575)          # along the ledge under a rifle loophole (ledge top 1.0 m, below the sill)
+    put(r, "bolt_action_rifle_7_62", d * math.cos(math.radians(a)), d * math.sin(math.radians(a)), a + 90, lz=1.05, tries=3)
+    put(r, "AmmoBox", 0.0, -0.9, 0); put(r, "folding_wooden_stool", -0.2, 0.6, 0)
+    if round_: put(r, "AmmoBox", 0.55, -0.6, 35, tries=3)         # a second box (six to eight men served the post)
 
 
 def R_tunnel(r, kind):   # props against the side walls: the back wall now opens into the corridor
@@ -646,7 +650,7 @@ def recipe(rn, floor_name):
     if no == 4: return R_mortuary
     if no == 19: return R_lockup
     if no == 35 or "Armoury" in rn: return R_armoury
-    if no in (1, 2, 37): return R_pillbox
+    if no in (1, 2, 37) or "Pill_box" in rn: return R_pillbox
     if no == 24: return R_obspost
     if "Corridor" in floor_name: return None                    # portal corridors stay clear up to the grille
     if no == 8: return lambda r: R_tunnel(r, "comms")

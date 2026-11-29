@@ -40,7 +40,8 @@ penang_war_museum/
 │   ├── penang_war_museum_R_sketch_relics.blend              │
 │   ├── penang_war_museum_S_satellite_placeholders.blend     ┘
 │   ├── penang_war_museum_V_vegetation.blend                 (tools/build_vegetation.py)
-│   └── penang_war_museum_PB1_*.blend, PB2_*.blend           (stand-alone pillbox models, not linked)
+│   ├── penang_war_museum_PB1_*.blend, PB2_*.blend           (stand-alone pillbox studies, not linked)
+│   └── penang_war_museum_PB3_*.blend (as built + _ruin), PB4_*.blend   (stand-alone copies of the map's pillbox types, not linked)
 └── museum_survey/
     ├── penang_war_museum_survey.md               ← the survey: every structure, coordinates, descriptions, palette
     ├── penang_war_museum_digital_twin_gaps.md    ← audit: what is still approximate or missing
@@ -58,7 +59,9 @@ penang_war_museum/
         ├── pwm_lib.py           5. shared Blender helpers (materials, Part builder, root(), shell(), finish())
         ├── build_structures.py  6. one target per structure file (enterable buildings)
         ├── patch_entrances.py      one-off: makes the two hand-modelled entrance files enterable
-        ├── patch_gun_shelves.py    one-off: pillbox gun ledges 0.5 → 1.2 m in an existing sketch-relics file
+        ├── pillboxes.py            pillbox types for sketch_relics: PB3 hexagonal hill pillbox (as built; its ruin stands at #1, #2, #37)
+        │                           and PB4 small round coastal pillbox (the four coastal ones)
+        ├── patch_gun_shelves.py    one-off (superseded): octagonal pillbox gun ledges 0.5 → 1.2 m in a pre-PB3/PB4 sketch-relics file
         ├── ground_pads.py       7. measures every model's real footprint → ground_pads.json
         ├── separate_relics.py      spaces apart overlapping ±30 m placeholders → relic_offsets.json
         ├── ground.py               final ground height site_height(x, y) shared by terrain + vegetation
@@ -435,6 +438,10 @@ the PWM chair was 2.27 m tall). Every prop's origin is its bottom centre.
    - `add_canopy_fill()` k-means-clusters the far tree's leaf cards and puts 9 dark, lumpy, low-poly crown volumes
      inside the clusters (+320 faces). The crown then reads full at 250 m, while the leaf cards still show from 50 m.
      Near trees keep the plain full mesh.
+   - The volumes must not show up close: seen from a few metres they look like green balloons inside the crown. Their
+     material fades them out by camera distance (Camera Data → View Distance, transparent below 15 m, solid beyond
+     25 m), and their viewport colour has alpha 0, because Solid view ignores the shader (it already draws the leaf
+     cards as full quads, so crowns look full there anyway).
 3. **Exclusion zones** from the CSV:
    - every surveyed or satellite footprint + 4 m,
    - every sketch relic as a 9.5 × 5 m box at the sketch rotation,
@@ -458,7 +465,7 @@ mv penang_war_museum_sitemap.blend /some/backup/      # the script refuses to ov
 ```
 What it does, in order:
 1. **Saves first**, so library paths can be relative.
-2. **Links** the two hand-modelled entrance collections by name, then every other `site_structures/*.blend`'s `PWM_*` collections. It skips `PB1`/`PB2` (stand-alone pillbox studies) and files already linked. Each collection becomes a **collection-instance empty at (0, 0, 0)**; no alignment is needed because every file shares origin O.
+2. **Links** the two hand-modelled entrance collections by name, then every other `site_structures/*.blend`'s `PWM_*` collections. It skips `PB1`–`PB4` (stand-alone pillbox files) and files already linked. Each collection becomes a **collection-instance empty at (0, 0, 0)**; no alignment is needed because every file shares origin O.
 3. **Terrain mesh:**
    - a **2 m** grid (PWM: x −450…350, y −250…330, so 401 × 291 vertices) with heights from `ground.site_height(x, y)` (step 6b);
    - then the **cuts**: for each cut outline, slice the terrain along every edge (`bmesh.ops.bisect_plane` on the faces nearby)
@@ -486,21 +493,21 @@ It prints `LINKED …` for each file, then `CUTS …`, `TERRAIN …` and `SAVED 
 | Check | Pass condition (PWM result after the fix) |
 |---|---|
 | 1 FLOATING | no structure's lowest vertices > 15 cm above the terrain (0 of 68; it was 24 of 62 before) |
-| 2 FLOORS | no terrain above any ground-floor slab, sampled inside each floor's own outline (0 of 42) |
-| 3 DOORWAYS | ground just outside each door leaf / portal ≤ 35 cm above the floor (0 of 21 blocked) |
-| 4 FRONTS | at least half of every colonnade, observation-post and pillbox front is clear (0 of 19 blocked) |
-| 5 INTRUSIONS | nothing from another model (walkway, trees, neighbours) inside a room, up to its own roof (0 of 46) |
-| 6 DOOR PATHS | no interior prop in the first 1.4 m inside any door or portal (0 of 21) |
-| 7 ROOFS | straight up from every room hits the building's own roof (0 of 45 open) |
-| 8 WALL GAPS | no daylight between the wall tops and the roof (horizontal rays above door height, ignoring furniture; 0 of 30) |
-| 9 OPENINGS | no terrain inside any door or portal opening (horizontal rays through it; 0 of 21) |
+| 2 FLOORS | no terrain above any ground-floor slab, sampled inside each floor's own outline (0 of 45) |
+| 3 DOORWAYS | ground just outside each door leaf / portal ≤ 35 cm above the floor (0 of 25 blocked) |
+| 4 FRONTS | at least half of every colonnade, observation-post and pillbox front is clear (0 of 20 blocked) |
+| 5 INTRUSIONS | nothing from another model (walkway, trees, neighbours) inside a room, up to its own roof (0 of 52) |
+| 6 DOOR PATHS | no interior prop in the first 1.4 m inside any door or portal (0 of 25) |
+| 7 ROOFS | straight up from every room hits the building's own roof (0 of 51 open) |
+| 8 WALL GAPS | no daylight between the wall tops and the roof (horizontal rays above door height, ignoring furniture; 0 of 28) |
+| 9 OPENINGS | no terrain inside any door or portal opening (horizontal rays through it; 0 of 25) |
 | 10 STAIRS | every stair run (objects named `*Stair*` / `*Steps*`) is walkable: risers ≤ 0.32 m, treads ≥ 0.12 m, 1.9 m head room, a landing at both ends (0 of 11) |
-| 11 SUNK | small standing things (posts, lamps, signs, boards, props; ≤ 1.6 m across, ≥ 0.3 m tall) are not buried more than 15 cm all round. Ground-shaped parts, planting and wholly underground parts are skipped (0 of 95) |
-| 12 FEET | every slender upright piece (post, pillar, column, leg; each loose part of a mesh tested on its own) meets what is under it: the surface beside its foot is not > 12 cm above it all round (buried in ground, kerb, plinth or slab) or > 12 cm below it (floating). Hanging, window and roof-frame pieces and set-in posts are named exceptions; rays look through planting (0 of 477) |
-| 13 PROPS | every standing interior prop rests on the real surface under it (floor, rug, table top, crate lid, gun ledge, bare ground): not > 3 cm into it or above it, however high (nothing under it at all counts as floating), and at least half of its base on that surface (not hanging off a table edge). Don't skip big gaps as "probably wall-mounted": that is how souvenirs 0.8 m up in the air went unnoticed. Name the hung items instead. Each prop is ray-cast against its neighbours' own meshes, so a foot sitting exactly on a floor face counts as touching and a prop never measures against itself; wall-mounted and hanging items are skipped (0 of 576) |
-| 14 WALLS | no interior prop reaches > 3 cm into a wall, partition, vault or slab. For each prop's extreme points, the segment from the prop's centre to the point must not pass through the building (don't compare a prop's extent along a ray with that ray's wall distance: in a rotated building a flat board next to a wall then scores half its width) (0 of 764) |
-| 15 OVERLAP | no two pieces of furniture pass through each other (interior props, and props against furniture modelled in the buildings). Where meshes cross, the deepest vertex of one inside the other must be ≤ 3 cm, so resting contact passes; no prop may sit wholly inside another. Work on the real meshes, not boxes: identical items side by side have coplanar box faces, so a box test sees no crossing. Two flags 0.7 m apart, each cloth through the other's pole, passed it that way (0 of 408 pairs) |
-| 16 WINDOWS | no interior prop stands in front of a window. Windows are found geometrically, because frames, louvres, bamboo screens and loopholes are modelled differently in each building. Horizontal rays go from inside each room to points along every wall (the edges of the floor's outline) at 0.15 m steps up to the ceiling. Frames, louvres, screens, grilles and door leaves don't count as wall. Openings that reach the floor are doors; the rest are windows. A window fails if more than 25 % of it has a prop in the last 1.1 m before the wall. Wall-hung boards count too: map and notice boards hung over windows (R11's covered its window completely) passed every check until this one (0 of 144) |
+| 11 SUNK | small standing things (posts, lamps, signs, boards, props; ≤ 1.6 m across, ≥ 0.3 m tall) are not buried more than 15 cm all round. Ground-shaped parts, planting and wholly underground parts are skipped (0 of 102) |
+| 12 FEET | every slender upright piece (post, pillar, column, leg; each loose part of a mesh tested on its own) meets what is under it: the surface beside its foot is not > 12 cm above it all round (buried in ground, kerb, plinth or slab) or > 12 cm below it (floating). Hanging, window and roof-frame pieces and set-in posts are named exceptions; rays look through planting (0 of 478) |
+| 13 PROPS | every standing interior prop rests on the real surface under it (floor, rug, table top, crate lid, gun ledge, bare ground): not > 3 cm into it or above it, however high (nothing under it at all counts as floating), and at least half of its base on that surface (not hanging off a table edge). Don't skip big gaps as "probably wall-mounted": that is how souvenirs 0.8 m up in the air went unnoticed. Name the hung items instead. Each prop is ray-cast against its neighbours' own meshes, so a foot sitting exactly on a floor face counts as touching and a prop never measures against itself; wall-mounted and hanging items are skipped (0 of 586) |
+| 14 WALLS | no interior prop reaches > 3 cm into a wall, partition, vault or slab. For each prop's extreme points, the segment from the prop's centre to the point must not pass through the building (don't compare a prop's extent along a ray with that ray's wall distance: in a rotated building a flat board next to a wall then scores half its width) (0 of 773) |
+| 15 OVERLAP | no two pieces of furniture pass through each other (interior props, and props against furniture modelled in the buildings). Where meshes cross, the deepest vertex of one inside the other must be ≤ 3 cm, so resting contact passes; no prop may sit wholly inside another. Work on the real meshes, not boxes: identical items side by side have coplanar box faces, so a box test sees no crossing. Two flags 0.7 m apart, each cloth through the other's pole, passed it that way (0 of 418 pairs) |
+| 16 WINDOWS | no interior prop stands in front of a window. Windows are found geometrically, because frames, louvres, bamboo screens and loopholes are modelled differently in each building. Horizontal rays go from inside each room to points along every wall (the edges of the floor's outline) at 0.15 m steps up to the ceiling. Frames, louvres, screens, grilles and door leaves don't count as wall. Openings that reach the floor are doors; the rest are windows. A window fails if more than 25 % of it has a prop in the last 1.1 m before the wall. Wall-hung boards count too: map and notice boards hung over windows (R11's covered its window completely) passed every check until this one (0 of 123) |
 
 **Then look at every building**, because checks only find what they were written for:
 ```bash
@@ -518,8 +525,18 @@ camera landed next to it; blue rectangles on the ground in *outside* tiles are t
 When unsure, ray-cast from the tile's camera to name what it sees before changing anything.
 
 Measure inside each object's **own** outline, not a world-aligned bounding box, or rotated buildings report false
-failures. The same goes for round rooms: sample inside the floor's real outline, or the corners of an octagonal
+failures. The same goes for round rooms: sample inside the floor's real outline, or the corners of a hexagonal or round
 pillbox's box land outside its walls, in the hillside.
+
+**Repeated relics get `.001` names.** The four coastal pillboxes share one label, so Blender names their parts
+`F_Pill_box_(coast)_Floor.001` and so on. Strip the suffix before matching a name ending (`name.split(".")[0]`),
+and match a type by pattern (`Pill_box.*_Body`), or the repeats are silently left out: until 29 Nov 2026 three coastal
+pillboxes had no terrain cut, no door approach, no furniture and no check 2 / 4 / 5 / 7 coverage.
+
+**A ruin is not a room.** The #1 / #2 / #37 ruins have no roof, so their floor is named `*_RuinFloor` and their walls
+`*_RuinWalls`: they get no furniture and are left out of the room checks (2, 5, 7) and the door checks, while checks 1,
+11 and 12 still test them. Keep a ruin's extras (rubble wall, mast, fallen slabs) inside the footprint it replaces:
+spreading them 4 m out pushed R37 into the R26 tunnel's earth cover, which buried the mast and the tunnel's board.
 
 **Interior props are settled, not placed at assumed heights.** `build_interiors.py` drops every stacked item (pots,
 maps, lamps, binoculars) onto the actual mesh under it, a table's real top rather than a guessed 0.88 m. A box test misses
@@ -568,7 +585,8 @@ for t in gun_emplacement watchtower bunker amenities walkway courtyard barrack_b
 done
 "$BLENDER" -b --factory-startup --python $T/build_structures.py -- sketch_relics "$PWD/site_structures" "$PWD/museum_survey/assets_baked"
 # hand-modelled entrances: already patched (patch_entrances.py writes a new file; run it only on an unpatched original)
-# sketch_relics built before 29 Nov 2026 has 0.5 m pillbox gun ledges: patch_gun_shelves.py lengthens them to 1.2 m (guarded)
+# pillboxes come from tools/pillboxes.py (PB3 hill, PB4 coastal); patch_gun_shelves.py only applies to an old octagonal-pillbox file
+"$BLENDER" -b --factory-startup --python $T/build_structures.py -- pillbox_types    # stand-alone PB3, PB3 ruin, PB4 files (not linked)
 "$BLENDER" -b --factory-startup --python $T/ground_pads.py                    # step 6b
 python3 $T/separate_relics.py                                                 # if offsets change: rebuild sketch_relics + ground_pads again
 "$BLENDER" -b --factory-startup --python $T/build_interiors.py -- site_structures/penang_war_museum_I_interiors.blend   # after any structure change
@@ -612,7 +630,8 @@ Example: **Kellis Castle, Batu Gajah, Perak** (about 4.47 N, 101.08 E).
 
 ### Lessons learned (avoid these traps)
 - Plain decimation turns leafy trees into bare sticks. Thin the leaf-card islands instead (step 7).
-- Alpha-card foliage looks leafless from far away even when it's all there (mip-mapped alpha + dithering). Boost leaf alpha and give far LODs crown volumes (`foliage.py`). Judge it from the actual site-map camera distance.
+- Alpha-card foliage looks leafless from far away even when it's all there (mip-mapped alpha + dithering). Boost leaf alpha and give far LODs crown volumes (`foliage.py`), faded out near the camera. Judge it from the actual site-map camera distance, and from up close.
+- Procedural planting (bamboo, shrubs) must be tested against the structures it grows beside, not just the ground: build a BVH of everything already in the file and re-aim or drop any stem that comes within ~0.7 m. The site checks treat `*Bamboo*` as planting and skip it, so they will not catch a clump growing through a roof.
 - Poly Haven assets with rigs or geometry nodes can crash background Blender. Load meshes with `bpy.data.libraries.load` and keep plain meshes only.
 - Set the **parent before the location**, or children end up at the world origin.
 - Boolean operations on curved concrete failed. Build annulus or apron shapes directly as bmesh vertex rings.

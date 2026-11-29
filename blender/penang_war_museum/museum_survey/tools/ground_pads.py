@@ -19,7 +19,7 @@ PRJ = os.path.dirname(os.path.dirname(HERE))
 SS = os.path.join(PRJ, "site_structures")
 LINK = {"penang_war_museum_B01_B02_entrance_gate.blend": "WarMuseumEntrance",
         "penang_war_museum_B03_B04_B06_entrance_plaza.blend": "WarMuseumEntrance2"}
-SKIP_FILES = ("PB1_pillbox", "PB2_pillbox", "_V_vegetation", "_I_interiors")
+SKIP_FILES = ("PB1_pillbox", "PB2_pillbox", "PB3_pillbox", "PB4_pillbox", "_V_vegetation", "_I_interiors")
 SKIP_ROOTS = ("(site_coords)", "(draped)", "JungleTrail")   # walkway, clearings, trails: follow the natural slope, no flat pad
 # objects that never define a footprint: soft earth, nets, overhead banners and flags
 UG = re.compile(r"(^|_)UG_")      # underground parts: no footprint, no floor cut; the terrain must COVER them instead
@@ -111,7 +111,7 @@ for f in sorted(os.listdir(SS)):
                     fq = hull([((mw @ v.co).x, (mw @ v.co).y) for v in o.data.vertices])
                     if len(fq) >= 3: cuts.append({"name": o.name, "file": f, "z": round(rz, 3), "hull": fq})
                     continue
-                if (o.name.endswith("_Floor") or "Interior_Floor" in o.name) and min(c.z for c in bb) < rz + 0.5:
+                if (o.name.split(".")[0].endswith("_Floor") or "Interior_Floor" in o.name) and min(c.z for c in bb) < rz + 0.5:
                     fq = hull([((mw @ v.co).x, (mw @ v.co).y) for v in o.data.vertices])   # real outline, not the bounding box
                     if len(fq) >= 3: cuts.append({"name": o.name, "file": f, "z": round(rz, 3), "hull": fq})
                     continue
@@ -141,7 +141,7 @@ for f in sorted(os.listdir(SS)):
                     a_ = mw @ Vector((xa, y0 - 1.1, 0)); b_ = mw @ Vector((xb, y0 - 1.1, 0))
                     u = (mw.to_3x3() @ Vector((0, -1, 0))); u.z = 0; u.normalize()
                     appr.append(rect((a_.x + b_.x) / 2, (a_.y + b_.y) / 2, u.x, u.y, 2.2, (b_ - a_).length))
-                elif n_.endswith("Pill_box_Body"):                                # doorway on the 315 deg side
+                elif re.search(r"Pill_box.*_Body$", n_.split(".")[0]):                                # doorway on the 315 deg side
                     u = (mw.to_3x3() @ Vector((math.cos(math.radians(315)), math.sin(math.radians(315)), 0))); u.z = 0; u.normalize()
                     appr.append(rect(c0.x + u.x * 3.2, c0.y + u.y * 3.2, u.x, u.y, 2.0, 1.6))
                 elif n_.endswith("ObservationTower_Walls"):

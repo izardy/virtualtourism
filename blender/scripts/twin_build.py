@@ -8,7 +8,7 @@ What it does
 1. Reads penang_war_museum_sitemap.blend only to learn where each linked structure collection is instanced, and to take
    the calibrated terrain (SRTM + Street View) and the sea plane. The twin's files are never written.
 2. Appends the structure collections from site_structures/*.blend (all except the vegetation file and the stand-alone
-   pill box studies PB1/PB2), applies the instance placement, and turns everything 180 deg about z: the twin's frame
+   pill box files PB1-PB4), applies the instance placement, and turns everything 180 deg about z: the twin's frame
    is x = -E, y = -N (gate front = origin, model built facing -y); the web scene uses x = E (east), y = N (north),
    z up, so glTF stays x east, y up, z south as the viewer expects.
 3. Drops the twin's own heavy vegetation (46M triangles) and the baked Poly Haven trees in the entrance plaza (their
@@ -57,7 +57,7 @@ scene["twin"] = True; scene["sea_z"] = SEA_Z; scene["layout_rot"] = 0.0
 exec(open(ROOT + "/blender/scripts/scene_lib.py").read(), globals())          # MATS, TILE, uv_box
 
 # ---------------------------------------------------------------- 2. append the structure collections
-SKIP_FILES = ("_V_vegetation", "_PB1_", "_PB2_")
+SKIP_FILES = ("_V_vegetation", "_PB1_", "_PB2_", "_PB3_", "_PB4_")   # PB3/PB4: stand-alone copies; the map's pillboxes are in R_sketch_relics
 STRUCT_OBJS = []
 for path in sorted(glob.glob(TW + "/site_structures/*.blend")):
     if any(k in path for k in SKIP_FILES): continue

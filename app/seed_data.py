@@ -20,7 +20,7 @@ HOTSPOTS = [
     dict(
         title='Japanese Tunnel', # provisional position: True
         description='Concrete tunnels link different parts of the fort, from ammunition stores to the communications area. After Japanese forces took the fort, it served as a base and a place of detention. Which tunnel carries the name Japanese Tunnel should be confirmed with the signs on site.\n\nFacts:\n- Tunnels on site are numbered, for example No. 8.\n- The museum advises visiting the deeper tunnels with a guide.\n- The air inside stays cool and damp, even at midday.',
-        x_position=100.07, y_position=-15.97, z_position=55.72,
+        x_position=100.64, y_position=-16.43, z_position=54.61,
         image_path='images/hotspots/japanese-tunnel.jpg', audio_path='audio/japanese-tunnel.mp3',
     ),
     dict(
@@ -62,7 +62,7 @@ HOTSPOTS = [
     dict(
         title='Lookout Point', # provisional position: True
         description="From the edge of the hill, the Strait of Malacca stretches out below. This is why the British chose Bukit Batu Maung: whoever held this ridge could see every ship approaching the island. Today the lookout is a quiet place to take in the view.\n\nFacts:\n- The shore lies about 150 metres east of this pill box, below the slope.\n- Pillboxes along the shore covered the beaches below.\n- This viewpoint's position in the model is an estimate.",
-        x_position=96.77, y_position=-11.99, z_position=65.09,
+        x_position=97.08, y_position=-11.97, z_position=65.65,
         image_path='images/hotspots/lookout-point.jpg', audio_path='audio/lookout-point.mp3',
     ),
     dict(

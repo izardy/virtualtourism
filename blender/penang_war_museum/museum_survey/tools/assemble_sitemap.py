@@ -16,7 +16,7 @@ bpy.ops.wm.save_as_mainfile(filepath=OUT)      # save first so library paths can
 
 LINK = [(os.path.join("site_structures", "penang_war_museum_B01_B02_entrance_gate.blend"), "WarMuseumEntrance"),
         (os.path.join("site_structures", "penang_war_museum_B03_B04_B06_entrance_plaza.blend"), "WarMuseumEntrance2")]
-SKIP = ("B01_B02_entrance_gate", "B03_B04_B06_entrance_plaza", "PB1_pillbox", "PB2_pillbox")
+SKIP = ("B01_B02_entrance_gate", "B03_B04_B06_entrance_plaza", "PB1_pillbox", "PB2_pillbox", "PB3_pillbox", "PB4_pillbox")
 for f in sorted(os.listdir(os.path.join(BL, "site_structures"))):
     if f.endswith(".blend") and not any(s in f for s in SKIP):
         LINK.append((os.path.join("site_structures", f), None))

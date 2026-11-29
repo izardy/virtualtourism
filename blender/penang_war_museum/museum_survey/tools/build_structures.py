@@ -2,13 +2,14 @@
 
     blender -b --factory-startup --python build_structures.py -- <target> [<out_dir>]
 
-targets: gun_emplacement, watchtower, bunker, amenities, walkway, courtyard, barrack_blue, satellite, sketch_relics
+targets: gun_emplacement, watchtower, bunker, amenities, walkway, courtyard, barrack_blue, satellite, sketch_relics, pillbox_types
 """
 import bpy, math, os, sys, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pwm_lib import *  # noqa
 from pwm_lib import _wall_run
 from terrain import z_model
+import pillboxes
 
 args = sys.argv[sys.argv.index("--") + 1:]
 TARGET = args[0]
@@ -509,6 +510,106 @@ def _wall_spans(s0, s1, gaps):
     return [(a_, b_) for a_, b_ in out if b_ - a_ > 0.05]
 
 
+def bamboo_clumps(top, rt, centres, seed=13, near=None):
+    """Clumping bamboo (Tye 2013 photo of the attap huts): per clump ~20 culms rising from a tight base, leaning out and
+    arching over at the top; jointed culms (internodes 0.25-0.4 m, a raised ring at every node, tapering), leaf sprays on
+    short branches along the upper third, a few dead yellow-brown culms, and leaf litter round the base. Every part is
+    named B13_Bamboo* (treated as planting by the site checks). Bases stand on the final ground mesh."""
+    rng = random.Random(seed)
+    try:
+        from ground import mesh_height as _mh, PADS as _pd
+        gh = _mh if _pd else ground_z
+    except Exception:
+        gh = ground_z
+    cu = Part(top, "B13_BambooCulms", NM("BambooCulmGreen", (0.13, 0.22, 0.05), (0.26, 0.36, 0.1), 8, 0.1, 0.45, stretch=(1, 1, 8)), rt, smooth=True)
+    nd = Part(top, "B13_BambooNodes", M("BambooNodeRing", (0.17, 0.25, 0.07), 0.5), rt, smooth=True)
+    dd = Part(top, "B13_BambooDeadCulms", NM("BambooDeadCulm", (0.36, 0.28, 0.12), (0.52, 0.42, 0.2), 8, 0.15, 0.7, stretch=(1, 1, 8)), rt, smooth=True)
+    br = Part(top, "B13_BambooBranches", M("BambooBranch", (0.2, 0.24, 0.08), 0.6), rt)
+    lf = Part(top, "B13_BambooLeaves", NM("BambooLeaf", (0.07, 0.16, 0.03), (0.16, 0.3, 0.06), 12, 0.1, 0.55), rt)
+    lt = Part(top, "B13_BambooLeafLitter", NM("BambooLitter", (0.2, 0.15, 0.08), (0.36, 0.28, 0.14), 25, 0.2, 0.95), rt)
+
+    def leaf(p, d):
+        """One lance-shaped leaf: a 4-vertex blade from p along d, drooping, about 0.2 x 0.03 m."""
+        d = d.normalized(); side = d.cross(Vector((0, 0, 1)))
+        side = side.normalized() if side.length > 1e-4 else Vector((1, 0, 0))
+        L_, W_ = rng.uniform(0.18, 0.28), rng.uniform(0.028, 0.04)
+        tip = p + d * L_ + Vector((0, 0, -L_ * rng.uniform(0.25, 0.5)))
+        mid = p + d * (L_ * 0.4) + Vector((0, 0, -L_ * 0.08))
+        lf.quad([tuple(p), tuple(mid + side * W_ / 2), tuple(tip), tuple(mid - side * W_ / 2)])
+
+    # everything already built in this file (walkway deck, posts, roof, huts) is an obstacle: no culm, branch or leaf
+    # spray may come within 0.7 m of it (the first version grew one clump through the walkway roof)
+    from mathutils.bvhtree import BVHTree
+    bpy.context.view_layer.update()
+    vs_, fs_ = [], []
+    for o in top.objects:
+        if o.type != 'MESH' or o.name.startswith("B13_Bamboo") or o.name.startswith("B13_GravelBed"): continue
+        k0 = len(vs_); vs_ += [tuple(o.matrix_world @ v.co) for v in o.data.vertices]
+        fs_ += [tuple(k0 + i for i in p.vertices) for p in o.data.polygons]
+    obst = BVHTree.FromPolygons(vs_, fs_) if fs_ else None
+    skipped = 0
+
+    def clear(pts):
+        return obst is None or all((h := obst.find_nearest(q))[0] is None or h[3] > 0.7 for q in pts)
+
+    def spot_ok(x, y):                    # room for a whole clump: nothing within 2 m of its base, up to 3 m high
+        return clear([Vector((x, y, gh(x, y) + z)) for z in (0.3, 1.5, 3.0)]) and \
+            (obst is None or all((h := obst.find_nearest(Vector((x, y, gh(x, y) + z))))[0] is None or h[3] > 2.0 for z in (0.3, 1.5, 3.0)))
+    moved = []
+    for i, (cx, cy) in enumerate(centres):
+        if spot_ok(cx, cy): moved.append((cx, cy)); continue
+        cand = [(cx + rr * math.cos(R(aa)), cy + rr * math.sin(R(aa))) for rr in (1.5, 3.0, 4.5, 6.0, 7.5, 9.0) for aa in range(0, 360, 30)]
+        if near: cand.sort(key=lambda q: math.hypot(q[0] - near[0], q[1] - near[1]) + 0.5 * math.hypot(q[0] - cx, q[1] - cy))   # stay by the huts
+        best = next(((x, y) for x, y in cand if spot_ok(x, y) and all(math.hypot(x - mx, y - my) > 3.0 for mx, my in moved)), (cx, cy))
+        print(f"bamboo clump {i} moved off the structures by {math.hypot(best[0] - cx, best[1] - cy):.1f} m"); moved.append(best)
+    for cx, cy in moved:
+        n = rng.randint(18, 24)
+        for k in range(n):
+            for _try in range(10):        # re-aim a culm that would touch a structure; drop it after 10 tries
+                a = rng.uniform(0, 2 * math.pi); r0 = 0.55 * math.sqrt(rng.random())
+                bx, by = cx + r0 * math.cos(a), cy + r0 * math.sin(a); gz = gh(bx, by) - 0.05
+                out = Vector((math.cos(a), math.sin(a), 0)) * (0.4 + r0)        # outer culms lean more
+                out.rotate(Euler((0, 0, rng.uniform(-0.4, 0.4))))
+                dead = rng.random() < 0.12
+                H = rng.uniform(3.0, 4.5) if dead else rng.uniform(5.0, 8.5)
+                lean, arch = rng.uniform(0.08, 0.2) * out.length, rng.uniform(0.15, 0.35) * out.length
+                r_base = rng.uniform(0.028, 0.045)
+                d = out.normalized() if out.length > 1e-4 else Vector((1, 0, 0))
+
+                def P_(t, bx=bx, by=by, gz=gz, d=d, H=H, lean=lean, arch=arch):   # rises, leans out, arches over
+                    return Vector((bx, by, gz)) + d * H * (lean * t + arch * t ** 3) + Vector((0, 0, H * (t - 0.18 * arch * t ** 4)))
+                if clear([P_(i / 20) for i in range(1, 21)]): break
+            else:
+                skipped += 1; continue
+            t, prev = 0.0, P_(0.0)
+            while t < 1.0:
+                t1 = min(1.0, t + rng.uniform(0.25, 0.4) / H * (0.7 + 0.6 * t))
+                q = P_(t1); rad = r_base * (1 - 0.7 * t1) + 0.004
+                (dd if dead else cu).rod(prev, q, rad, 8)
+                if t1 < 1.0:
+                    nd.rod(q - (q - prev).normalized() * 0.012, q + (q - prev).normalized() * 0.012, rad * 1.18, 8)
+                    if not dead and t1 > 0.45 and rng.random() < 0.9:                # branch with a leaf spray
+                        for _b in range(rng.randint(2, 3)):
+                            bd = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(0.0, 0.5))) + d * 0.5
+                            bd.normalize(); e = q + bd * rng.uniform(0.3, 0.65)
+                            if not clear([e, (q + e) / 2]): continue
+                            br.rod(q, e, 0.005, 4)
+                            for _l in range(rng.randint(7, 11)):
+                                u = rng.uniform(0.3, 1.0); pp = q + (e - q) * u
+                                ld = bd + Vector((rng.uniform(-0.8, 0.8), rng.uniform(-0.8, 0.8), rng.uniform(-0.4, 0.1)))
+                                leaf(pp, ld)
+                prev, t = q, t1
+            if not dead:                                                            # a tuft at the tip
+                for _l in range(rng.randint(9, 14)):
+                    leaf(prev, d + Vector((rng.uniform(-0.9, 0.9), rng.uniform(-0.9, 0.9), rng.uniform(-0.6, 0.2))))
+        for _k in range(5):                                                         # leaf litter round the base
+            la = rng.uniform(0, 2 * math.pi); lr = rng.uniform(0.2, 1.1)
+            lx, ly = cx + lr * math.cos(la), cy + lr * math.sin(la)
+            lt.cyl(rng.uniform(0.25, 0.5), 0.02, (lx, ly, gh(lx, ly) + 0.01), seg=10)
+    print("bamboo culms dropped (no clear line past the structures):", skipped)
+    for prt in (cu, nd, dd, br, lf, lt): prt.done()
+
+
 def walkway():
     top = collection("PWM_B09_CoveredWalkway")
     rt = root(top, "B09_Walkway_Root_(site_coords)", 0, 0, 0, z=0.0)
@@ -632,13 +733,8 @@ def walkway():
     x13, y13, _ = loc_of("B13")
     gv = Part(top, "B13_GravelBed", NM("Gravel", (0.45, 0.43, 0.4), (0.7, 0.68, 0.64), 40, 0.5, 0.95), rt)
     gv.box((9, 7, 0.05), (x13 - 1.5, y13 + 1.2, ground_z(x13, y13) + 0.03), (0, 0, R(-35))); gv.done()
-    bb = Part(top, "B13_BambooClumps", M("BambooGreen", (0.2, 0.3, 0.08), 0.6), rt)
-    for cx, cy in ((x13 + 3, y13 - 2), (x13 - 5, y13 + 4), (x13 + 1, y13 + 5)):
-        gz = ground_z(cx, cy)
-        for k in range(14):
-            ox, oy = random.uniform(-0.8, 0.8), random.uniform(-0.8, 0.8); h = random.uniform(5, 8)
-            bb.rod((cx + ox, cy + oy, gz), (cx + ox * 2.5, cy + oy * 2.5, gz + h), 0.04, 6)
-    bb.done()
+    bamboo_clumps(top, rt, ((x13 + 3, y13 - 2), (x13 - 5, y13 + 4), (x13 + 1, y13 + 5)), near=(x13, y13))
+    for _ in range(126): random.random()          # keep the shared random sequence as it was for everything built after
     bpy.context.view_layer.update()
     from ground import mesh_height as _mh, PADS as _pads      # drape on the terrain MESH itself, so the deck lies on what you see
     drape([o for o in top.objects if o.parent == rt and not o.name.startswith("B13_") and o.name not in ("B11_StepsUpHillside", "B11_HillsideCheekWalls", "B11_StepsCut_OpenCut")],
@@ -813,7 +909,7 @@ def satellite():
 
 
 # =============================================================== R01-R37 + named sketch features
-def octagon_pillbox(col, parent, name):
+def octagon_pillbox(col, parent, name):          # superseded 29 Nov 2026 by pillboxes.py (PB3 / PB4); kept for old files
     p = Part(col, name + "_Body", pal["concrete"], parent)
     r, t, Hb = 2.2, 0.3, 1.9
     ap, side = r * math.cos(R(22.5)), 2 * r * math.sin(R(22.5))
@@ -1055,8 +1151,8 @@ def sketch_relics():
             colonnade_building(top, rt, nm, 18, 6, 3.2)
         elif no in (12, 17):
             colonnade_building(top, rt, nm, 14, 6, 3.2, chimney=True)
-        elif "pill box" in L:
-            octagon_pillbox(top, rt, nm)
+        elif "pill box" in L:          # #1, #2, #37: ruined PB3 ("Remains of a pill box"); coast: small round PB4
+            (pillboxes.coastal_pillbox if "coast" in L else pillboxes.ruined_hill_pillbox)(top, rt, nm, pal)
         elif no in (3, 9, 10, 11):
             colonnade_building(top, rt, nm, 11 if no != 11 else 8, 6, 3.3)
         elif no in (4, 19):
@@ -1163,6 +1259,22 @@ def sketch_relics():
     finish(top, os.path.join(OUT, "penang_war_museum_R_sketch_relics.blend"), "R01-R37 + named features from the museum sketch map (approximate massing)")
 
 
-{"gun_emplacement": gun_emplacement, "watchtower": watchtower, "bunker": bunker, "amenities": amenities,
+def pillbox_types():
+    """Stand-alone PB3 / PB4 type files (the same builders the site map uses), each on a small ground disc."""
+    for key, fn, lab, desc in (("PB3_pillbox_hexagonal_hill", pillboxes.hill_pillbox, "R01_Pill_box",
+                                "PB3 hexagonal hill pillbox as built (reference; the map shows its ruin)"),
+                               ("PB3_pillbox_hexagonal_hill_ruin", pillboxes.ruined_hill_pillbox, "R37_Pill_box",
+                                "PB3 ruin as shown today: sketch-map pill boxes #1, #2, #37"),
+                               ("PB4_pillbox_round_coastal", pillboxes.coastal_pillbox, "F_Pill_box_(coast)",
+                                "PB4 small round coastal pillbox (the four coastal pill boxes)")):
+        reset_scene(); pal_ = palette()
+        top = collection("PWM_" + key)
+        rt = root(top, lab + " (type model)", 0, 0, 0, z=0.0)
+        fn(top, rt, lab, pal_)
+        g = Part(top, key + "_GroundDisc", pal_["grass"], rt); g.cyl(7.0, 0.1, (0, 0, -0.05), seg=48); g.done()
+        finish(top, os.path.join(OUT, f"penang_war_museum_{key}.blend"), desc)
+
+
+{"pillbox_types": pillbox_types, "gun_emplacement": gun_emplacement, "watchtower": watchtower, "bunker": bunker, "amenities": amenities,
  "walkway": walkway, "courtyard": courtyard, "barrack_blue": barrack_blue, "satellite": satellite,
  "sketch_relics": sketch_relics}[TARGET]()
