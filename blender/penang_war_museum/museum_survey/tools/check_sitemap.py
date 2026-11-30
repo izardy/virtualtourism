@@ -328,7 +328,7 @@ print(f"11 SUNK     {len(bad11)} of {n11} small standing objects buried > 15 cm"
 # 12 feet: slender upright parts must meet what is under them (catches posts hidden in a kerb or plinth, not just in terrain)
 import bmesh as _bm
 OK12 = _re.compile(r"(Rope|Noose|CellBars|Bars|Truss|Rafter|Purlin|Pennant|LampPost|Shrub|Bamboo|Anthurium|Fern|Plant|Stake|"
-                   r"FencePosts|Pergola|GreenPost|InfoBoard|Flag|Banner|Lantern|Bulb|Cable|Rung|Ladder|Winch|ArchedFrame|Chute|UG_)", _re.I)
+                   r"FencePosts|Pergola|GreenPost|InfoBoard|Flag|Banner|Lantern|Bulb|Cable|Rung|Ladder|Winch|ArchedFrame|Chute|UG_|WallChains)", _re.I)   # chains hang from wall brackets
 PLANT12 = _re.compile(r"(Fern|Anthurium|Calathea|Shrub|Plant|Pachira|Bamboo|Tree|Grass|Vine)", _re.I)
 bad12, n12 = [], 0
 for inst in [o for o in bpy.context.scene.objects if o.instance_type == 'COLLECTION']:

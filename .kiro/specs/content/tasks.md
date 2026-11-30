@@ -24,3 +24,7 @@
 
 - [x] 5. Generate narration audio, web-sized images and `CREDITS.md`
 - [ ] 6. Fact-check the destination and hotspot text against additional reliable sources; ask the museum for permission and its own photos
+- [x] 7. Lookout Point re-tied to the B05 lookout tower (story, facts, narration; coastal photo removed)
+- [ ] 8. Check each remaining story against "Site facts from the twin survey" (for example the escape route now has a 7 m crawl and a ladder shaft, and the cells at #19 have cages, chains and an interrogation room), and update text and narration where the twin shows more than the story says
+- [ ] 9. Find a licensed photo of the B05 watchtower (or ask the user for one) for the Lookout Point panel
+

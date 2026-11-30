@@ -8,7 +8,7 @@
       </radialGradient>
       <radialGradient id="ns-halo"><stop offset="0" stop-color="#00D4FF" stop-opacity=".35"/><stop offset=".45" stop-color="#00D4FF" stop-opacity=".08"/><stop offset="1" stop-color="#00D4FF" stop-opacity="0"/></radialGradient>
       <radialGradient id="ns-lamp"><stop offset="0" stop-color="#e9fbff" stop-opacity=".95"/><stop offset=".3" stop-color="#00D4FF" stop-opacity=".35"/><stop offset="1" stop-color="#00D4FF" stop-opacity="0"/></radialGradient>
-      <linearGradient id="ns-beam" x1="1" x2="0"><stop offset="0" stop-color="#bfe9f5" stop-opacity=".45"/><stop offset="1" stop-color="#bfe9f5" stop-opacity="0"/></linearGradient>
+      <linearGradient id="ns-beam" x1="1" x2="0"><stop offset="0" stop-color="#e9fbff" stop-opacity=".5"/><stop offset=".6" stop-color="#bfe9f5" stop-opacity=".12"/><stop offset="1" stop-color="#bfe9f5" stop-opacity="0"/></linearGradient>
       <linearGradient id="ns-ghost" y1="0" y2="1"><stop offset="0" stop-color="#e6f8ff" stop-opacity=".55"/><stop offset="1" stop-color="#bfe9f5" stop-opacity="0"/></linearGradient>
       <filter id="ns-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
       <filter id="ns-soft" x="-30%" y="-200%" width="160%" height="500%"><feGaussianBlur stdDeviation="9"/></filter>
@@ -35,11 +35,18 @@
     <path fill="#0d2038" d="M0 900V610Q160 560 330 590T640 585Q760 560 900 585T1180 570Q1320 545 1460 585T1600 590V900Z"/>
     <g fill="#0d2038">
       <path d="M300 590v-30h-22l14-12h-10l12-10h-8l14-14 14 14h-8l12 10h-10l14 12h-22v30z"/>
-      <rect x="1418" y="470" width="4" height="10"/>
-      <path d="M1406 585l6-105h16l6 105z"/><rect x="1408" y="462" width="24" height="18"/><path d="M1404 462l16-14 16 14z"/>
     </g>
-    <polygon class="beam" points="1420,470 1040,430 1040,512" fill="url(#ns-beam)"/>
-    <circle cx="1420" cy="471" r="7" fill="#e9fbff" class="lit"/>
+    {# lighthouse on the far hill: a dark silhouette with a faint rim, so the beam has a visible source #}
+    <polygon class="beam" points="1422,441 1020,421 1020,455" fill="url(#ns-beam)"/>
+    <g fill="#06101f" stroke="#bfe9f5" stroke-opacity=".22" stroke-width="1.2" stroke-linejoin="round">
+      <path d="M1405 582l7-130h20l7 130z"/>
+      <rect x="1402" y="448" width="40" height="5"/>
+      <path d="M1408 432l14-14 14 14z"/><rect x="1421" y="410" width="2" height="9"/>
+    </g>
+    <g fill="#13304f"><path d="M1407.5 540l1.2-22h26.6l1.2 22z"/><path d="M1410 494l1-20h22l1 20z"/></g>
+    <rect x="1412" y="432" width="20" height="16" fill="#bfe9f5" opacity=".85"/>
+    <path d="M1417 432v16M1427 432v16" stroke="#06101f" stroke-width="1.5"/>
+    <circle cx="1422" cy="441" r="22" fill="url(#ns-lamp)"/>
 
     {# near silhouettes #}
     <g fill="#050c18">

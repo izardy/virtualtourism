@@ -22,6 +22,7 @@ export async function loadModel(url, { dracoPath, onProgress, anisotropy = 4 } =
   root.updateMatrixWorld(true);
   const walkables = [], colliders = [], hotspotNodes = {}, points = [];
   let spawn = null;
+  const crawlsById = {}, laddersById = {};
   const v = new THREE.Vector3();
 
   root.traverse((o) => {
@@ -47,6 +48,10 @@ export async function loadModel(url, { dracoPath, onProgress, anisotropy = 4 } =
       hotspotNodes[name.slice('hotspot_'.length)] = o.getWorldPosition(v.clone());
     } else if (name.startsWith('loc_')) {
       points.push({ name, position: o.getWorldPosition(new THREE.Vector3()) });
+    } else if (/^(crawl|ladder)_\d+_/.test(name)) {                     // movement aids (twin_build.py): crawl passages, ladders
+      const [kind, n, part] = name.split('_');
+      const aids = kind === 'crawl' ? crawlsById : laddersById;
+      (aids[n] || (aids[n] = {}))[part] = o.getWorldPosition(new THREE.Vector3());
     }
   });
 
@@ -54,7 +59,9 @@ export async function loadModel(url, { dracoPath, onProgress, anisotropy = 4 } =
     root.traverse((o) => { if (o.isMesh) walkables.push(o); });
   }
   const chunks = chunkInstances(root, 70);
-  return { root, walkables, colliders, spawn, hotspotNodes, points, chunks };
+  const crawls = Object.values(crawlsById).filter((c) => c.a && c.b);
+  const ladders = Object.values(laddersById).filter((l) => l.bottom && l.top && l.exit);
+  return { root, walkables, colliders, spawn, hotspotNodes, points, chunks, crawls, ladders };
 }
 
 /**

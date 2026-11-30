@@ -63,6 +63,10 @@ async function main() {
   const move = new MovementSystem(sm, cam, world);
   const spawn = world.spawn || (hotspotData[0] ? new THREE.Vector3(...hotspotData[0].position) : new THREE.Vector3());
   move.placeAt(spawn.x, spawn.z, spawn.y + 2);
+  move.onMode = (m) => {                                                // crawl passages and ladders (escape route, #29)
+    if (m === 'crawl') toast('Crawling. Keep moving forward through the passage', 2600);
+    else if (m === 'ladder') toast('On the ladder: forward to climb on, back to go the other way', 3200);
+  };
   const entrance = world.hotspotNodes['main-entrance'] || (hotspotData[0] && new THREE.Vector3(...hotspotData[0].position));
   if (entrance) cam.setYaw(Math.atan2(-(entrance.x - spawn.x), -(entrance.z - spawn.z)));
   let intro = null;                                                     // opening flight (IntroFlight), set at the end of main()
@@ -78,6 +82,27 @@ async function main() {
   });
 
   // ---------------------------------------------------------------- hotspots
+  // indoors and in tunnels it gets darker (SceneManager.setIndoor). Rays are cast toward the visitor from outside, since
+  // surfaces only register from their outer side: one down from 40 m above (a roof, an earth cover or the hillside
+  // overhead?), and one of four slanted rays per check (how closed-in is it?)
+  // thin roof slabs are baked as decoration (deco_twin_*), so they count as cover too; furniture and trees do not
+  const coverRay = new THREE.Raycaster(), coverDeco = [];
+  world.root.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && /^deco_twin_/.test(o.name || '')) coverDeco.push(o); });
+  const coverAll = [...world.colliders, ...world.walkables, ...coverDeco], coverSide = [...world.colliders, ...coverDeco];
+  const SLANT = [0, 1, 2, 3].map((k) => new THREE.Vector3(Math.cos(k * Math.PI / 2), Math.tan(0.7), Math.sin(k * Math.PI / 2)).normalize());
+  const slantHit = [0, 0, 0, 0]; let coverT = 0, slantK = 0; const eyeP = new THREE.Vector3(), rayO = new THREE.Vector3(), rayD = new THREE.Vector3();
+  sm.onUpdate((dt) => {
+    coverT += dt; if (coverT < 0.25) return; coverT = 0;
+    if (intro && intro.active) { sm.setIndoor(0); return; }
+    sm.camera.getWorldPosition(eyeP);
+    coverRay.set(rayO.set(eyeP.x, eyeP.y + 40, eyeP.z), rayD.set(0, -1, 0)); coverRay.far = 39.6;
+    const roofed = coverRay.intersectObjects(coverAll, false).length > 0;
+    const d = SLANT[slantK]; coverRay.set(rayO.copy(eyeP).addScaledVector(d, 14), rayD.copy(d).negate()); coverRay.far = 13.6;
+    slantHit[slantK] = coverRay.intersectObjects(coverSide, false).length ? 1 : 0; slantK = (slantK + 1) % 4;
+    const closed = slantHit.reduce((a, v) => a + v, 0) / 4;
+    sm.setIndoor(roofed ? 0.55 + 0.45 * closed : 0);
+  });
+
   const hs = new HotspotManager(sm);
   hs.setHotspots(hotspotData);
   const progress = $('progress-text');
@@ -193,7 +218,12 @@ async function main() {
     b.children[0].textContent = i + 1; b.children[1].textContent = h.title;
     b.addEventListener('click', () => {
       if (tour && tour.active) { const k = tour.stops.findIndex((st) => st.title === h.title); if (k >= 0) { tour.goTo(k); closeDrawer(); return; } }
-      goTo({ x: h.position[0], y: h.position[1], z: h.position[2] }, true); setTimeout(() => openHotspot(i), 450);
+      const st = tourData && tourData.stops && tourData.stops.find((x) => x.title === h.title);   // planned spot that sees the marker
+      if (st) {
+        const yaw = Math.atan2(-(h.position[0] - st.stand[0]), -(h.position[2] - st.stand[2]));
+        move.teleportTo({ x: st.stand[0], y: st.stand[1], z: st.stand[2] }, { yaw, above: 0.8 }); closeDrawer();
+      } else goTo({ x: h.position[0], y: h.position[1], z: h.position[2] }, true);
+      setTimeout(() => openHotspot(i), 450);
     });
     li.appendChild(b); lh.appendChild(li);
   });
@@ -201,11 +231,11 @@ async function main() {
     fetch(api.points_url).then((r) => r.json()).then((pts) => {
       const ul = $('list-points');
       Object.entries(pts).sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true })).forEach(([key, v]) => {
-        if (!v.label || key.startsWith('loc_memorial') && false) return;
+        if (!v.label) return;
         const li = document.createElement('li'), b = document.createElement('button');
         b.type = 'button'; b.className = 'w-full rounded-lg px-3 py-2 text-left text-white/80 hover:bg-white/10';
         const m = key.match(/^loc_(\d+)_/); b.textContent = (m ? Number(m[1]) + '. ' : '') + v.label;
-        b.addEventListener('click', () => goTo({ x: v.gltf_xyz[0], y: v.gltf_xyz[1], z: v.gltf_xyz[2] }, false));
+        b.addEventListener('click', () => { move.teleportTo({ x: v.gltf_xyz[0], y: v.gltf_xyz[1], z: v.gltf_xyz[2] }, { above: 0.8 }); closeDrawer(); });   // pins sit on their floor
         li.appendChild(b); ul.appendChild(li);
       });
     }).catch(() => {});
@@ -229,6 +259,17 @@ async function main() {
   // ---------------------------------------------------------------- night / day, help, fullscreen
   const btnNight = $('btn-night');
   btnNight.addEventListener('click', () => { sm.setNight(!sm.night); amb.setNight(sm.night); btnNight.textContent = sm.night ? 'Night' : 'Day'; btnNight.setAttribute('aria-pressed', sm.night); $('night-vignette').style.opacity = sm.night ? 1 : 0; });
+  // head lamp toggle (button and key L); the choice is remembered
+  const btnLamp = $('btn-lamp');
+  let lampOn = true; try { lampOn = localStorage.getItem('vt_lamp') !== '0'; } catch (_) { /* private mode */ }
+  const setLamp = (on) => {
+    lampOn = on; sm.setLamp(on);
+    btnLamp.textContent = on ? 'Lamp on' : 'Lamp off'; btnLamp.setAttribute('aria-pressed', on);
+    try { localStorage.setItem('vt_lamp', on ? '1' : '0'); } catch (_) { /* ignore */ }
+  };
+  setLamp(lampOn);
+  btnLamp.addEventListener('click', () => setLamp(!lampOn));
+  window.addEventListener('keydown', (e) => { if (e.code === 'KeyL' && !e.repeat && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) setLamp(!lampOn); });
   const help = $('help');
   const showHelp = () => { help.classList.remove('hidden'); help.classList.add('grid'); };
   const hideHelp = () => { help.classList.add('hidden'); help.classList.remove('grid'); try { localStorage.setItem('vt_help_seen', '1'); } catch (_) { /* private mode */ } };
@@ -346,8 +387,7 @@ async function main() {
   $('end-again').addEventListener('click', () => { endCard.classList.add('hidden'); endCard.classList.remove('grid'); tour.start(0); });
 
   // ---------------------------------------------------------------- go
-  $('loading').style.transition = 'opacity .6s'; $('loading').style.opacity = 0;
-  setTimeout(() => $('loading').classList.add('hidden'), 650);
+  const hideLoading = () => { $('loading').style.transition = 'opacity .6s'; $('loading').style.opacity = 0; setTimeout(() => $('loading').classList.add('hidden'), 650); };
   let seen = false; try { seen = localStorage.getItem('vt_help_seen') === '1'; } catch (_) { /* ignore */ }
   const startFree = () => { picker.classList.add('hidden'); picker.classList.remove('grid'); if (!seen && !(D.mode === 'free')) showHelp(); else if (D.autoVr === '1') toast('Press "Enter VR Experience" to start VR', 6000); };
   const startGuided = () => { picker.classList.add('hidden'); picker.classList.remove('grid'); hideHelp(); tour.start(0); };
@@ -365,35 +405,52 @@ async function main() {
 
   // opening flight: from high above the fort down to the entrance, then the mode picker. Skipped for ?intro=0,
   // reduced-motion users and automated browsers (the test scripts drive the camera themselves).
+  // With a welcome voice-over (tour JSON "welcome_audio") the loading screen waits for a "Begin" tap first: browsers
+  // only allow sound after a user gesture. The flight then lasts as long as the voice (at least 11 s).
   const qs = new URLSearchParams(location.search);
   const noIntro = qs.get('intro') === '0' || (qs.get('intro') !== '1' && (navigator.webdriver || window.matchMedia('(prefers-reduced-motion: reduce)').matches));
   const nodes = Object.values(world.hotspotNodes || {});
-  if (noIntro || !nodes.length) { showStart(); }
+  if (noIntro || !nodes.length) { hideLoading(); showStart(); }
   else {
     const centre = nodes.reduce((a, v) => a.add(v), new THREE.Vector3()).multiplyScalar(1 / nodes.length);
     centre.y = nodes.reduce((m, v) => Math.min(m, v.y), Infinity);
     const card = $('intro'), hud = $('hud');
+    const welcome = tourData && tourData.welcome_audio ? new Audio(D.static + tourData.welcome_audio) : null;
+    if (welcome) welcome.preload = 'auto';
+    let skip = null, skipKey = null, skipped = false;
     const endIntro = () => {
+      if (skipped && welcome && clip === welcome) stopClip();           // skipped: the voice stops too; otherwise it may finish over the picker
       card.style.opacity = 0; setTimeout(() => { card.classList.add('hidden'); card.classList.remove('flex'); }, 1000);
       hud.style.transition = 'opacity .8s'; hud.style.opacity = 1;
       window.removeEventListener('keydown', skipKey); dom.removeEventListener('pointerdown', skip);
       showStart();
     };
-    intro = new IntroFlight(sm, cam, move, { centre, duration: 11, onEnd: endIntro });
-    const skip = () => intro.finish();
-    const skipKey = (e) => { if (e.key !== 'Tab') skip(); };
-    $('intro-skip').addEventListener('click', skip);
-    window.addEventListener('keydown', skipKey); dom.addEventListener('pointerdown', skip);
-    hud.style.opacity = 0;
-    card.classList.remove('hidden'); card.classList.add('flex'); requestAnimationFrame(() => { card.style.opacity = 1; });
-    intro.start();
+    const begin = () => {
+      hideLoading();
+      const voice = welcome && Number.isFinite(welcome.duration) && welcome.duration > 0 ? welcome.duration + 1.5 : 0;
+      intro = new IntroFlight(sm, cam, move, { centre, duration: Math.max(11, voice), onEnd: endIntro });
+      if (window.__vt) window.__vt.intro = intro;
+      skip = () => { skipped = true; intro.finish(); };
+      skipKey = (e) => { if (e.key !== 'Tab') skip(); };
+      $('intro-skip').addEventListener('click', skip);
+      window.addEventListener('keydown', skipKey); dom.addEventListener('pointerdown', skip);
+      hud.style.opacity = 0;
+      card.classList.remove('hidden'); card.classList.add('flex'); requestAnimationFrame(() => { card.style.opacity = 1; });
+      intro.start();
+      if (welcome) { clip = welcome; welcome.play().catch(() => { if (clip === welcome) clip = null; }); }   // ducks the ambience
+    };
+    if (welcome) {
+      $('load-text').textContent = 'Turn your sound on: a narrator will welcome you.';
+      const btn = $('load-begin'); btn.classList.remove('hidden'); btn.focus();
+      btn.addEventListener('click', () => { amb.start(); begin(); }, { once: true });
+    } else begin();
   }
 
   // adaptive quality: drop resolution on slow phones
   setTimeout(() => {
     if (sm.averageFps() < 28) { sm.setQuality(1, false); toast('Performance mode on', 2500); }
   }, 7000);
-  window.__vt = { amb, sm, move, hs, cam, vr, world, openHotspot, tour, intro };   // handy for debugging in the console
+  window.__vt = { amb, sm, move, hs, cam, vr, world, openHotspot, tour, intro, coverAll };   // handy for debugging in the console
 }
 
 main();

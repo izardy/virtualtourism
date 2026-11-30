@@ -4,8 +4,8 @@
   8.55
  ],
  "R04_Mortuary_(JPN)": [
-  -3.39,
-  9.47
+  -3.31,
+  9.51
  ],
  "R05_Open_air_theatre_(teal_gable_shed_with_displays)": [
   -0.26,
@@ -86,5 +86,9 @@
  "F_VIP_car_park": [
   0.6,
   -5.27
+ ],
+ "F_War_Memorial_To_Our_Glorious_Dead": [
+  -0.18,
+  0.19
  ]
 }

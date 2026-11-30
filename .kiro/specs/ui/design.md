@@ -95,3 +95,54 @@ Request: "at landing page, the background use museum perang entrance … as if t
 - **Phones:** below 768 px the art is pinned to the right edge at 240 vw (16:9), so the moon, temple and lighthouse side stays in view, and the ground colour continues below it.
 - **Chapter 1 section** still shows the Muzium Perang photo, because that section is about the site.
 - **Checked:** headless Edge at 1440×860 and 390×844, no console errors.
+- **Lighthouse fix (user: "strobing light triangular, where does that light came from?"):** the beam came from a lighthouse drawn in the far-hill colour, so it had no visible source and pulsed in brightness. The lighthouse is now a dark striped tower with a faint rim, a gallery and a lit lantern room. The beam starts at the lantern, is thinner and fades along its length, and sweeps slowly (16 s, −7° to 6°) at a constant brightness. The beam and the swinging lantern rotated around the wrong point because `.night-sky svg *` (`transform-box: fill-box`) outranked `.beam`/`.swing`; they are now `.night-sky .beam` and `.night-sky .swing`.
+
+## As built: two-line logo (2026-11-29)
+Request: "is wording for virtualtourism is enough? the idea is to bring the nightwalk idea on the virtualtourism"; the user chose a two-line logo reading "The Night Walk".
+
+- **Header logo** (`base.html`, shared by every page): the ghost icon (now 30 px), "Virtual**Tourism**" on the first line and "THE NIGHT WALK" below it in small cyan capitals (10 px, 0.32 em letter spacing, glow). The link's accessible name is "VirtualTourism: The Night Walk, home".
+- **Navigation unchanged:** Explore and Sign in.
+- **Checked:** headless Edge at 1440 px and 390 px; the second line fits under the name and the header height is unchanged.
+
+## As built: demo visitor in the header (2026-11-29)
+Request: "instead of sign in button use continue as demo vistior at the header, then remove the box 'sign in to save...'".
+
+- **Header, signed out** (`base.html`): "Continue as demo visitor" (primary button, `auth.login_demo`; shown when `DEMO_LOGIN` is on). Each configured OAuth provider gets a small "Sign in with Google/Microsoft/GitHub" text link beside it, so OAuth stays reachable on servers that have keys. Locally none are configured, so only the demo button shows.
+- **Header, signed in:** unchanged (avatar and name linking to the profile, Sign out).
+- **Landing hero:** the "Sign in to save your profile" glass box (`#signin`) is removed. `_login_buttons.html` is no longer included anywhere.
+- **Checked:** headless Edge, desktop and phone (inside the Menu panel); the demo button signs in and lands on `/profile`, and the header then shows "Demo Traveller" and Sign out. No console errors.
+
+## As built: welcome voice during the opening flight (2026-11-29)
+Request: "from the top view to entrance, include narrator voice welcoming the visitor".
+
+- **Clip:** `content/narration/welcome-muzium-perang.txt` → `app/static/audio/welcome-muzium-perang.mp3` (Kokoro, `bf_emma`, speed 0.95, 13.2 s, 93 KB): "Good evening, and welcome to VirtualTourism. Below you lies the Penang War Museum, on the hill the locals call Ghost Hill. The history here is real, and its ghost stories are still whispered after dark. Let us go down to the gate." It deliberately does not repeat the guided tour's own opening (`tour-intro`).
+- **Data:** the tour JSON has `"welcome_audio"`, written by `build_tour_paths.py`, so each destination can have its own welcome.
+- **Begin gate:** browsers only allow sound after a user gesture, and the flight used to start on its own. When the destination has a welcome clip, the loading screen ends with "Turn your sound on: a narrator will welcome you." and a **Begin the Night Walk** button. The tap starts the ambience, the flight and the voice together. Without a clip the flight starts on its own, as before.
+- **Timing:** the flight lasts the clip length + 1.5 s, at least 11 s (14.7 s now). If the voice runs late on a slow device, it finishes over the mode picker. Skipping the intro (button, key or tap) stops it.
+- **Ducking:** the clip is played through the same `clip` slot as the tour clips, so the ambience drops to 0.45 while it speaks.
+- **Unchanged:** `?intro=0`, reduced motion and automated browsers still skip the flight, and with it the gate and the voice.
+- **Checked** (`/tmp/pw/intro_voice.mjs`, headless Edge): gate text and button; after Begin the clip plays to 13.2 s, the flight is 14.7 s, the ambience ducks, then the mode picker shows; skip stops the voice at once. `intro.mjs` (now taps Begin) and the full guided tour (10 arrived) pass with no console errors.
+
+
+## As built: logo on one line (2026-11-29)
+Request: "put 'The Night Walk' next to Virtualtourism instead of below, use same font size".
+
+- `base.html`: "Virtual**Tourism** · The Night Walk", all in the display serif at `text-lg`. "The Night Walk" is pale cyan (`text-ghost`) with the glow, and the dot is `white/35`. This replaces the small-capitals second line.
+- **Phones (< 640 px):** the full line (about 270 px) does not fit beside the Menu button (about 220 px free), so "The Night Walk" wraps under the name at the same size and the dot is hidden.
+- **Slimmer desktop bar** (user: "make it slimmer for desktop"): from 640 px up the nav padding is `py-1.5` and the demo button is 40 px tall (`sm:!min-h-[40px]`), so the bar is 54 px instead of 62. Phones keep 44 px touch targets and the 68 px bar.
+
+## As built: darker night, head lamp, darker interiors (2026-11-29)
+Request: "the so called night surroundings is quite bright, can make a bit darker and light from head lamp more obvious? also when enter inside room or tunnel it should be darker by logic".
+
+- **Night base** (`SceneManager.setNight`): moonlight 0.95 → 0.42, hemisphere 0.22 → 0.10, environment 0.16 → 0.07, sky background 0.33 → 0.22, fog colour 0x0b1727 → 0x060d18, exposure 1.05 → 0.95.
+- **Head lamp:** a SpotLight at the forehead aimed a little down (target 0.9 m below eye height, 6 m ahead), 34 m reach, angle π/5.2 (about 35°, was 56°), penumbra 0.75, decay 1.5, intensity 55 (was 26). Its pool of light now shows on the ground and on walls.
+- **Indoors** (`SceneManager.setIndoor`, smoothed over about a second): with c = 0 in the open and 1 in a closed room or tunnel, moonlight × (1 − 0.9c), hemisphere × (1 − 0.75c), environment × (1 − 0.7c), lamp × (1 + 0.25c). By day the lamp comes on when c > 0.75.
+- **Detection** (`viewer.js`, every 0.25 s, off during the opening flight): rays are cast toward the visitor from outside, because three.js only hits front faces and roofs and walls face outward. One ray comes down from 40 m above; a hit means roofed (a roof, an earth cover or the hillside). One of four slanted rays (40° up, 14 m out) is checked per tick for how closed-in it is. c = roofed ? 0.55 + 0.45 × closed : 0. Thin roof slabs are baked as `deco_twin_*`, so those count as cover; furniture and trees do not. Each ray costs about 22 ms in headless swiftshader, against 56 ms for one `groundAt`, which already runs every frame.
+- **Measured:** gate and plaza c = 0; covered walkway 0.89; R11 room 0.63; R19 lock-up 0.92; R26 tunnel and R29 chamber 1.0 (moonlight 0.04).
+
+## As built: head lamp toggle (2026-11-29)
+Request: "i also need turn on turn off head light toggle button".
+- **HUD button** "Lamp on" / "Lamp off" (`#btn-lamp`, `aria-pressed`) between Night and Help, plus the **L** key. The choice is remembered in `localStorage` (`vt_lamp`). `SceneManager.setLamp(on)`: with the lamp off the torch is 0 day and night, including the automatic daytime lamp in tunnels. The help overlay lists the lamp key and the crawl and ladder controls.
+- **HUD on narrow screens:** the HUD now wraps (`flex-wrap`; the right-hand group `ml-auto flex-wrap justify-end`). Below 640 px the VR button reads "VR" (aria-label "Enter VR Experience") and HUD buttons have 0.65 rem side padding. On a 390 px portrait phone the controls take two rows. Before this change they ran off the right edge (the VR button ended at x = 776), which was already true before the lamp button.
+- **Checked:** button and L key switch the torch 55 ↔ 0, the setting survives a reload, and the HUD fits at 1280, 844 (landscape phone) and 390 px wide. Desktop/phone loads and the full guided tour pass.
+

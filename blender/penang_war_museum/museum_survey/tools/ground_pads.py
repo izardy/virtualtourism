@@ -24,7 +24,7 @@ SKIP_ROOTS = ("(site_coords)", "(draped)", "JungleTrail")   # walkway, clearings
 # objects that never define a footprint: soft earth, nets, overhead banners and flags
 UG = re.compile(r"(^|_)UG_")      # underground parts: no footprint, no floor cut; the terrain must COVER them instead
 EXCL = re.compile(r"(Mound|EarthCover|EarthRim|Boulder|Netting|Vine|"
-                  r"Banner|Pennant|Flag|Lamp|Lantern|Rock\d|_Board_)", re.I)   # boards sit on the ground, never shape it
+                  r"Banner|Pennant|Flag|Lamp|Lantern|Rock\d|_Board_|_Sign_|_Plaque_|_Rope|Kerb)", re.I)   # boards, signs, kerbs sit on the ground, never shape it
 SUNKEN_DEPTH = 0.35   # an upward-facing floor deeper than this below the root height (a pit floor) -> cut the terrain open there
 NO_CUT = re.compile(r"(Jetty|Slipway)", re.I)   # over water / shoreline: never cut
 

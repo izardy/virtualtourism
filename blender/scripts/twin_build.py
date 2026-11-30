@@ -15,12 +15,14 @@ What it does
    positions are kept for hero trees); decimates the other heavy plaza assets (potted plants, stumps, cannon).
 4. Bakes every mesh (modifiers applied, text converted) and merges faces by role and material:
    floor_twin_* = upward faces within 0.6 m of the ground on objects larger than 2 m2 (walkable),
+   deco_text_* = sign and plaque lettering, one small mesh each and never decimated, so it stays readable after
+   optimize_glb.sh (its simplify error is relative to each mesh's size),
    struct_twin_* = the rest of large objects (colliders), deco_twin_* = small items, signs, flags, plants.
    Procedural twin materials become the scene's Poly Haven materials by name (concrete, brick, timber, zinc, paving,
    soil, grass, camouflage) with box-mapped UVs; others keep their colour (procedural colour ramps flattened for glTF).
 5. Terrain -> ground_terrain with the Poly Haven forest-floor material (the Google satellite drape is not shipped).
 6. Writes the markers the app needs: spawn (outside the gate), hotspot_<slug> for the 10 stories, loc_<id> for every
-   row of the twin's points CSV, a memorial plaque (not in the twin), blender/out/hotspots.json, site_points.json and
+   row of the twin's points CSV, the memorial plaque marker (the twin builds the memorial since 2026-11-29), blender/out/hotspots.json, site_points.json and
    fixtures.json (tree exclusion zones and the plaza's tree spots for place_props.py).
 """
 import bpy, bmesh, csv, json, math, os, glob
@@ -78,10 +80,10 @@ bpy.context.view_layer.update()
 
 # root empties of every structure group: their positions include the twin's own corrections (relic_offsets.json,
 # hand moves within survey accuracy), so markers and hotspots use them rather than the raw CSV rows
-ROOTS = {}
+ROOTS, ROOT_MATS = {}, {}
 for o in STRUCT_OBJS:
     if o.type == "EMPTY" and o.parent is None:
-        ROOTS[o.name] = o.matrix_basis.translation.copy()
+        ROOTS[o.name] = o.matrix_basis.translation.copy(); ROOT_MATS[o.name] = o.matrix_basis.copy()
 ESCAPE_POS = None
 # the escape route: inside the #29 ammunition chamber, beside the "Escape route to top" sign and the escape passage
 _esc = next((o for o in STRUCT_OBJS if o.name.startswith("R29_UG_Chamber_Floor")), None)
@@ -101,6 +103,23 @@ if _th is not None and _pf is not None:
     _d = (_pf - _th); _d.z = 0; _d.normalize()
     ESCAPE_APPROACH = [[round(v, 2) for v in (_th - _d * 1.4)[:2]], [round(v, 2) for v in _th[:2]], [round(v, 2) for v in (_th + _d * 1.4)[:2]]]
 print("roots:", len(ROOTS), sorted(ROOTS)[:200])
+
+# movement aids for the viewer: crawl passages (floors named *Crawl*_Floor: the visitor crouches inside) and ladders
+# (objects named *Ladder*: the visitor climbs). Read here, while the twin's objects still exist; written as empties later.
+CRAWL_SEGS, LADDER_BOXES = [], []
+for o in STRUCT_OBJS:
+    if o.type != "MESH" or not o.data.vertices: continue
+    nl = o.name.split(".")[0].lower()
+    vs = [o.matrix_world @ v.co for v in o.data.vertices]
+    if "crawl" in nl and nl.endswith("_floor"):
+        cx, cy = sum(v.x for v in vs) / len(vs), sum(v.y for v in vs) / len(vs)
+        sxx = sum((v.x - cx) ** 2 for v in vs); syy = sum((v.y - cy) ** 2 for v in vs); sxy = sum((v.x - cx) * (v.y - cy) for v in vs)
+        ang = 0.5 * math.atan2(2 * sxy, sxx - syy); dx, dy = math.cos(ang), math.sin(ang)   # the passage's long axis
+        ts = [(v.x - cx) * dx + (v.y - cy) * dy for v in vs]; zt = max(v.z for v in vs)
+        CRAWL_SEGS.append(((cx + dx * min(ts), cy + dy * min(ts), zt), (cx + dx * max(ts), cy + dy * max(ts), zt)))
+    elif "ladder" in nl and "laddershaft" not in nl:                   # the ladder itself, not the shaft walls around it
+        LADDER_BOXES.append((sum(v.x for v in vs) / len(vs), sum(v.y for v in vs) / len(vs), min(v.z for v in vs), max(v.z for v in vs), o.name))
+print("crawls:", len(CRAWL_SEGS), "ladder parts:", [b[4] for b in LADDER_BOXES])
 def root_pos(pid):
     for nm, p in ROOTS.items():
         if nm.startswith(pid + "_") or nm.startswith(pid + " "): return p
@@ -224,11 +243,23 @@ print("interior props:", n_int, "copies of", len(INT_MESH), "meshes, triangles p
       sum(sum(len(p.vertices) - 2 for p in m.polygons) for m in INT_MESH.values()))
 
 TWO_STOREY = {o.name.lower().split("_storey2")[0] for o in STRUCT_OBJS if "_storey2" in o.name.lower()}
-ZONES, n_parts, heavy = [], 0, 0
+ZONES, n_parts, heavy, n_text = [], 0, 0, 0
+LETTER_WORDS = ("lettering", "_text", "signtext", "_board_no", "_board_rule", "plaquerule", "graffiti", "_symbol", "printlines")
 for o in STRUCT_OBJS:
     if o.name in INT_DONE: continue
     if o.type not in ("MESH", "FONT", "CURVE") or o.hide_render or o.display_type in ("WIRE", "BOUNDS"): continue
+    _nl = o.name.lower()
+    if "opencut" in _nl and ("mouth" in _nl or "shaft" in _nl): continue   # marks where the twin cuts the terrain over a shaft: a hole, not a floor
     me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+    nm = o.name.lower()
+    if o.type == "FONT" or any(w in nm for w in LETTER_WORDS):
+        # sign and plaque lettering: never decimated, and kept as its own small mesh, because optimize_glb.sh simplifies
+        # with an error relative to each mesh's size (inside a site-wide deco mesh that is ~0.3 m and shreds the letters)
+        me.transform(o.matrix_world)
+        if me.polygons:
+            ob = bpy.data.objects.new("deco_text_" + "".join(c if c.isalnum() else "_" for c in nm)[:50], me); scene.collection.objects.link(ob); n_text += 1
+        else: bpy.data.meshes.remove(me)
+        continue
     ntri = sum(len(p.vertices) - 2 for p in me.polygons)
     if ntri > 8000: me = decimated(me, 2500); heavy += 1                # heavy Poly Haven asset in the plaza
     me.transform(o.matrix_world)
@@ -282,9 +313,43 @@ for (role, key), bm in BUCKETS.items():
     me = bpy.data.meshes.new(name + "_mesh"); bm.to_mesh(me); bm.free()
     me.materials.append(MATS[key] if isinstance(key, str) else key)
     ob = bpy.data.objects.new(name, me); scene.collection.objects.link(ob); n_obj += 1
-print("twin baked:", n_parts, "parts ->", n_obj, "objects;", heavy, "heavy assets decimated")
+print("twin baked:", n_parts, "parts ->", n_obj, "objects;", heavy, "heavy assets decimated;", n_text, "lettering meshes kept whole")
 
 # ---------------------------------------------------------------- 6. markers
+# walkable surfaces as baked above (floors, stairs, decks, terrain): markers and pins sit on the floor actually under them
+_wb = bmesh.new()
+for _o in scene.collection.objects:
+    if _o.type == "MESH" and (_o.name.startswith("floor_") or _o.name == "ground_terrain"):
+        _me = _o.data.copy(); _me.transform(_o.matrix_world); _wb.from_mesh(_me); bpy.data.meshes.remove(_me)
+WALK_BVH = BVHTree.FromBMesh(_wb); _wb.free()
+def walk_z(x, y, from_z, reach=40.0):
+    """Highest walkable surface below from_z at (x, y); a miss looks 0.3 m around (doorway gaps), as the viewer does."""
+    best = None
+    for k, (dx, dy) in enumerate(((0, 0), (0.3, 0), (-0.3, 0), (0, 0.3), (0, -0.3))):
+        h = WALK_BVH.ray_cast(Vector((x + dx, y + dy, from_z)), Vector((0, 0, -1)), reach)
+        if h[0] is None: continue
+        if k == 0: return h[0].z
+        best = h[0].z if best is None else max(best, h[0].z)
+    return best
+def on_floor(x, y, z_root):
+    """Floor under a structure's root: cast from 2 m above it (under the roof or the earth cover of a tunnel, and above a
+    floor raised on a plinth), and keep the root height if nothing is found within 2.5 m of it."""
+    w = walk_z(x, y, z_root + 2.0)
+    return w if w is not None and abs(w - z_root) < 2.5 else z_root
+def nearest_walk(x, y, z):
+    """Pins of solid placeholders (no floor) or of pits without a walkable bottom: the nearest walkable spot within
+    12 m and 3 m of the height, so the Places list can still take the visitor there."""
+    for rr in range(1, 13):
+        for k in range(16):
+            a = k * math.pi / 8; px, py = x + rr * math.cos(a), y + rr * math.sin(a)
+            w = walk_z(px, py, z + 3.0)
+            if w is not None and abs(w - z) < 3.0: return px, py, w
+    return x, y, z
+def _norm(s): return "".join(c for c in s.lower() if c.isalnum())
+def f_roots(name):
+    """Twin roots of a named sketch feature (F rows), e.g. the four 'F_Pill_box_(coast) ...' copies."""
+    n = _norm(name)
+    return sorted(k for k in ROOTS if k.startswith("F_") and _norm(k[2:]).startswith(n))
 ROWS = list(csv.DictReader(open(CSV)))
 def slug(s): return "".join(c.lower() if c.isalnum() else "_" for c in s).strip("_")[:40]
 NODES = []
@@ -295,30 +360,68 @@ def node(name, x, y, z, **props):
 POS = {}
 for r in ROWS:
     if r["type"] == "path": continue
-    rp = root_pos(r["id"]) if r["id"] != "F" else None
-    x, y = (rp.x, rp.y) if rp is not None else (float(r["E_m"]), float(r["N_m"]))
-    z = rp.z if rp is not None else ground_or(x, y, 0.0)              # a structure's root sits at its floor level
-    POS[r["id"]] = (x, y, z)
     key = r["id"] if r["id"] != "F" else "F_" + slug(r["name"])
-    node(f"loc_{slug(key)}_{slug(r['name'])}", x, y, z, label=r["name"], source=r["source"], accuracy=r["accuracy"])
+    base = f"loc_{slug(key)}_{slug(r['name'])}"
+    if r["id"] == "F":
+        # sketch features: the twin places (and spaces apart) its own copies, so use their roots, one pin per copy;
+        # the CSV point and the terrain height are only a fallback (the terrain is cut away under the copies)
+        fr = f_roots(r["name"])
+        places = [(ROOTS[k].x, ROOTS[k].y, ROOTS[k].z) for k in fr]
+        if not places:
+            x, y = float(r["E_m"]), float(r["N_m"]); places = [(x, y, ground_or(x, y, 0.0))]
+    else:
+        rp = root_pos(r["id"])
+        note = r.get("sketch_match", "") or ""
+        if rp is None and "same structure" in note:                     # e.g. R07: "B15 (same structure; not modelled separately)"
+            rp = root_pos(note.split()[0])
+        x, y = (rp.x, rp.y) if rp is not None else (float(r["E_m"]), float(r["N_m"]))
+        places = [(x, y, rp.z if rp is not None else ground_or(x, y, 0.0))]   # a structure's root sits at its floor level
+    for k, (x, y, z) in enumerate(places):
+        z = on_floor(x, y, z)
+        if walk_z(x, y, z + 0.8, 6.0) is None: x, y, z = nearest_walk(x, y, z)
+        if k == 0: POS[r["id"]] = (x, y, z)
+        many = len(places) > 1
+        node(base + (f"_{k + 1}" if many else ""), x, y, z, label=r["name"] + (f" {k + 1}" if many else ""),
+             source=r["source"], accuracy=r["accuracy"])
 
 POS["R29_escape"] = ESCAPE_POS or POS["B12"]
-# memorial plaque (the twin has none): beside the path between the guillotine (R34) and the theatre (R05), provisional
-mx, my = (POS["R34"][0] + POS["R05"][0]) / 2 + 6.0, (POS["R34"][1] + POS["R05"][1]) / 2
-mz = ground_or(mx, my, POS["R34"][2]); MB = bmesh.new()
-def box(bm_, cx, cy, z0, sx, sy, sz):
-    bmesh.ops.create_cube(bm_, size=1.0, matrix=Matrix.Translation((cx, cy, z0 + sz / 2)) @ Matrix.Diagonal((sx, sy, sz, 1)))
-for (bmk, mk) in (("floor", "floor"), ("plaster", "plaster"), ("black", "black"), ("steel", "steel")):
-    b_ = bmesh.new()
-    if mk == "floor": box(b_, mx, my - 0.6, mz - 0.3, 3.6, 3.0, 0.42)
-    if mk == "plaster": box(b_, mx, my, mz + 0.12, 1.9, 0.7, 0.45)
-    if mk == "black": box(b_, mx, my, mz + 0.57, 1.7, 0.16, 1.05)
-    if mk == "steel":
-        for ax, ay in ((-1.6, 0.6), (-1.6, -0.8), (-1.6, -1.9), (-0.7, -1.9), (0.7, -1.9), (1.6, -1.9), (1.6, -0.8), (1.6, 0.6)):
-            box(b_, mx + ax, my + ay, mz + 0.12, 0.07, 0.07, 0.75)
-    uv_box(b_, TILE.get(mk, 1.0)); me = bpy.data.meshes.new("memorial_" + mk); b_.to_mesh(me); b_.free(); me.materials.append(MATS[mk])
-    ob = bpy.data.objects.new(("floor_" if mk == "floor" else "deco_") + "memorial_" + mk, me); scene.collection.objects.link(ob)
+# memorial "To Our Glorious Dead": built by the twin since 2026-11-29 (tools/memorial.py, root F_War_Memorial_...), at the
+# spot this script used to place its own blockout (between the guillotine R34 and the theatre R05). The marker stands on
+# the paving 2.2 m in front of the plaque, so the hotspot and the Places pin face the wording.
+_mem = next((m for n, m in ROOT_MATS.items() if n.startswith("F_War_Memorial")), None)   # (objects are baked away by now)
+if _mem is not None:
+    _p = _mem @ Vector((0.0, -1.1, 0.0))
+    mx, my = _p.x, _p.y; mz = on_floor(mx, my, _mem.translation.z)
+else:                                                                  # older twin without the memorial: provisional spot
+    mx, my = (POS["R34"][0] + POS["R05"][0]) / 2 + 6.0, (POS["R34"][1] + POS["R05"][1]) / 2
+    mz = ground_or(mx, my, POS["R34"][2])
 node("loc_memorial_plaque", mx, my, mz, label="To Our Glorious Dead (provisional location)")
+
+# movement aids as empties: crawl_<n>_a/_b (the passage's two ends, on its floor) and ladder_<n>_bottom/_top/_exit
+def _aid(name, p):
+    e = bpy.data.objects.new(name, None); e.empty_display_type = "PLAIN_AXES"; e.location = p; scene.collection.objects.link(e)
+for k, (a, b) in enumerate(CRAWL_SEGS):
+    _aid(f"crawl_{k + 1}_a", a); _aid(f"crawl_{k + 1}_b", b)
+n_lad = 0
+for (cx, cy, z0, z1, nm) in LADDER_BOXES:
+    fl = None                                                          # the floor the ladder stands on (its foot, or the shaft's)
+    for rr in (0.0, 0.4, 0.8, 1.2):
+        for kk in range(1 if rr == 0 else 8):
+            a = kk * math.pi / 4; w = walk_z(cx + rr * math.cos(a), cy + rr * math.sin(a), z0 + 0.5, 2.0)
+            if w is not None and abs(w - z0) < 0.6 and (fl is None or w > fl): fl = w
+        if fl is not None: break
+    if fl is None: print("ladder skipped (no floor at its foot):", nm); continue   # e.g. rungs that start high on a shaft wall
+    ex = None                                                          # where the visitor steps off at the top (the hillside)
+    for rr in [0.8 + 0.3 * i for i in range(10)]:
+        for kk in range(16):
+            a = kk * math.pi / 8; px, py = cx + rr * math.cos(a), cy + rr * math.sin(a)
+            w = walk_z(px, py, z1 + 2.0, 6.0)
+            if w is not None and fl + 2.0 < w < z1 + 1.5: ex = (px, py, w); break
+        if ex: break
+    if ex is None: print("ladder skipped (no way off at the top):", nm); continue
+    n_lad += 1
+    _aid(f"ladder_{n_lad}_bottom", (cx, cy, fl)); _aid(f"ladder_{n_lad}_top", (cx, cy, ex[2])); _aid(f"ladder_{n_lad}_exit", ex)
+    print("ladder", n_lad, nm, "floor", round(fl, 2), "top", round(ex[2], 2), "exit", [round(v, 2) for v in ex])
 
 # spawn: on the approach, 2 m in front of the gate (the gate faces north, toward the road), looking south through it.
 # Not further out: since the 2026-11-29 twin the VIP car park pad (north of y 3.5) sits 1.7 m below the gate behind a
@@ -327,21 +430,28 @@ sp = bpy.data.objects.new("spawn", None); sp.empty_display_type = "ARROWS"
 sp.location = (0.0, 2.0, ground_or(0.0, 2.0, 0.0) + 0.1); sp.rotation_euler = (0, 0, 0); scene.collection.objects.link(sp)
 
 HOT = {                                    # story -> twin point (see blender/reproduce.md and the survey)
-    "main-entrance": "B03", "weapons-display": "B17", "lookout-point": "R37", "japanese-tunnel": "R26",
+    "main-entrance": "B03", "weapons-display": "B17", "lookout-point": "B05", "japanese-tunnel": "R26",   # B05: the survey's "timber lookout tower"
     "escape-route": "R29_escape", "observation-tower": "R24", "command-centre": "R11", "underground-bunker": "R08",
     "prison-area": "R19", "memorial-zone": None,
 }
-PROVISIONAL = {"memorial-zone", "escape-route", "lookout-point", "japanese-tunnel", "underground-bunker", "observation-tower",
+PROVISIONAL = {"memorial-zone", "escape-route", "japanese-tunnel", "underground-bunker", "observation-tower",
                "command-centre", "prison-area"}
+# where the root of a structure is not where a visitor should look: the Main Entrance story starts at the ticket booth,
+# so its marker stands in front of the booth counter (the B03 root lies on the office's east wall)
+HOT_AT = {"main-entrance": (-1.9, -19.6)}
 hot_out = {}
 for s, pid in HOT.items():
     x, y, z0 = POS[pid] if pid else (mx, my, mz)
+    if s in HOT_AT: x, y = HOT_AT[s]; z0 = on_floor(x, y, z0)
     z = z0 + 1.6
     e = bpy.data.objects.new("hotspot_" + s, None); e.empty_display_type = "SPHERE"; e.location = (x, y, z)
     e["provisional"] = s in PROVISIONAL; e["twin_point"] = pid or "memorial"; scene.collection.objects.link(e)
     hot_out[s] = {"blender_xyz": [round(x, 2), round(y, 2), round(z, 2)], "gltf_xyz": [round(x, 2), round(z, 2), round(-y, 2)],
                   "provisional": s in PROVISIONAL, "twin_point": pid or "memorial"}
     if s == "escape-route" and ESCAPE_APPROACH: hot_out[s]["approach"] = ESCAPE_APPROACH
+    if s == "memorial-zone" and _mem is not None:                     # the plaque's front: the tour stands on this side to read it
+        _f = (_mem.to_3x3() @ Vector((0.0, -1.0, 0.0))); _f.z = 0; _f.normalize()
+        hot_out[s]["face"] = [round(_f.x, 3), round(_f.y, 3)]
 os.makedirs(ROOT + "/blender/out", exist_ok=True)
 json.dump(hot_out, open(ROOT + "/blender/out/hotspots.json", "w"), indent=1)
 json.dump({n: {"label": p.get("label"), "gltf_xyz": [round(x, 2), round(z, 2), round(-y, 2)]} for (n, x, y, z, p) in NODES},

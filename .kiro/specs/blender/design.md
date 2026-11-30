@@ -324,3 +324,34 @@ Request: "i already updated the sitemap with pillboxes, go thru all the md files
 - **Results:** 773 interior copies of 44 meshes; 4.73M triangles (instances counted); desktop 34.5 MB, phone 16.6 MB; tour 543 m, all 10 stops reachable. Float, gate walk, chunk, full tour, phone, desktop, desktop-lite and opening-flight checks pass without console errors. Day shots of the three ruins and of the coastal pillboxes from outside and inside.
 - **Known texture faults, not new:** the terrain keeps the twin's top-down UVs, so steep terrain faces (the bank beside R37 and R26) show stretched stripes. A wide coastal flat 0.3–1 m above the sea plane (SRTM over shallow water, about 13,000 vertices) shows as a grassy plain toward the horizon. Possible fixes: box-project UVs on steep terrain faces, and lower or drop terrain within 1 m of sea level away from the shore.
 
+## As built: pins and markers checked against their structures (2026-11-29)
+Request: "check all the pin points if it correctly point to the structure".
+
+- **Audit:** every Places pin (`loc_*`) was probed in the web model (does a teleport land on the pin's floor?), and every hotspot marker was shot from its guided-tour stop. Scripts: `/tmp/pw/pin_audit.py`, `pinprobe.mjs` and `hsaudit.mjs`.
+- **Faults found:**
+  - The F rows (sketch features) used the survey CSV point and the terrain height. Where the twin had cut the terrain away, that gave y = 0: the coast generator room, the coast armoury and the coast pillbox. The four coastal pillboxes had a single pin.
+  - Three pins had no walkable ground: S6 (a solid placeholder), R30 (the pit bottom is not a walk surface) and R07 (not modelled; the survey says it is the same building as B15).
+  - Underground pins (R08, R23, R26, R29) teleported onto the earth on top, because the teleport ray started 3 m above the pin.
+  - Tour stops were the first walkable spot 1.8–6 m from the marker, with no view check. Four markers were hidden behind walls or earth covers (Japanese Tunnel, Observation Tower, Underground Bunker, Prison) and one was inside the ticket office (Main Entrance).
+  - Markers sat at root height + 1.6, so the Main Entrance marker was 0.42 m above its raised floor and Weapons Display was 2.3 m above the pit.
+- **Fixes:**
+  - **`twin_build.py`:**
+    - F rows use the twin's own roots (`f_roots`), one pin per copy ("Pill box (coast) 1–4").
+    - Rows marked "same structure" use that structure (R07 → B15).
+    - Every pin and marker sits on the walkable floor under its root (`on_floor`: cast from 2 m above, kept within 2.5 m of the root). Pins with no floor move to the nearest walkable spot within 12 m (`nearest_walk`).
+    - The Main Entrance marker stands in front of the ticket booth counter (`HOT_AT`).
+  - **`build_tour_paths.py`:** a stop must see its marker (`sees()`: a BVH ray from eye to marker, two-sided, against walls and ground). If no spot in the ring sees it within 40,000 expansions, the first ring spot is used.
+  - **`viewer.js`:** Places pins teleport with the ground ray starting 0.8 m above the pin (`teleportTo(..., { above })`). Places hotspot entries use the tour's checked standing spot.
+- **Result:** 75 pins (was 72), all landing on their own floor. All markers sit 1.5–1.6 m above their floor. The tour is 571 m and all 10 stops are reachable. The Japanese Tunnel, Observation Tower, Bunker and Prison markers are now seen through their doorways. Command Centre is seen through the room's window. Main Entrance is partly behind a potted plant, because plants do not block the view check.
+- **Lookout Point moved to B05** (user: "the lookout point point at different building, currently point at pillbox ruin"). The survey names B05 "a 3-level open timber lookout tower" beside the kiosk, inside the gate, so `HOT["lookout-point"] = "B05"` (no longer provisional). The marker stands at the tower's base, 1.6 m above the plinth: the steel stairs are about 57° and 0.7 m wide and there is no deck object to stand on. In the tour (`ORDER`) it is now stop 2, 9.5 m after the Main Entrance. The R37 pillbox ruin stays in the Places list.
+
+## As built: synced to the twin's memorial, signs and escape crawl (2026-11-29, evening)
+Request: "i just updated the model sitemap".
+
+- **Twin changes** (gaps §3j–3m, survey §11): the war memorial "To Our Glorious Dead" is now in the twin (`tools/memorial.py`, root `F_War_Memorial_To_Our_Glorious_Dead`, on the spot this build used for its blockout). Every interpretation board is lettered "No. N" plus its name, and the lettering is real mesh. Findings from the tour's research are modelled: the escape route's 0.9 m crawl and ladder shaft, the Penang Fortress Battery sign, No. 8 Tunnel and other signs, the #19 cells and interrogation room, and the MERBAHAYA hatch. `check_sitemap.py` passes 16/16 (69 structures, 776 props).
+- **Pipeline** (edited in `twin_build.py` by the twin session at 20:54, kept as is): our provisional plaque is built only when the twin has no memorial. The Memorial Zone marker stands on the paving 1.1 m in front of the plaque. Lettering is kept as separate `deco_text_*` meshes that are never decimated, because simplifying them inside a site-wide mesh shreds the letters.
+- **Change in this sync:** `hotspots.json` gives the memorial a `face` (the plaque's front), and the tour planner only takes a stop within 60° of it. The old stop was 5 m west, looking at the blank back of the stone. The new one is 2.2 m in front, where the lettering can be read.
+- **Results:** 5.31M triangles (was 4.73M); desktop 36.2 MB, phone 19.0 MB (was 16.6). The phone's busiest view draws 2.48M triangles (was 1.91M). Most of the growth is lettering: the memorial plaque alone is 156k triangles, and each board's text is about 15k. Tour 578 m, all 10 stops reachable. All 75 pins land on their floor. Float, gate, chunk, phone, desktop and full-tour checks pass with no console errors.
+- **Decision (user, 2026-11-29):** accept the 19.0 MB phone model with full lettering. The other options were coarser text curves in the twin, or a limited-dissolve on `deco_text_*` for the phone model only. Revisit if a real phone stutters.
+- **Movement aids (2026-11-29):** `twin_build.py` also writes `crawl_<n>_a/_b` and `ladder_<n>_bottom/_top/_exit` empties from the twin's `*Crawl*_Floor` and `*Ladder*` objects (see core design, "crawling and ladders"). They are plain empties, not `loc_*` pins, so they are not in the Places list.
+

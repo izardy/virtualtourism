@@ -36,6 +36,8 @@ First build of the 3D site. Since 2026-11-27 the layout strictly follows the ree
 - Walkable: `ground_terrain`, `floor_floor`, `floor_paths`, `floor_road`, `floor_asphalt`
 - `spawn`: start position, faces west through the ticket building
 - `hotspot_<slug>` (10), `loc_<n>_<name>` (map points 1 to 37), `loc_fac_*` (facilities), `loc_escape_route_shaft`, `loc_memorial_plaque`
+- `deco_text_*`: readable lettering of signs, yellow boards ("No. N" and the structure's name) and the memorial plaque. Each is its own small mesh and is never decimated: inside a merged site-wide mesh, `simplify` (error relative to mesh size) shreds the letters
+- Memorial (since 2026-11-29): built by the twin (`tools/memorial.py`) from `reference/photos/memorial-zone`: chain guard, black granite plaque with the photographed wording; `loc_memorial_plaque` and the hotspot stand on the paving in front of it
 - Axes after export: x east, y up, z south
 
 ## Known limitations

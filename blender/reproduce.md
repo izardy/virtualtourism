@@ -61,6 +61,19 @@ penang_war_museum/
         ├── patch_entrances.py      one-off: makes the two hand-modelled entrance files enterable
         ├── pillboxes.py            pillbox types for sketch_relics: PB3 hexagonal hill pillbox (as built; its ruin stands at #1, #2, #37)
         │                           and PB4 small round coastal pillbox (the four coastal ones)
+        ├── relic_details.py        details from the tour research: sign_board(), standing_cage(), wall_chains(),
+        │                           scratched_graffiti(), flag_line(), hatch_kiosk() (escape crawl + ladder: bunker())
+        ├── memorial.py             war memorial "To Our Glorious Dead" for sketch_relics: paving, steps, plinth, granite plaque with
+        │                           serif lettering + hibiscus converted to mesh, 8 posts + hanging chain (MEMORIAL_POS / _ROT in build_structures.py)
+        ├── plaza_statue_sign.py    re-runnable: B06 soldier statue and the MALAYA Border Check Point sign inside the plaza file;
+        │                           --save, then assemble_sitemap.py
+        ├── plaza_boards.py         re-runnable: dresses the 7 notice boards on the B03 ticket building's side wall (pinned sheets,
+        │                           print lines, photos, pins) inside the hand-made plaza file; --save, then assemble_sitemap.py
+        ├── gate_boards.py          re-runnable: MALAYSIA Border Check Point board behind the gate anchor + 3 unsourced gate
+        │                           info boards (print lines) inside the gate file; --save, then assemble_sitemap.py
+        ├── entrance_poster.py      re-runnable: the gate's right-pier poster inside the hand-made gate file, --poster yellow (today's
+        │                           board, default) or night (2013 Night Tour poster); --save writes the file (back it up first),
+        │                           then re-run assemble_sitemap.py
         ├── patch_gun_shelves.py    one-off (superseded): octagonal pillbox gun ledges 0.5 → 1.2 m in a pre-PB3/PB4 sketch-relics file
         ├── ground_pads.py       7. measures every model's real footprint → ground_pads.json
         ├── separate_relics.py      spaces apart overlapping ±30 m placeholders → relic_offsets.json
@@ -290,7 +303,9 @@ Conventions that later steps rely on:
 | Sketch (R/F) | sketch map ±30 m | Typed placeholders chosen by keyword in the label (pillbox, tunnel portal, gun bay, colonnade barrack, water tank, jetty, …) plus a standard interpretation board |
 
 ### Hero structures (hand-modelled)
-The gate and the entrance plaza were modelled interactively through **Blender MCP** while looking at Street View, then saved in the same frame (origin = O). Their top collections are `WarMuseumEntrance` and `WarMuseumEntrance2`; these names are listed explicitly in `assemble_sitemap.py`. Poly Haven assets (plants, props) were imported and **baked to plain meshes**. Rigged or geometry-node assets crashed Blender, so don't keep rigs or node groups.
+The gate and the entrance plaza were modelled interactively through **Blender MCP** while looking at Street View, then saved in the same frame (origin = O). Their top collections are `WarMuseumEntrance` and `WarMuseumEntrance2`; these names are listed explicitly in `assemble_sitemap.py`. Poly Haven assets (plants, props) were imported and **baked to plain meshes**. Rigged or geometry-node assets crashed Blender, so don't keep rigs or node groups. Lettering and dressing added to these files later come from scripts (`entrance_poster.py`, `gate_boards.py`, `plaza_boards.py`, `plaza_statue_sign.py`), so it can be re-applied after a manual edit.
+
+**Draping near tunnels:** `ground.mesh_height` interpolates a 2 m grid, so next to a tunnel facade some grid nodes sit on the earth mound and lift anything draped there. The walkway (`walkway()`, `_walk_h`) uses the exact `ground.site_height` in front of the #29 facade; use the same for any new object draped close to a portal.
 
 ### Check every structure
 ```bash
@@ -631,6 +646,10 @@ Example: **Kellis Castle, Batu Gajah, Perak** (about 4.47 N, 101.08 E).
 ### Lessons learned (avoid these traps)
 - Plain decimation turns leafy trees into bare sticks. Thin the leaf-card islands instead (step 7).
 - Alpha-card foliage looks leafless from far away even when it's all there (mip-mapped alpha + dithering). Boost leaf alpha and give far LODs crown volumes (`foliage.py`), faded out near the camera. Judge it from the actual site-map camera distance, and from up close.
+- Keep the VirtualTourism project in step with `sh ~/Desktop/blender/sync_with_virtualtourism.sh`: it copies the tour's research into `museum_survey/reference_virtualtourism/` and the twin into `virtualtourism/blender/penang_war_museum/` (never deletes). Then rebuild the tour model (`virtualtourism/blender/README.md`).
+- Signs and boards (`relic_details.sign_board`) set their legs on the LOWEST ground under them and never shape the ground: `ground_pads.py` ignores `_Sign_`, `_Plaque_`, `_Rope`, `Kerb` (like `_Board_`), or their legs become footprint and lift the terrain round neighbouring structures. Hanging chains are exempt from check 12 (`WallChains`).
+- Sign lettering: `pwm_lib.face_text(col, parent, name, frame, items, mat)` writes lines on any flat face and merges them into one mesh; `wrap_words()` wraps a name, and a line wider than its `max_w` is squeezed to fit. `build_structures.board_lettering()` lays out the yellow boards ("No. N", a rule, the name in up to 3 lines). Never leave a sign showing only a number: visitors need the name.
+- Lettering that must stay readable (plaques, memorials): build it with `text()`, then convert it to one mesh (`memorial._lettering`), use a real typeface when the photo shows one (`bpy.data.fonts.load`, e.g. Times New Roman Bold from /System/Library/Fonts/Supplemental), give it a slightly emissive gilt or white material against a dark face, and keep the cap height at least 4–5 cm per 1 m of plaque. Mesh lettering survives linking and glTF export and stays sharp at any distance, unlike a texture.
 - Procedural planting (bamboo, shrubs) must be tested against the structures it grows beside, not just the ground: build a BVH of everything already in the file and re-aim or drop any stem that comes within ~0.7 m. The site checks treat `*Bamboo*` as planting and skip it, so they will not catch a clump growing through a roof.
 - Poly Haven assets with rigs or geometry nodes can crash background Blender. Load meshes with `bpy.data.libraries.load` and keep plain meshes only.
 - Set the **parent before the location**, or children end up at the world origin.

@@ -21,7 +21,7 @@ RADIUS = 0.2 if TWIN else 0.45     # the twin has 0.8-1 m doorways
 
 # the order of the story: purpose of the fort, the sea view, the tunnels, the command rooms, the prison, then remembrance
 ORDER = [
-    ("main-entrance", "Main Entrance"), ("weapons-display", "Weapons Display"), ("lookout-point", "Lookout Point"),
+    ("main-entrance", "Main Entrance"), ("lookout-point", "Lookout Point"), ("weapons-display", "Weapons Display"),   # the lookout tower stands by the gate
     ("japanese-tunnel", "Japanese Tunnel"), ("escape-route", "Escape Route"), ("observation-tower", "Observation Tower"),
     ("command-centre", "Command Centre"), ("underground-bunker", "Underground Bunker"), ("prison-area", "Prison Area"),
     ("memorial-zone", "Memorial Zone"),
@@ -105,12 +105,24 @@ def los(a, b):
     return pz
 
 
+def sees(x, y, z, target):
+    """Can a visitor standing at (x, y, z) see the marker of `target` (feet height + 1.6 m)? Walls, earth covers and
+    the hillside block the view. Blender's BVH ray test hits faces from both sides, so walls seen from inside count too."""
+    eye, mk = Vector((x, y, z + 1.6)), Vector((target[0], target[1], target[2] + 1.6))
+    d = (mk - eye).length
+    if d < 0.5: return True
+    dirv = (mk - eye) / d
+    for bvh in (WALLS, GROUND):
+        if bvh.ray_cast(eye, dirv, d - 0.4)[0] is not None: return False
+    return True
+
+
 def cell_xy(i, j): return X0 + i * STEP, Y0 + j * STEP
 def to_cell(x, y): return round((x - X0) / STEP), round((y - Y0) / STEP)
 NEI = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)]
 
 
-def astar(start, target, ring=(1.8, 6.0) if TWIN else (1.8, 4.6), margin=70, limit=400000 if TWIN else 80000):
+def astar(start, target, ring=(1.8, 6.0) if TWIN else (1.8, 4.6), margin=70, limit=400000 if TWIN else 80000, face=None):
     """start = (x, y, z); target = (x, y, feet_z). Goal = any walkable cell within `ring` metres (horizontally) of the target
     and within 3 m of its height (so the hill above a tunnel does not count).
     Returns (path [(x,y,z)], reached(bool), expansions)."""
@@ -128,6 +140,7 @@ def astar(start, target, ring=(1.8, 6.0) if TWIN else (1.8, 4.6), margin=70, lim
     best, best_d = (si, sj), 1e9
     n = 0
     goal = None
+    ring_first, ring_n = None, 0
     while openq and n < limit:
         f, g, i, j = heapq.heappop(openq)
         if g > gcost.get((i, j), 1e9) + 1e-9:
@@ -138,7 +151,15 @@ def astar(start, target, ring=(1.8, 6.0) if TWIN else (1.8, 4.6), margin=70, lim
         dt = math.hypot(x - target[0], y - target[1])
         dz = abs(z - target[2])
         if ring[0] <= dt <= ring[1] and dz < 3.0:
-            goal = (i, j); break
+            # a standing spot must see the marker (inside a tunnel or room, not beside its outer wall); if none is
+            # found soon after the first spot in the ring, use that first spot
+            # face: the side to stand on (a plaque's front), within 60 degrees of it
+            front = face is None or (x - target[0]) * face[0] + (y - target[1]) * face[1] > 0.5 * dt
+            if front and (ring[0] == 0.0 or sees(x, y, z, target)):
+                goal = (i, j); break
+            if front and ring_first is None: ring_first, ring_n = (i, j), n
+        if ring_first is not None and n - ring_n > 40000:
+            goal = ring_first; break
         d3 = math.hypot(dt, dz * 2.0)
         if d3 < best_d:
             best_d, best = d3, (i, j)
@@ -157,6 +178,7 @@ def astar(start, target, ring=(1.8, 6.0) if TWIN else (1.8, 4.6), margin=70, lim
             if ng < gcost.get((ni, nj), 1e9):
                 gcost[(ni, nj)] = ng; came[(ni, nj)] = (i, j); zs[(ni, nj)] = gz
                 heapq.heappush(openq, (ng + h(nx, ny), ng, ni, nj))
+    if goal is None and ring_first is not None: goal = ring_first
     end = goal or best
     path = []
     c = end
@@ -226,7 +248,7 @@ for slug, title in ORDER:
         path = straighten(path) + ENTER[slug]
         reached = True
     else:
-        path, reached, n = astar(cur, (hx, hy, hz - 1.6))
+        path, reached, n = astar(cur, (hx, hy, hz - 1.6), face=HOT[slug].get("face"))
         path = straighten(path)
     path = prefix + path
     prefix = []
@@ -256,6 +278,7 @@ for slug, title in ORDER:
 
 start = (spawn.x, spawn.y, ground_z(spawn.x, spawn.y, spawn.z + 2) or spawn.z)
 out = {"version": 1, "walk_speed_mps": 2.0, "start": gl(start),
+       "welcome_audio": "audio/welcome-muzium-perang.mp3",      # opening flight voice-over (viewer.js)
        "intro_audio": "audio/tour-intro.mp3", "outro_audio": "audio/tour-outro.mp3",
        "total_length_m": round(total, 1), "stops": stops}
 os.makedirs(ROOT + "/app/static/data", exist_ok=True)

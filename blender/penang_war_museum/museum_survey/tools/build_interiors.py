@@ -553,8 +553,13 @@ def R_mortuary(r):
     put(r, "medical_box", x1 - 0.5, (y0 + y1) / 2, 0)
 
 
-def R_lockup(r):
-    put(r, "folding_wooden_stool", r[3] + 1.0, r[6] - 0.6, 0); put(r, "MetalTrashCan", r[4] - 0.6, r[6] - 0.5, 0)
+def R_lockup(r):      # interrogation room with table and chairs (video sample5); the cage, chains and graffiti are in the structure
+    rn, fl, F, x0, x1, y0, y1, zt, objs, gb = r
+    cx, cy = (x0 + x1) / 2 - 0.8, (y0 + y1) / 2 - 0.1
+    t = put(r, "WoodenTable_03", cx, cy, 0, src="survey")
+    put(r, "chair", cx, cy - 0.85, 0, src="survey"); put(r, "chair", cx, cy + 0.85, 180, src="survey")
+    if t: on_top(r, t, "vintage_oil_lamp", 0.2, 0.0, 0)
+    put(r, "folding_wooden_stool", x0 + 0.6, y1 - 0.6, 0)
 
 
 def R_armoury(r):     # rifles on the racks, crates and ammunition boxes

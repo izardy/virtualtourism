@@ -116,3 +116,24 @@ Manual demo checklist on desktop Chrome and Android Chrome with Cardboard; optio
 - **ModelLoader.js:** glass `transmission` is turned off (it made three.js render the scene twice per frame); leaf materials use `alphaTest 0.5`, double-sided, not transparent. `chunkInstances(root, 70)` splits instanced meshes into 70 m grid chunks so each chunk is frustum-culled on its own (skips `floor_*`, `ground_*`, `struct_*` and meshes with `instanceColor`).
 - **viewer.js:** every 0.3 s, chunks farther than the fog limit are hidden (170 m at night, 520 m by day). About 570k triangles drawn per view at night with 253 trees in the model.
 - **SceneManager.js:** day sky `kloofendal_48d_partly_cloudy_puresky`; day light environment 0.55, hemisphere 0.45, sun 1.9, exposure 0.9, fog `FogExp2(0xa9c4d8, 0.0035)`.
+
+## As built: crawling and ladders (2026-11-29)
+Request: "for escape route to top, it seem like i cannot crawl there?" The twin's escape route is a 0.9 × 0.9 m crawl starting at a 0.6 m sill in the #29 chamber's back wall, followed by a vertical ladder shaft. The walker could not use either: it climbed only 0.35 m, tested walls at 1.2 m (above the crawl roof), always stood at eye height 1.65 m, and had no ladders.
+- **Data:** `twin_build.py` writes movement aids as empty nodes.
+  - Crawls: `crawl_<n>_a` / `_b`, the two ends of every `*Crawl*_Floor` along its long axis.
+  - Ladders: `ladder_<n>_bottom` / `_top` / `_exit` for every `*Ladder*` object (not `*LadderShaft*`) whose foot stands on a floor. The exit is the nearest walkable spot at the top, within 0.8–3.5 m.
+  - Ladders that start high on a wall (the old hill-road shaft's rungs) are skipped. `ModelLoader` returns `crawls` and `ladders`.
+- **Crawling** (`MovementSystem`):
+  - Within 0.6 m of a crawl's centreline (and 0.5 m past its ends), the eye eases down to 0.55 m and speed drops to 40%.
+  - Walls are tested at 0.2 and 0.55 m above the passage's own floor, so the rays pass over the sill. The visitor may step up to 0.75 m into the crawl.
+  - The ground ray starts 0.8 m up instead of 1.1 m, because the crawl roof's top is baked as walkable: the earth cover makes it look like ground level.
+- **Ladders:**
+  - Walking into a ladder's foot (within 0.8 m, heading toward it) starts a climb, and so does walking into the shaft mouth from the top (within 0.55 m).
+  - On the ladder, forward climbs on at 1.3 m/s and back reverses. At the top the visitor steps off to the exit; at the foot they step back onto the floor.
+  - A 1.2 s pause stops an immediate re-entry.
+- **Safety:** walking can no longer drop more than 2 m in one step, so a visitor stops at an open shaft instead of falling in. Gun and AA pits, about 1.5 m deep, can still be entered.
+- **Hints:** toasts "Crawling…" and "On the ladder: forward to climb on, back to go the other way".
+- **Found in this model:** one crawl (the #29 escape route) and three usable ladders: the escape shaft (0.52 → 4.55 m, out onto the hillside), the R24 observation post (6.14 → 9.59 m) and the hill-shaft rungs (foot at 2.12 m, probably not reachable).
+- **Checked** (`/tmp/pw/crawl.mjs`, `ladder24.mjs`): chamber → crawl → ladder → hillside, walk → crawl → ladder → walk with no console errors; the R24 ladder to its top; float, gate walk, phone/desktop, welcome voice and the full guided tour (10 arrived) still pass.
+- **Open shaft mouth (2026-11-30)** (user: "no hole on escape route? after climb ladder?"): the twin marks the hole over the escape shaft with a thin `R29_EscapeShaftMouth_OpenCut` plate, used to cut its terrain. Because "opencut" is a walk word (for the #29 doorway threshold), the build baked it as a walkable lid at 4.69 m. `twin_build.py` now skips `_OpenCut` objects whose name contains "mouth" or "shaft", so the collar is open down to the crawl (0.53 m). The ladder's step-off point moved onto the hillside, and climbing down from the top starts within 1.6 m of the mouth's centre when heading into it (the collar keeps the visitor about 1.3 m out). Checked: crawl → ladder up → step off → walk back into the mouth → ladder down → crawl.
+

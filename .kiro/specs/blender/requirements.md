@@ -42,4 +42,16 @@
 - The model SHALL be reproducible from scripts in `blender/scripts/` (build, props, export, optimize) without manual sculpting.
 - Third-party props SHALL be CC0 (Poly Haven) and decimated to a few hundred to a few thousand triangles; trees are the exception (see the tree tiers in design.md).
 - Empty marker nodes (`spawn`, `hotspot_*`, `loc_*`) SHALL survive optimization.
-- Placement that is not confirmed (memorial, escape route, lookout, Japanese tunnel, bunker) SHALL be flagged `provisional` in `blender/out/hotspots.json`.
+- Placement that is not confirmed SHALL be flagged `provisional` in `blender/out/hotspots.json`. Since the twin, that means every story tied to a sketch-map relic (±30 m) or to a structure modelled from descriptions: Japanese Tunnel, Escape Route, Observation Tower, Command Centre, Underground Bunker, Prison Area and Memorial Zone.
+
+### Requirement 7: The digital twin as the model source (added 2026-11-29)
+Source: `blender/reproduce.md`, the survey and the gaps audit; working rules in `.kiro/steering/digital-twin.md`.
+#### Acceptance Criteria
+1. The web model SHALL be built from `blender/penang_war_museum/` in background Blender (`twin_pipeline.py`). The twin's files SHALL NOT be edited from this project.
+2. WHEN the twin changes THEN its `check_sitemap.py` SHALL pass all 16 checks before the app model is rebuilt.
+3. Positions SHALL come from the twin's root empties (sketch features from their `F_*` roots, one per copy). Pins and markers SHALL sit on the walkable floor under them.
+4. Every building SHALL stay enterable as modelled (real openings, open door leaves). Lettering meshes SHALL NOT be decimated.
+5. Each hotspot's tour stop SHALL see its marker. A directional object (a plaque) SHALL be read from its front.
+6. Accuracy SHALL be stated per tier (surveyed ±3–6 m, satellite ±2–4 m, sketch ±30 m), and sketch-derived positions SHALL never be presented as surveyed.
+7. Budgets with the twin: desktop under 40 MB (36.2 MB now). The phone model is 19.0 MB with full lettering, over the earlier ~15 MB aim, and the user accepted this on 2026-11-29.
+

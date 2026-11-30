@@ -260,6 +260,58 @@ def text(col, name, body, size, loc, rot, mat, parent=None, extrude=0.01, align=
     return o
 
 
+FONT_DIR = "/System/Library/Fonts/Supplemental/"
+
+
+def load_font(fn):
+    """A system font (e.g. "Arial Bold.ttf"); None (Blender's default font) when it is missing."""
+    import os
+    p = FONT_DIR + fn
+    return bpy.data.fonts.load(p, check_existing=True) if os.path.exists(p) else None
+
+
+def face_text(col, parent, name, frame, items, mat, depth=0.0015, res=None):
+    """Readable lettering on a flat face, merged into ONE mesh (survives linking and glTF export, unlike FONT objects).
+    frame: Matrix (parent space) whose origin sits on the face, x = right, z = up, -y = out of the face.
+    items: (body, size, (dx, dz), align, font, max_w); a line wider than max_w (m) is squeezed to fit.
+    res: curve resolution (Blender default 12); lower it for big boards of serif or Chinese text, which get heavy."""
+    tmp = []
+    for i, (body, size, (dx, dz), align, font, max_w) in enumerate(items):
+        cu = bpy.data.curves.new(f"{name}_t{i}", "FONT"); cu.body = body; cu.size = size; cu.extrude = depth
+        if res: cu.resolution_u = res
+        cu.align_x = align; cu.align_y = 'CENTER'
+        if font: cu.font = font
+        o = bpy.data.objects.new(cu.name, cu); col.objects.link(o)
+        o.matrix_basis = frame @ Matrix.Translation((dx, -depth - 0.001, dz)) @ Matrix.Rotation(math.radians(90), 4, 'X')
+        tmp.append((o, max_w))
+    dg = bpy.context.evaluated_depsgraph_get(); dg.update()
+    bm = bmesh.new()
+    for o, max_w in tmp:
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+        if max_w and me.vertices:
+            xs = [v.co.x for v in me.vertices]; w = max(xs) - min(xs)
+            if w > max_w:
+                k = max_w / w
+                ax = {'LEFT': min(xs), 'RIGHT': max(xs)}.get(o.data.align_x, 0.0)
+                for v in me.vertices: v.co.x = ax + (v.co.x - ax) * k
+        me.transform(o.matrix_basis); bm.from_mesh(me); bpy.data.meshes.remove(me)
+    for o, _ in tmp:
+        cu = o.data; bpy.data.objects.remove(o); bpy.data.curves.remove(cu)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.materials.append(mat)
+    ob = bpy.data.objects.new(name, me); col.objects.link(ob)
+    if parent: ob.parent = parent
+    return ob
+
+
+def wrap_words(text_, max_chars):
+    lines, cur = [], ""
+    for w in text_.split():
+        if cur and len(cur) + 1 + len(w) > max_chars: lines.append(cur); cur = w
+        else: cur = (cur + " " + w).strip()
+    if cur: lines.append(cur)
+    return lines
+
+
 def append_mesh(blend_path, mesh_name):
     with bpy.data.libraries.load(blend_path, link=False) as (s, d):
         d.meshes = [mesh_name]

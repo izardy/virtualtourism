@@ -80,8 +80,8 @@ barrack building and a jungle trail. The coastal gun battery is about 110 m sout
 - **Posts:** green-painted square timber posts sit at the pier corners.
 - **Pergola deck:** a flat timber pergola deck at about 3.1–3.4 m high.
 - **Letters:** about 13.6 m of rustic "WAR MUSEUM" letters made from tree branches, standing on a log rail, with a row of small triangular pennants on sticks behind them.
-- **Left pier:** a white anchor, a driftwood root sculpture and three green artillery shells.
-- **Right pier:** a black "Night Tour" poster and a carved "WAR MUSEUM BATU MAUNG PENANG MALAYSIA" plank on a driftwood log.
+- **Left pier:** a white anchor, a driftwood root sculpture and three green artillery shells. Behind the anchor hangs a "MALAYSIA / Border / Check Point" board: red letters over a faded Malaysian flag, in a dark frame (entrance-sign.jpg); lettered in the twin by `tools/gate_boards.py`, which also dresses the three unsourced gate boards with print lines.
+- **Right pier:** a black "Night Tour" poster and a carved "WAR MUSEUM BATU MAUNG PENANG MALAYSIA" plank on a driftwood log. The poster (2013, P01) reads "VISIT US NOW!!!" in a red burst at top left, "1ST IN MALAYSIA", "WAR MUSEUM" and "NIGHT TOUR" in pink grunge letters, a pair of green cat eyes with slit pupils, "OPEN DAILY FROM 7.00PM TO 11.00PM", and a photo collage along the bottom. The twin shows today's yellow board here instead (user's choice, 30 Nov 2026); `tools/entrance_poster.py -- --poster night` switches back.
 - **Right wall:** a set-back brick wall with a site map, then a low boundary wall with a blue banner.
 
 **2024 changes, for a "current" version of the gate:**
@@ -110,6 +110,7 @@ barrack building and a jungle trail. The coastal gun battery is about 110 m sout
 - **Decorations:** Malaysian and US flags hang on poles under the eaves, with a wall-mounted air-conditioning unit, potted plants and a "COUNTER" sign.
 - **Mannequins:** a soldier mannequin in jungle uniform stands on the left beside the **"MALAYA Border Check Point"** Union-Jack sign.
 - In `site_structures/penang_war_museum_B03_B04_B06_entrance_plaza.blend` this is the "ticket building and booth".
+- **Side-wall notice boards (twin):** the seven framed boards on the green side wall carry pinned sheets, print lines, photo prints and push pins like the counter boards in P04 (`tools/plaza_boards.py`). Their real content is not photographed.
 
 ### B04 Camouflage kiosk
 **Screenshots:**
@@ -138,6 +139,7 @@ barrack building and a jungle trail. The coastal gun battery is about 110 m sout
 - **Signboard:** green-framed "WAR MUSEUM" board, about 2.0 × 1.3 m, on two timber posts with its top at about 3.4 m. It shows red stencil text and a photo strip, and hangs below the big tree canopy.
 - **Statue:** a soldier statue (stormtrooper-like white armour helmet) on a black plinth, about 1.8 m.
 - **Checkpoint sign:** "MALAYA Border Check Point" board, about 1.1 × 0.7 m, red and blue with a Union Jack, on black steel posts.
+- **In the twin (30 Nov 2026):** `tools/plaza_statue_sign.py` builds the statue (olive-grey shirt, dark trousers, white helmet with visor, rifle across the chest, chest card, yellow shoulder patch, dark plinth) and letters the sign (red serif letters, faded Union Jack, dark green frame; the posts read dark green in the photos).
 - **Planting:** tropical potted plants (bird's-nest fern, cordyline) and a raised planter bed.
 
 ### B07 Rest area and souvenir/café building
@@ -658,7 +660,7 @@ estimate.
 | Facade on the walkway | open camouflage door, "29" plate, AMMUNITION STORAGE sign, dedication plaque | photos (section 10) |
 | Entrance passage | 1.2 × 2.2 m, about 9.8 m straight into the hill; ceiling bulbs on a cable; AMMUNITION LOCKER recess and sign | "a straight concrete tunnel about 1.2 m wide and 2.2 m high, lit by bulbs" |
 | Ammunition chamber (gallery) | barrel vault with cream walls, timber beams, benches, log stools, framed pictures, ammunition boxes, shells | chamber description |
-| Escape route | door in the chamber's back wall → short passage → narrow shaft with a steep steel stair (chequer treads, handrail) → moss-covered rock cutting with chequer-plate concrete steps and a handrail to the surface; inscription plaque; ESCAPE ROUTE TO TOP sign | "escape route to the top" and "steep steps going up" |
+| Escape route | opening at waist height in the chamber's back wall → 7 m crawl passage (0.9 × 0.9 m) → vertical ladder shaft to a concrete collar on the hillside; yellow ESCAPE ROUTE TO TOP, "7 meters crawl, 9 meters climb", YOU CAN DO IT, PERHATIAN notice (29 Nov 2026, from the tour project's sign photo; replaces the earlier stair and rock cutting) | sign photo `reference_virtualtourism/photos/escape-route/` |
 | Ammunition hoist | opening in the chamber's back wall → inclined chute (35°, about 5 m) with timber guide rails rising to a grilled concrete mouth in the hillside; AMMUNITION HOIST sign | "ammunition hoist" |
 | Shaft from the old hill road | vertical shaft from the passage roof to a concrete collar on the hillside, with ladder rungs, a steel mesh-panel enclosure, an arched steel frame with winch and a cable down into the passage, and a white lattice MERBAHAYA gate | "shaft going down to the ammunition chamber" and "ammunition shaft entrance" |
 
@@ -787,11 +789,12 @@ All ten fixes from the gap checklist are built. Renders are in `renders/`.
 | 3 | R30 AA pit: stepped concentric rings sunk about 1.5 m, twin AA gun on a post, timber frame, "ANTI AIRCRAFT" sign | `R_sketch_relics` |
 | 4 | R36 is now a **6-inch BL gun replica** (7 m barrel, AMMUNITION pedestal) under sagging camouflage netting. It moved to **east of the plaza** (model −32, 24, ±15 m), following Tye's 2013 photo order. | `R_sketch_relics` |
 | 5 | Barracks, cook houses, office, infirmary, mess and intelligence quarters are now **flat-roofed concrete colonnade buildings** with flared capitals. The Indian Army quarters (#13–16) are 2 storeys with an external stair; the cook houses have chimneys. | `R_sketch_relics` |
-| 6 | Museum-standard **brick-pedestal yellow interpretation boards** ("No. NN") at every sketch relic, plus B17, #29 and B14 | several |
+| 6 | Museum-standard **brick-pedestal yellow interpretation boards** at every sketch relic, plus B17, #29 and B14. Since 29 Nov 2026 each shows **"No. NN" and the structure's name** in black bold capitals (`board_lettering()`, names in `BOARD_NAMES` or the CSV); the B17 plate reads THE PENANG BATTERY and the B14 blue sign REPLICA OF ABANDONED SENIOR BRITISH ARMY RESIDENCE | several |
 | 7 | B17 Penang Battery in its 2026 state: ring railing round the pivot, blue gas cylinders on display, terrace lean-to shed | `B17_gun_emplacement` |
 | 8 | Kiosk upper roof darkened to timber shingle (plaza file backed up first) | `B03_B04_B06_entrance_plaza` |
 | 9 | Walkway exhibits: hanging flags, uniform mannequins, notice boards; bamboo clumps and a gravel bed round the attap huts. Bamboo rebuilt 29 Nov 2026 (`bamboo_clumps()`): three clumps of about 20 jointed, tapering culms that lean out and arch over, leaf sprays on the upper half, a few dead culms and leaf litter; every culm and spray keeps 0.7 m clear of the walkway and huts (two clumps moved 4.5 and 7.5 m off the walkway deck, still beside the huts) | `B09_walkway` |
 | 10 | B14 **Senior British Army Residence replica**: 3 storeys, central tower, windows, flag, chain fence, blue name sign | `B14_courtyard` |
+| 11 | **War memorial "To Our Glorious Dead"** (29 Nov 2026, `tools/memorial.py`), from the tour project's photos: landscape black granite plaque 1.3 × 0.78 m with gold serif lettering exactly as photographed (the six conflicts with "– years", italic LEST WE FORGET, two engraved hibiscus, a worn blank strip), on a granite-chip block and a two-step platform with paving in front; 8 stainless ball-top posts in a U (front and sides, open at the back) with a hanging chain of interlocking links. Placed where the virtual tour places it (model −20.3, 87.6, between #34 and #05, back to the slope) | `R_sketch_relics` |
 
 Sketch relics #7, #25 and #29 are no longer duplicated: they are the surveyed B15, B17 and B12/R29. The CSV `sketch_match` column records this.
 
@@ -809,6 +812,15 @@ Sketch relics #7, #25 and #29 are no longer duplicated: they are the surveyed B1
 | G009_B09_walkway_interior_flags_uniform_displays_2019 | Walkway exhibits: flags and uniforms | Google Maps, Aug 2019 |
 
 See **`penang_war_museum_digital_twin_gaps.md`** for the full checklist of what is still missing.
+
+### Research from the VirtualTourism project (`reference_virtualtourism/`)
+Copied from `~/Documents/virtualtourism` by `~/Desktop/blender/sync_with_virtualtourism.sh` (the tour is the master for this material):
+- `photos/<area>/`: 22 Wikimedia Commons photos (LEE 003 and angys, CC BY 4.0 / CC BY-SA 4.0) plus user-supplied web photos (`ref-*`, reference only, licence unknown), each area with an `INFO.md` of facts and sources. The memorial wording and layout come from `memorial-zone/`.
+- `NOTES.md`: photo credits, web research (WARMAP, MSN, thesmartlocal, blogs), building research.
+- `sitemap/`: the museum visitor map notes, the reeaki "Fort Relics" layout, OSM context and an elevation grid.
+- `video/`: six visitor vlogs (reference only, never redistribute) and `VIDEO_NOTES.md` with the signage read from them.
+- `narration/`: the tour's hotspot stories.
+Its findings are modelled by `tools/relic_details.py` (escape crawl and ladder, signs, cage, hatch, flags); see the gaps document, sections 3l and 3m.
 
 ## 11. Sources
 - Google Maps Street View and Photo Spheres, Penang War Museum (accessed Nov 2026)

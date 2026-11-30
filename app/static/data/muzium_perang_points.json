@@ -3,7 +3,7 @@
   "label": "Main gate (log-letter WAR MUSEUM, 2013) / block letters (2024)",
   "gltf_xyz": [
    0.0,
-   -0.01,
+   0.03,
    -0.5
   ]
  },
@@ -11,7 +11,7 @@
   "label": "Gate passage (lattice-truss roof)",
   "gltf_xyz": [
    1.0,
-   0.64,
+   0.68,
    5.0
   ]
  },
@@ -19,7 +19,7 @@
   "label": "Ticket counter / museum office",
   "gltf_xyz": [
    -4.0,
-   0.0,
+   1.18,
    18.0
   ]
  },
@@ -35,7 +35,7 @@
   "label": "Timber watchtower",
   "gltf_xyz": [
    15.0,
-   1.16,
+   1.56,
    12.5
   ]
  },
@@ -51,7 +51,7 @@
   "label": "Rest area + souvenir/cafe (teal, TIPPNA)",
   "gltf_xyz": [
    4.6,
-   1.26,
+   1.28,
    21.8
   ]
  },
@@ -59,7 +59,7 @@
   "label": "Toilet block (camouflage doors)",
   "gltf_xyz": [
    10.0,
-   2.28,
+   2.3,
    31.0
   ]
  },
@@ -67,7 +67,7 @@
   "label": "Site-map board on walkway",
   "gltf_xyz": [
    32.5,
-   2.04,
+   1.97,
    55.0
   ]
  },
@@ -83,7 +83,7 @@
   "label": "Garden huts / miniature models",
   "gltf_xyz": [
    47.0,
-   0.4,
+   0.83,
    56.0
   ]
  },
@@ -91,7 +91,7 @@
   "label": "SE courtyard (vine pergola, wooden fort model)",
   "gltf_xyz": [
    95.0,
-   -7.11,
+   -7.05,
    92.0
   ]
  },
@@ -99,7 +99,7 @@
   "label": "Blue barrack building (bamboo-screened windows)",
   "gltf_xyz": [
    2.0,
-   6.67,
+   7.04,
    74.0
   ]
  },
@@ -107,7 +107,7 @@
   "label": "Coastal gun emplacement (circular gun pit + magazines)",
   "gltf_xyz": [
    66.6,
-   1.68,
+   0.98,
    105.6
   ]
  },
@@ -115,7 +115,7 @@
   "label": "Open clearing / former parade ground",
   "gltf_xyz": [
    0.0,
-   0.0,
+   0.03,
    -0.0
   ]
  },
@@ -123,7 +123,7 @@
   "label": "Small roofed building",
   "gltf_xyz": [
    57.4,
-   3.26,
+   3.28,
    93.1
   ]
  },
@@ -131,7 +131,7 @@
   "label": "Small white hut",
   "gltf_xyz": [
    93.1,
-   -6.05,
+   -6.03,
    107.8
   ]
  },
@@ -139,7 +139,7 @@
   "label": "Small hut (SW, in forest)",
   "gltf_xyz": [
    13.5,
-   7.39,
+   7.41,
    112.2
   ]
  },
@@ -147,23 +147,23 @@
   "label": "Dark-roof building + grey annex (exhibition hall / cafeteria?)",
   "gltf_xyz": [
    25.5,
-   -2.65,
+   -2.63,
    12.5
   ]
  },
  "loc_s6_brown_roof_building_beside_sw_branch": {
   "label": "Brown-roof building beside SW branch",
   "gltf_xyz": [
-   13.5,
+   11.59,
    4.42,
-   55.2
+   50.58
   ]
  },
  "loc_r01_pill_box": {
   "label": "Pill box",
   "gltf_xyz": [
    -140.3,
-   -11.13,
+   -11.1,
    87.4
   ]
  },
@@ -171,7 +171,7 @@
   "label": "Pill box",
   "gltf_xyz": [
    15.3,
-   -11.69,
+   -11.66,
    -93.8
   ]
  },
@@ -179,16 +179,16 @@
   "label": "Office & R&D",
   "gltf_xyz": [
    16.17,
-   6.35,
+   6.37,
    68.05
   ]
  },
  "loc_r04_mortuary__jpn": {
   "label": "Mortuary (JPN)",
   "gltf_xyz": [
-   12.09,
-   8.34,
-   83.47
+   12.01,
+   8.36,
+   83.51
   ]
  },
  "loc_r05_open_air_theatre__teal_gable_shed_with_d": {
@@ -203,23 +203,23 @@
   "label": "(barrack)",
   "gltf_xyz": [
    -12.1,
-   7.71,
+   7.73,
    101.96
   ]
  },
  "loc_r07_british_other_ranks_1": {
   "label": "British other ranks 1",
   "gltf_xyz": [
-   -9.2,
-   0.0,
-   98.7
+   2.0,
+   7.04,
+   74.0
   ]
  },
  "loc_r08_underground_communication_centre": {
   "label": "Underground communication centre",
   "gltf_xyz": [
    -19.13,
-   2.79,
+   2.81,
    71.57
   ]
  },
@@ -227,7 +227,7 @@
   "label": "Medical infirmary, store, dressing",
   "gltf_xyz": [
    -30.2,
-   -2.41,
+   -2.39,
    56.2
   ]
  },
@@ -235,7 +235,7 @@
   "label": "British officer 1, 2, dining",
   "gltf_xyz": [
    -43.5,
-   -9.68,
+   -9.66,
    32.7
   ]
  },
@@ -243,7 +243,7 @@
   "label": "Intelligence room",
   "gltf_xyz": [
    -45.8,
-   -0.95,
+   -0.93,
    80.3
   ]
  },
@@ -251,7 +251,7 @@
   "label": "Cook house",
   "gltf_xyz": [
    -74.7,
-   -7.11,
+   -7.09,
    72.2
   ]
  },
@@ -259,7 +259,7 @@
   "label": "Indian other ranks 3, 3A",
   "gltf_xyz": [
    -102.5,
-   -0.47,
+   -0.45,
    103.1
   ]
  },
@@ -267,7 +267,7 @@
   "label": "Indian other ranks 4, 4A",
   "gltf_xyz": [
    -100.0,
-   3.22,
+   3.24,
    122.9
   ]
  },
@@ -275,7 +275,7 @@
   "label": "Indian other ranks 1, 1A",
   "gltf_xyz": [
    -77.11,
-   0.92,
+   0.94,
    100.54
   ]
  },
@@ -283,7 +283,7 @@
   "label": "Indian other ranks 2, 2A",
   "gltf_xyz": [
    -79.34,
-   3.12,
+   3.14,
    116.84
   ]
  },
@@ -291,7 +291,7 @@
   "label": "Cook house",
   "gltf_xyz": [
    -87.2,
-   3.27,
+   3.29,
    136.8
   ]
  },
@@ -299,7 +299,7 @@
   "label": "Malay other ranks 1, 1A",
   "gltf_xyz": [
    -57.02,
-   1.52,
+   1.54,
    146.35
   ]
  },
@@ -307,7 +307,7 @@
   "label": "Lock-up, cook house",
   "gltf_xyz": [
    -59.21,
-   4.37,
+   4.39,
    118.69
   ]
  },
@@ -315,7 +315,7 @@
   "label": "British other ranks 4",
   "gltf_xyz": [
    -48.34,
-   4.49,
+   4.51,
    103.89
   ]
  },
@@ -323,7 +323,7 @@
   "label": "British other ranks 3",
   "gltf_xyz": [
    -33.64,
-   5.07,
+   5.09,
    131.09
   ]
  },
@@ -331,7 +331,7 @@
   "label": "British other ranks 2",
   "gltf_xyz": [
    -30.07,
-   6.1,
+   6.12,
    114.13
   ]
  },
@@ -339,7 +339,7 @@
   "label": "Underground water tank",
   "gltf_xyz": [
    0.63,
-   6.1,
+   6.12,
    124.77
   ]
  },
@@ -347,23 +347,23 @@
   "label": "Observation post",
   "gltf_xyz": [
    16.89,
-   6.12,
+   6.14,
    118.53
   ]
  },
  "loc_r25_canon_firing_bay": {
   "label": "Canon firing bay",
   "gltf_xyz": [
-   52.0,
-   3.36,
-   87.9
+   66.6,
+   0.98,
+   105.6
   ]
  },
  "loc_r26_tunnel": {
   "label": "Tunnel",
   "gltf_xyz": [
    100.64,
-   -18.03,
+   -18.01,
    54.61
   ]
  },
@@ -371,7 +371,7 @@
   "label": "Canon firing bay",
   "gltf_xyz": [
    87.65,
-   -8.83,
+   -8.43,
    69.0
   ]
  },
@@ -387,14 +387,14 @@
   "label": "Tunnel",
   "gltf_xyz": [
    55.79,
-   -0.08,
+   -0.06,
    72.77
   ]
  },
  "loc_r30_anti_aircraft_pit": {
   "label": "Anti-aircraft pit",
   "gltf_xyz": [
-   31.3,
+   35.3,
    7.6,
    93.8
   ]
@@ -419,7 +419,7 @@
   "label": "Trench route",
   "gltf_xyz": [
    37.8,
-   5.47,
+   6.07,
    111.2
   ]
  },
@@ -427,7 +427,7 @@
   "label": "Guillotine",
   "gltf_xyz": [
    18.45,
-   8.19,
+   8.49,
    78.93
   ]
  },
@@ -435,7 +435,7 @@
   "label": "Armoury",
   "gltf_xyz": [
    -15.86,
-   6.17,
+   6.2,
    121.98
   ]
  },
@@ -451,7 +451,7 @@
   "label": "Pill box",
   "gltf_xyz": [
    97.08,
-   -13.57,
+   -13.54,
    65.65
   ]
  },
@@ -490,9 +490,9 @@
  "loc_f_vip_car_park_vip_car_park": {
   "label": "VIP car park",
   "gltf_xyz": [
-   -0.2,
+   -0.8,
    -1.74,
-   -7.6
+   -12.87
   ]
  },
  "loc_f_car_park_car_park": {
@@ -507,7 +507,7 @@
   "label": "Generator room (BR) / torture chamber (JPN)",
   "gltf_xyz": [
    -42.1,
-   0.0,
+   -1.29,
    155.8
   ]
  },
@@ -523,7 +523,7 @@
   "label": "Jetty / maritime museum",
   "gltf_xyz": [
    144.4,
-   -60.52,
+   -59.22,
    -58.7
   ]
  },
@@ -531,7 +531,7 @@
   "label": "Generator room (coast)",
   "gltf_xyz": [
    103.8,
-   0.0,
+   -41.24,
    -58.0
   ]
  },
@@ -539,7 +539,7 @@
   "label": "Armoury (coast)",
   "gltf_xyz": [
    97.9,
-   0.0,
+   -40.19,
    -74.4
   ]
  },
@@ -559,20 +559,44 @@
    56.9
   ]
  },
- "loc_f_pill_box__coast_pill_box__coast": {
-  "label": "Pill box (coast)",
+ "loc_f_pill_box__coast_pill_box__coast_1": {
+  "label": "Pill box (coast) 1",
+  "gltf_xyz": [
+   158.7,
+   -52.05,
+   5.2
+  ]
+ },
+ "loc_f_pill_box__coast_pill_box__coast_2": {
+  "label": "Pill box (coast) 2",
+  "gltf_xyz": [
+   128.5,
+   -37.66,
+   13.7
+  ]
+ },
+ "loc_f_pill_box__coast_pill_box__coast_3": {
+  "label": "Pill box (coast) 3",
+  "gltf_xyz": [
+   123.4,
+   -42.94,
+   -13.9
+  ]
+ },
+ "loc_f_pill_box__coast_pill_box__coast_4": {
+  "label": "Pill box (coast) 4",
   "gltf_xyz": [
    146.0,
-   0.0,
+   -58.45,
    -38.0
   ]
  },
  "loc_memorial_plaque": {
   "label": "To Our Glorious Dead (provisional location)",
   "gltf_xyz": [
-   20.3,
-   8.31,
-   87.63
+   21.31,
+   8.5,
+   87.07
   ]
  }
 }

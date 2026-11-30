@@ -19,6 +19,10 @@ export class MovementSystem {
     this._tmp = new THREE.Vector3();
     this._tween = null;
     this._frame = 0;
+    // movement aids from the model (twin_build.py): crawl passages (the visitor crouches) and ladders (the visitor climbs)
+    this.crawls = world.crawls || []; this.ladders = world.ladders || [];
+    this.ladder = null; this.mode = 'walk'; this.onMode = null;     // onMode('walk' | 'crawl' | 'ladder')
+    this.standEye = cam.eye; this.crawlEye = 0.55;
 
     window.addEventListener('keydown', (e) => { if (!e.repeat) this.keys.add(e.code); if (['ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault(); });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -52,22 +56,62 @@ export class MovementSystem {
     this.sm.rig.position.copy(this.pos);
   }
 
+  /** The crawl passage at (x, y, z), or within half a metre of its ends (the visitor ducks before the opening), or null. */
+  inCrawl(x, y, z) {
+    for (const c of this.crawls) {
+      const ax = c.a.x, az = c.a.z, bx = c.b.x, bz = c.b.z, len = Math.hypot(bx - ax, bz - az) || 1;
+      const ux = (bx - ax) / len, uz = (bz - az) / len;
+      const t = Math.max(-0.5, Math.min(len + 0.5, (x - ax) * ux + (z - az) * uz));
+      const d = Math.hypot(x - (ax + ux * t), z - (az + uz * t));
+      if (d < 0.6 && y > Math.min(c.a.y, c.b.y) - 0.9 && y < Math.max(c.a.y, c.b.y) + 0.6) return c;
+    }
+    return null;
+  }
+
+  _setMode(m) { if (m !== this.mode) { this.mode = m; if (this.onMode) this.onMode(m); } }
+
+  /** Start climbing when walking into the foot of a ladder, or into the shaft mouth from the top. */
+  _ladderStart(dx, dz) {
+    const d = Math.hypot(dx, dz) || 1, mx = dx / d, mz = dz / d, p = this.pos;
+    for (const L of this.ladders) {
+      const bx = L.bottom.x - p.x, bz = L.bottom.z - p.z, db = Math.hypot(bx, bz);
+      if (db < 0.8 && Math.abs(p.y - L.bottom.y) < 0.6 && (db < 0.3 || (bx * mx + bz * mz) / db > 0.2)) return { L, up: true };
+      const tx = L.top.x - p.x, tz = L.top.z - p.z, dt = Math.hypot(tx, tz) || 1;      // from the top: walk into the shaft mouth
+      // a collar round the mouth keeps the visitor about 1.3 m out, so start from up to 1.6 m when heading into it
+      if (dt < 1.6 && Math.abs(p.y - L.exit.y) < 0.8 && (dt < 0.2 || (tx * mx + tz * mz) / dt > 0.6)) return { L, up: false };
+    }
+    return null;
+  }
+
+  /** On a ladder: forward climbs on (up from the foot, down from the top), back reverses; the ends step off. */
+  _climb(f, dt) {
+    const { L, up } = this.ladder, p = this.pos;
+    p.y += (up ? f : -f) * 1.3 * dt;
+    p.x += (L.bottom.x - p.x) * Math.min(1, dt * 6); p.z += (L.bottom.z - p.z) * Math.min(1, dt * 6);
+    if (p.y >= L.top.y) {                                              // at the top: step off onto the hillside
+      p.y = L.top.y; this.ladder = null; this._setMode('walk'); this._ladderCool = 1.2;
+      this._tween = { from: p.clone(), to: L.exit.clone(), t: 0 };
+    } else if (p.y <= L.bottom.y) { p.y = L.bottom.y; this.ladder = null; this._ladderCool = 1.2; this._setMode(this.inCrawl(p.x, p.y, p.z) ? 'crawl' : 'walk'); }
+    this._targetY = p.y;
+  }
+
   /** Put the visitor at an exact position (used by the guided tour). */
   setPose(x, y, z) {
+    this.ladder = null;
     this.pos.set(x, y, z); this._tween = null; this._targetY = y;
     this.sm.rig.position.copy(this.pos);
   }
 
   /** Smooth teleport to a point on the model (a ray-cast hit point or any x/z). */
-  teleportTo(point, { yaw } = {}) {
-    const y = this.groundAt(point.x, point.z, point.y + 3) ?? point.y;
+  teleportTo(point, { yaw, above = 3 } = {}) {      // above: how far over point.y the ground ray starts (small for rooms under earth)
+    const y = this.groundAt(point.x, point.z, point.y + above) ?? point.y;
     this._tween = { from: this.pos.clone(), to: new THREE.Vector3(point.x, y, point.z), t: 0, yaw };
     if (this.onTeleport) this.onTeleport();
   }
 
-  _blocked(from, dir, dist) {
+  _blocked(from, dir, dist, heights = [0.45, 1.2]) {
     if (!this.colliders.length) return false;
-    for (const h of [0.45, 1.2]) {
+    for (const h of heights) {
       this._ray.set(this._tmp.set(from.x, from.y + h, from.z), dir);
       this._ray.far = dist + this.radius;
       if (this._ray.intersectObjects(this.colliders, false).length) return true;
@@ -79,11 +123,19 @@ export class MovementSystem {
     const dist = Math.hypot(dx, dz);
     if (dist < 1e-5) return false;
     const dir = new THREE.Vector3(dx / dist, 0, dz / dist);
-    if (this._blocked(this.pos, dir, dist)) return false;
     const nx = this.pos.x + dx, nz = this.pos.z + dz;
-    const gy = this.groundAt(nx, nz, this.pos.y + 1.1);
+    // in or at a crawl the ground ray starts under the passage roof (0.9 m), not 1.1 m up inside the roof slab
+    const low = this.crawls.length > 0 && (this.inCrawl(nx, this.pos.y + 0.6, nz) || this.inCrawl(this.pos.x, this.pos.y, this.pos.z));
+    const gy = this.groundAt(nx, nz, this.pos.y + (low ? 0.8 : 1.1));
     if (gy === null) return false;
-    if (gy - this.pos.y > 0.35 + dist * 1.1) return false;        // too steep to climb
+    // crawl passages: walls are tested at crawling height, and the visitor can climb a sill of up to 0.75 m into one
+    const crawl = this.crawls.length > 0 && (this.inCrawl(nx, gy, nz) || this.inCrawl(this.pos.x, this.pos.y, this.pos.z));
+    const from = crawl ? this._tmp2 || (this._tmp2 = new THREE.Vector3()) : this.pos;
+    // from the passage's own floor: at the opening the rays pass over the sill instead of hitting the wall under it
+    if (crawl) from.set(this.pos.x, Math.max(this.pos.y, gy, Math.min(crawl.a.y, crawl.b.y)), this.pos.z);
+    if (this._blocked(from, dir, dist, crawl ? [0.2, 0.55] : undefined)) return false;
+    if (gy - this.pos.y > (crawl ? 0.75 : 0.35 + dist * 1.1)) return false;        // too steep to climb
+    if (this.pos.y - gy > 2.0) return false;                          // a drop of more than 2 m (an open shaft): stop at the edge
     this.pos.x = nx; this.pos.z = nz;
     this._targetY = gy;
     return true;
@@ -107,20 +159,36 @@ export class MovementSystem {
       if (k.has('KeyA') || k.has('ArrowLeft')) s -= 1;
       f += this.joy.y; s += this.joy.x;
       if (this.autoWalk) f = 1;
+      if (this.ladder) { this._climb(Math.max(-1, Math.min(1, f)), dt); rig.position.copy(this.pos); this._eye(dt); return; }
       const mag = Math.hypot(f, s);
       if (mag > 0.05) {
         if (mag > 1) { f /= mag; s /= mag; }
         const fwd = this.cam.flatForward(new THREE.Vector3());
         const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
-        const v = (k.has('ShiftLeft') || k.has('ShiftRight')) ? this.runSpeed : this.speed;
+        let v = (k.has('ShiftLeft') || k.has('ShiftRight')) ? this.runSpeed : this.speed;
+        if (this.mode === 'crawl') v *= 0.4;
         const dx = (fwd.x * f + right.x * s) * v * dt, dz = (fwd.z * f + right.z * s) * v * dt;
+        this._ladderCool = Math.max(0, (this._ladderCool || 0) - dt);
+        const lad = this.ladders.length && !this._ladderCool ? this._ladderStart(dx, dz) : null;
+        if (lad) {
+          this.ladder = lad; this._setMode('ladder');
+          if (!lad.up) { this.pos.set(lad.L.top.x, lad.L.top.y, lad.L.top.z); this._targetY = this.pos.y; }
         // slide along walls: try the full move, then each axis on its own
-        if (!this._tryMove(dx, dz, dt)) { if (!this._tryMove(dx, 0, dt)) this._tryMove(0, dz, dt); }
+        } else if (!this._tryMove(dx, dz, dt)) { if (!this._tryMove(dx, 0, dt)) this._tryMove(0, dz, dt); }
       }
+      if (!this.ladder && this.crawls.length) this._setMode(this.inCrawl(this.pos.x, this.pos.y, this.pos.z) ? 'crawl' : 'walk');
       if (this._targetY !== undefined) this.pos.y += (this._targetY - this.pos.y) * Math.min(1, dt * 14);
       else { const gy = this.groundAt(this.pos.x, this.pos.z, this.pos.y + 1.5); if (gy !== null) this.pos.y = gy; }
     }
     rig.position.copy(this.pos);
+    this._eye(dt);
+  }
+
+  /** Eye height eases down when crawling and back up when standing. */
+  _eye(dt) {
+    if (this.sm.renderer.xr.isPresenting) return;
+    const goal = this.mode === 'crawl' ? this.crawlEye : this.standEye;
+    if (Math.abs(this.cam.eye - goal) > 0.005) this.cam.eye += (goal - this.cam.eye) * Math.min(1, dt * 5);
   }
 
   /** Thumbstick locomotion for WebXR controllers. */

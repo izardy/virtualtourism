@@ -17,7 +17,7 @@ The goal is a digital twin as close as possible to the real site. Legend: ✅ ha
 |---|---|---|---|---|---|
 | Approach road, car parks, paintball zone | ⚠️ satellite | ⚠️ 2024 SV at gate only | — | ⚠️ | Road up the hill, VIP car park and paintball park not modelled |
 | B01–B02 gate | ✅ ±3 m | ✅ 2013 + 2024/25 photos | ✅ passage | ⚠️ | **Model shows the 2013 look.** The current gate (2024/25) has block letters, flags and posters. Decide which era to model. |
-| B03–B08 plaza, kiosk, watchtower, café, toilets | ✅ ±4–5 m | ✅ | ⚠️ enterable, layouts assumed (Nov 27) | ⚠️ posters are stand-ins | Checkpoint gate (G003) not modelled |
+| B03–B08 plaza, kiosk, watchtower, café, toilets | ✅ ±4–5 m | ✅ | ⚠️ enterable, layouts assumed (Nov 27) | ⚠️ posters are stand-ins (side-wall boards dressed as notice boards, 30 Nov) | Checkpoint gate (G003) not modelled |
 | B09 walkway (≈140 m) | ✅ ±3 m | ✅ | n/a | ⚠️ | **Exhibits along it (flags, uniform mannequins, notice boards, G009) not modelled** |
 | #29 tunnel entrance (was "B12") | ✅ | ✅ | ⚠️ chamber modelled from the description (no dimensions); hoist and escape stair not modelled | ⚠️ | Enterable from the walkway (Nov 27) |
 | B13 garden huts, bamboo | ⚠️ | ✅ (Tye 2013) | — | — | Bamboo clumps and gravel bed modelled (29 Nov 2026); clump size and positions approximate |
@@ -101,6 +101,60 @@ The goal is a digital twin as close as possible to the real site. Legend: ✅ ha
 ## 3i. Trees and bamboo up close (29 Nov 2026) ✅
 - Far-LOD trees: the dark crown volumes that keep crowns full from a distance showed as green balloons up close. They now fade out within 25 m of the camera and are hidden in Solid view.
 - B13 bamboo: the 42 plain rods are replaced by real clumps: jointed, tapering culms arching over, leaf sprays, dead culms, leaf litter. One clump stood on the walkway and grew through its deck, posts and roof (the old rods did too); clumps now move to the nearest clear spot by the huts, and no culm or leaf spray comes within 0.7 m of a structure. All 16 checks still pass. **Needed from a site visit:** the real size and position of the bamboo clumps round the attap huts.
+
+## 3j. War memorial "To Our Glorious Dead" (29 Nov 2026) ⚠️
+- Built from the virtual tour project's photos (`virtualtourism/reference/photos/memorial-zone`: Penang War Museum 012 by LEE 003, CC BY 4.0, and a user-supplied web photo of the plaque) and placed where the tour places it: between the guillotine #34 and the open-air theatre #05, about 6 m east of their midpoint (model −20.3, 87.6), its back to the slope up to the theatre.
+- **Chain guard:** 8 stainless posts with ball tops in a U round the front and sides (4 across the front), open at the back toward the slope and the stair; interlocking oval links hang between them.
+- **Plaque, as photographed:** landscape black granite, gold serif capitals: TO OUR GLORIOUS DEAD; World War I – 1914-1918, World War II – 1939-1945, Siam-Burma Death Railway – 1942-1945, Malayan Emergency – 1948-1960, Indonesian Confrontation – 1963-1966, Re-insurgency Period – 1968-1990; italic LEST WE FORGET; two engraved hibiscus flowers in the bottom corners; a worn blank strip below. The plaque shows no date (the 2003 date and the Penang War Veterans Association come from WARMAP). The lettering is real mesh, slightly self-lit, so it stays sharp and readable in shade and in export.
+- Plinth: a granite-chip concrete block on a two-step concrete platform, with paving in front.
+- **Needed from a site visit:** the exact position, the measured sizes, and the stair with the green handrail beside it (not modelled).
+
+## 3k. Readable signs (29 Nov 2026) ✅
+- Every yellow interpretation board now carries **"No. N" and the structure's name** in black bold capitals (Arial Bold, 7–12 cm letters, wrapped to at most 3 lines and squeezed to fit), not just the number: 37 sketch relics plus B17 (No. 25 Canon firing bay), #29 (Tunnel) and B14 (Senior British Army Residence (replica)). Names follow the museum map; the pill boxes read "Remains of a pill box".
+- The B17 interpretation plate reads **THE PENANG BATTERY**, and the B14 blue sign reads **REPLICA OF ABANDONED SENIOR BRITISH ARMY RESIDENCE** (both from sources).
+- All sign lettering is built as mesh (`pwm_lib.face_text`), so it stays sharp and survives export to the tour.
+- **Gate right-pier poster (30 Nov 2026, user's choice):** today's yellow board, BEAR HISTORY IN MIND / CHERISH PEACE / 铭记历史 珍爱和平 / COMMEMORATE MARTYRS / BUILD A BETTER FUTURE / 缅怀先烈 开创未来, maroon slab-serif and Chinese letters with a white edge, 1.5 × 1.95 m (photos `main-entrance/entrance-front.jpg`, `entrance-sign.jpg`). It replaces the 2013 black "Night Tour" poster with cat eyes, which `tools/entrance_poster.py -- --poster night` can bring back (wording from `P01_gate_h174.jpg`). The rest of the gate is still the 2013 look.
+- **Ticket building notice boards (30 Nov 2026):** the seven framed boards on B03's green side wall (`BldgBoard0`–`6`) were plain coloured panels. They now look like the counter's notice boards in `P04` (2013): pinned white and pastel sheets with grey print lines, photo prints and push pins, added by `tools/plaza_boards.py`. No wording is invented, because no photo shows this wall; a photo would let them be lettered.
+- **B06 statue and checkpoint sign (30 Nov 2026):** the plain white block figure is now a soldier statue built from the photos (P04b, P18c): olive-grey shirt, dark trousers, belt, black boots and gloves, white helmet with a dark visor, a black rifle across the chest, a white card on the chest, a yellow shoulder patch, on a dark plinth. The blank board is now the **MALAYA / Border / Check Point** sign: dark red serif letters with a white edge over a faded Union Jack, in a dark green frame on green posts. Built by `tools/plaza_statue_sign.py`. The statue is simplified (no face or uniform detail).
+- **Gate boards (30 Nov 2026):** the white board with a red band behind the anchor on the left pier is now the **MALAYSIA / Border / Check Point** sign (red serif letters, faded Malaysian flag with crescent and star, dark frame; from `entrance-sign.jpg`). The three other blank gate boards (`NoticeBoardL`, `InfoBoardL`, `InfoBoardR`) have no source, so they carry a blank green title bar, a photo block and print lines. Built by `tools/gate_boards.py`.
+- **#29 portal spike fixed (30 Nov 2026):** a pointed bump of the walkway deck, up to 1.5 m high, stood in front of the #29 tunnel doorway. The deck was draped with `ground.mesh_height`, which interpolates a 2 m grid whose nodes behind the facade sit on the earth mound over the tunnel. In front of the #29 facade the walkway now uses the exact `site_height` (and a point behind the facade takes the ground 0.4 m in front). The deck is now level with the threshold. `check_sitemap` did not catch it: check 9 tests the opening itself, not the approach in front of it.
+- **Still blank, wording unknown:** the #29 dedication plaque (opened 14 Oct 2002), the escape-cutting inscription plaque, the #29 and B16 info boards, the B14 yellow exhibit sign, and the entrance-plaza boards and banners. A photo of each would let them be lettered.
+
+## 3l. Research from the virtual tour project (29 Nov 2026), modelled in 3m
+The tour's research is now copied into `museum_survey/reference_virtualtourism/` (`sync_with_virtualtourism.sh`): photos with a notes file per area, `NOTES.md`, site-map notes, six reference videos with `video/VIDEO_NOTES.md`, and the hotspot narration. Details it confirms that the twin does not show yet:
+| Item | Evidence | Where in the twin |
+|---|---|---|
+| "Penang Fortress Battery" sign | videos sample4, sample6 | B17 |
+| Underground Cable board ("supply electricity and mobilize large artillery operations…", English/Malay) | sample4 | tunnels / #8 |
+| "Bombing of Singapore" sign on a stone wall | sample6 | walkway |
+| "No. 8 Tunnel" and "No smoking" signs | sample6 | #8 |
+| "Guillotine" plaque and "Trench Route" sign | sample4 | #34, #33 |
+| Timeline boards (Fall of Malaya, Siam-Burma Death Railway, Fat Man and Little Boy) | sample1, 4, 5, 6 | exhibition rooms |
+| Interrogation room with table and chairs; dioramas | sample5 | rooms near the cells |
+| Cell cages, barred cell doors, wall graffiti | photos `prison-area/` (CC BY 4.0) | #19, #4, #6 |
+| Caged shaft, MERBAHAYA / DANGER hatch, camouflage door, door grate | photos `underground-bunker/` | #8, #29 |
+| Escape route: a 7 m crawl then a 9 m vertical ladder ("7 meters crawl, 9 meters climb, You can do it") | sign photo, sample3 | #29 escape route (the twin has a steep steel stair) |
+| Stair with a green handrail and a line of hanging flags beside the memorial | `memorial-zone/memorial-plaque.jpg` | memorial |
+| Pink or red arrows painted on the floor along the visitor route | sample6, video notes | walkway, paths |
+| Banyan roots over small structures; scale-model diorama of the site | photos `grounds/` | grounds |
+Wording on these signs is only partly readable in the 640×360 videos; letter them only where it is certain.
+
+## 3m. Tour findings modelled (29 Nov 2026) ✅
+Built by `tools/relic_details.py` (plus `memorial.py`, `bunker()` and the walkway in `build_structures.py`); all 16 checks pass. Only confirmed wording is lettered; unreadable body text is grey print lines.
+| Finding | Modelled as |
+|---|---|
+| Escape route "7 meters crawl, 9 meters climb" | #29 chamber back wall: a 0.9 m square opening at 0.6 m sill -> 7 m crawl passage 0.9 × 0.9 m -> 1 × 1 m vertical ladder shaft (rungs every 0.3 m, a pipe on one wall, rusty crossbar) -> concrete collar on the hillside. The old stair shaft and rock cutting are gone. The twin's SRTM terrain gives a 4.5 m climb, not 9 m |
+| Escape signs | yellow ESCAPE ROUTE TO TOP, white YOU CAN DO IT, yellow "7 meters crawl, 9 meters climb", PERHATIAN notice, as photographed |
+| Penang Fortress Battery sign | green board with white lettering beside the B17 interpretation board |
+| No. 8 Tunnel, No smoking | plate over the #8 portal; a no-smoking sign beside it |
+| Underground Cable board | board in front of the #8 portal, title lettered, body as print lines |
+| Bombing of Singapore, Fall of Malaya, Siam-Burma Death Railway, Fat Man and Little Boy | titles on the walkway's exhibit boards (in turn), with photo panels and print lines |
+| Guillotine plaque, Trench Route sign | black plaque in front of #34; board at the start of #33 |
+| Cells | #19 lock-up: tall steel-mesh standing cage with a top grille, wall chains with shackles, scratched graffiti strokes (not the real characters: their meaning is unconfirmed) |
+| Interrogation room | #19: table, two chairs and an oil lamp (interiors) |
+| MERBAHAYA / DANGEROUS hatch | #23 water tank: green concrete hatch with a slab roof, steel-framed opening, low rail and the red sign |
+| Memorial surroundings | rope between two poles with a hanging St George's cross flag; mossy rubble-stone kerb |
+**Not modelled:** the stair with the green handrail beside the memorial (the twin's terrain has no bank there); the banyan tree engulfing a small green timber hut (location unknown); pink floor arrows (the walkway deck already has red arrow markings). Sign placement along the walkway and at #8, #33, #34 is estimated.
 
 ## 4. What only an on-site visit can provide (biggest remaining gaps)
 | Need | Why | How (suggested) |

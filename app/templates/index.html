@@ -18,14 +18,6 @@
       <a class="btn-primary" href="#destinations">Choose a destination</a>
       {% if featured and featured.model_path %}<a class="btn-glass" href="{{ url_for('main.viewer', dest_id=featured.id, mode='guided') }}">Start the Night Walk at {{ featured.name }}</a>{% endif %}
     </div>
-    <div id="signin" class="fade-up glass mt-12 max-w-2xl p-5" style="animation-delay:.4s">
-      {% if current_user.is_authenticated %}
-        <p class="text-white/80">Signed in as <strong>{{ current_user.username }}</strong>. <a class="text-cyan underline" href="{{ url_for('user.profile') }}">View profile</a></p>
-      {% else %}
-        <p class="mb-3 text-sm text-white/70">Sign in to save your profile (optional; every tour works without it)</p>
-        {% include "_login_buttons.html" %}
-      {% endif %}
-    </div>
   </div>
 </section>
 

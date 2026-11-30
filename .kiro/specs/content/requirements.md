@@ -30,3 +30,10 @@ The MVP ships with one fully populated destination, Muzium Perang Penang (War Mu
 ### Requirement 5: Language
 #### Acceptance Criteria
 1. MVP content SHALL be in English. The structure SHALL not prevent adding Malay, Mandarin or Japanese later.
+
+### Requirement 6: Stories tied to the digital twin (added 2026-11-29)
+#### Acceptance Criteria
+1. Each hotspot story SHALL name the twin structure it describes. The structure SHALL be the one the survey names (for example the survey's "timber lookout tower" B05 for Lookout Point).
+2. WHEN a story's structure changes THEN its description, facts, narration and image SHALL be updated together. An image showing a different place SHALL be removed.
+3. Facts SHALL come from the survey's recorded evidence or the cited sources (content design, "Site facts from the twin survey"), with the same hedging used in the seed.
+

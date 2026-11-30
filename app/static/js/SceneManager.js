@@ -25,9 +25,11 @@ export class SceneManager {
     this.hemi = new THREE.HemisphereLight(0x9fb8ff, 0x1c2a1c, 0.6);
     this.sun = new THREE.DirectionalLight(0xbfd8ff, 1.0);
     this.sun.position.set(150, 110, -25);
-    this.torch = new THREE.SpotLight(0xffdfb0, 0, 30, Math.PI / 3.2, 1.0, 1.4);   // the visitor's lantern
-    this.torch.position.set(0.15, -0.1, 0);
-    this.torch.target.position.set(0, -0.2, -6);
+    // the visitor's head lamp: a fairly narrow beam with a soft edge, from the forehead, aimed a little down so its pool
+    // of light shows on the ground ahead
+    this.torch = new THREE.SpotLight(0xffe2b8, 0, 34, Math.PI / 5.2, 0.75, 1.5);
+    this.torch.position.set(0, 0.08, 0);
+    this.torch.target.position.set(0, -0.9, -6);
     this.camera.add(this.torch, this.torch.target);
     this.scene.add(this.hemi, this.sun);
 
@@ -73,25 +75,43 @@ export class SceneManager {
     const e = this.env[on ? 'night' : 'day'];
     if (on) {
       this.scene.background = e ? e.bg : new THREE.Color(0x050b16);
-      this.scene.backgroundIntensity = 0.33;
-      this.scene.environment = e ? e.pmrem : null; this.scene.environmentIntensity = 0.16;
-      this.scene.fog = new THREE.FogExp2(0x0b1727, 0.014);
-      this.hemi.intensity = 0.22; this.hemi.color.set(0x8fa8e8);
-      this.sun.intensity = 0.95; this.sun.color.set(0xa9c6ff);   // moonlight
-      this.torch.intensity = 26;
-      this.renderer.toneMappingExposure = 1.05;
+      this.scene.backgroundIntensity = 0.22;
+      this.scene.environment = e ? e.pmrem : null;
+      this.scene.fog = new THREE.FogExp2(0x060d18, 0.014);
+      this.hemi.color.set(0x8fa8e8); this.sun.color.set(0xa9c6ff);   // moonlight
+      this._base = { hemi: 0.10, sun: 0.42, env: 0.07, torch: 55 };
+      this.renderer.toneMappingExposure = 0.95;
     } else {
       this.scene.background = e ? e.bg : new THREE.Color(0x8ec7e6);
       this.scene.backgroundIntensity = 1.0;
-      this.scene.environment = e ? e.pmrem : null; this.scene.environmentIntensity = 0.55;   // the puresky HDRI has a strong sun
+      this.scene.environment = e ? e.pmrem : null;                     // the puresky HDRI has a strong sun
       this.scene.fog = new THREE.FogExp2(0xa9c4d8, 0.0035);
-      this.hemi.intensity = 0.45; this.hemi.color.set(0xdff1ff);
-      this.sun.intensity = 1.9; this.sun.color.set(0xfff2d6);
-      this.torch.intensity = 0;
+      this.hemi.color.set(0xdff1ff); this.sun.color.set(0xfff2d6);
+      this._base = { hemi: 0.45, sun: 1.9, env: 0.55, torch: 0 };
       this.renderer.toneMappingExposure = 0.9;
     }
     this.moon.visible = on;
     this.fireflies.material.opacity = on ? 0.9 : 0;
+    this._applyLights();
+  }
+
+  /**
+   * How enclosed the visitor is: 0 in the open, about 0.6 under a veranda roof, 1 in a closed room or tunnel. There
+   * are no shadows, so without this the moon and sky light rooms and tunnels as brightly as the open ground.
+   */
+  setIndoor(c) { this._indoorTarget = Math.max(0, Math.min(1, c)); }
+
+  /** The visitor's head lamp on or off (HUD button "Lamp", key L). */
+  setLamp(on) { this.lampOn = on; this._applyLights(); }
+
+  _applyLights() {
+    const b = this._base, c = this._indoor || 0;
+    if (!b) return;
+    this.sun.intensity = b.sun * (1 - 0.9 * c);
+    this.hemi.intensity = b.hemi * (1 - 0.75 * c);
+    this.scene.environmentIntensity = b.env * (1 - 0.7 * c);
+    this.torch.intensity = this.lampOn === false ? 0
+      : this.night ? b.torch * (1 + 0.25 * c) : 45 * Math.max(0, c - 0.75) / 0.25;  // by day only in closed rooms and tunnels
   }
 
   /** Load the night and day sky maps (equirectangular .hdr). Falls back to flat colours until they arrive. */
@@ -149,6 +169,8 @@ export class SceneManager {
 
   _tick() {
     const dt = Math.min(this.clock.getDelta(), 0.1), t = this.clock.elapsedTime;
+    const goal = this._indoorTarget || 0, cur = this._indoor || 0;            // eyes adjust over about a second
+    if (Math.abs(goal - cur) > 0.002) { this._indoor = cur + (goal - cur) * Math.min(1, dt * 2.5); this._applyLights(); }
     this.frameTimes.push(dt); if (this.frameTimes.length > 240) this.frameTimes.shift();
     for (const fn of this.updaters) fn(dt, t);
     if (this.moon.visible) this.moon.position.copy(this.camera.getWorldPosition(this._wp || (this._wp = new THREE.Vector3()))).addScaledVector(this.moonDir, 420);

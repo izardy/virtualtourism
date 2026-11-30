@@ -7,6 +7,8 @@ fileMatchPattern: '**/*.{glb,gltf,blend}'
 
 Export settings, budgets and loader behavior are defined in #[[file:.kiro/specs/blender/design.md]]. This file covers the working approach and the inputs needed from the user.
 
+> **Current method (since 2026-11-27):** the model comes from the user's digital twin. Read `.kiro/steering/digital-twin.md` first. The sketch-map sections further down describe the fallback builder and are kept for reference.
+
 ## What the agent can and cannot do
 - The agent cannot sculpt in the Blender GUI. It writes `bpy` scripts (run with `blender --background --python script.py`) and `gltf-transform` commands.
 - Scripted output is an accurate-scale blockout. Detail, texturing and final polish come from the user or a 3D artist.

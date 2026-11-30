@@ -17,20 +17,22 @@ description: 3 short paragraphs: the fort's origin as a British coastal
 ```
 
 ## Hotspots
-| # | Title | Theme | Position (x, y, z) in glTF metres | Location confidence |
-|---|---|---|---|---|
-| 1 | Main Entrance | Arrival, site overview | (0.0, -4.81, -0.0) | from the museum map |
-| 2 | Japanese Tunnel | Tunnel network | (81.8, 3.68, 86.4) | provisional |
-| 3 | Command Centre | Military operations | (-84.8, -14.39, 46.4) | from the museum map |
-| 4 | Observation Tower | Surveillance | (-39.2, 1.86, 104.8) | from the museum map |
-| 5 | Prison Area | Wartime detention | (-101.8, -15.23, 58.6) | from the museum map |
-| 6 | Underground Bunker | Shelter and storage | (-50.2, -8.45, 45.9) | provisional |
-| 7 | Memorial Zone | Remembrance | (10.0, -0.39, 75.0) | provisional |
-| 8 | Weapons Display | Artillery and arms | (14.9, 2.28, 95.3) | from the museum map |
-| 9 | Lookout Point | Coastal views | (77.2, 3.54, 95.9) | provisional |
-| 10 | Escape Route | Passages out of the fort | (44.86, 0.3, 88.85) | provisional |
+Each story is tied to a structure of the digital twin (`twin_point`; see `.kiro/steering/digital-twin.md`). Positions are glTF metres (x east, y up, z south) from `blender/out/hotspots.json`, written by `blender/scripts/twin_build.py`. Markers sit 1.6 m above the floor under them. Current values, 2026-11-29:
 
-Coordinates come from `blender/out/hotspots.json`, produced by `blender/scripts/build_muzium.py` (glTF axes: x east, y up, z south). Provisional means the location is a guess: the memorial and escape route are unconfirmed, the lookout, Japanese tunnel and underground bunker have no exact match on the museum map. Regenerate the seed from this file whenever the model changes.
+| # | Title | Twin structure | Position (x, y, z) | Location confidence |
+|---|---|---|---|---|
+| 1 | Main Entrance | B03 ticket counter / office (marker in front of the booth counter) | (-1.9, 2.76, 19.6) | surveyed ±4 m |
+| 2 | Japanese Tunnel | R26 Tunnel | (100.64, -16.41, 54.61) | provisional (sketch ±30 m; which tunnel carries the name is unconfirmed) |
+| 3 | Command Centre | R11 Intelligence room | (-45.8, 0.67, 80.3) | sketch ±30 m |
+| 4 | Observation Tower | R24 Observation post | (16.89, 7.74, 118.53) | sketch ±30 m |
+| 5 | Prison Area | R19 Lock-up, cook house | (-59.21, 5.99, 118.69) | sketch ±30 m |
+| 6 | Underground Bunker | R08 Underground communication centre | (-19.13, 4.41, 71.57) | sketch ±30 m |
+| 7 | Memorial Zone | War memorial "To Our Glorious Dead" (twin `tools/memorial.py`) | (21.31, 10.1, 87.07) | provisional (placed between #34 and #05; needs a site visit) |
+| 8 | Weapons Display | B17 The Penang Battery (gun emplacement) | (66.6, 2.58, 105.6) | surveyed ±3–6 m |
+| 9 | Lookout Point | B05 timber lookout tower, inside the gate | (15.0, 3.16, 12.5) | surveyed ±5 m (moved from the R37 pillbox ruin on 2026-11-29) |
+| 10 | Escape Route | #29 ammunition chamber, beside the escape crawl | (51.4, 1.55, 81.75) | position estimated: the twin models the chamber from descriptions |
+
+Regenerate the seed from `hotspots.json` after every model build. A story's structure must be the one the survey names, never a guess made without the twin.
 
 ## Hotspot content shape
 ```
@@ -65,3 +67,29 @@ Check that the seed produces 10 hotspots with titles matching the required list,
 
 ## As built: tour narration
 `content/narration/tour-intro.txt` (15 s) and `tour-outro.txt` (13 s) are generated with the same Kokoro `bf_emma` voice (`content/make_narration.py`) into `app/static/audio/tour-intro.mp3` and `tour-outro.mp3`. The outro repeats that ghost stories are folklore and that visitors should follow the museum's own signs.
+`content/narration/welcome-muzium-perang.txt` (13.2 s, same voice) is the welcome during the opening flight; the tour JSON points to it as `welcome_audio` (see ui design, "welcome voice during the opening flight").
+
+## Site facts from the twin survey (for stories and fact-checking)
+These come from `penang_war_museum_survey.md` (sections 1, 4 and 10) and the gaps audit. They describe what photos and signs show, with their sources. Use them with the hedging already used in the seed ("a sign on site says", "one source"), and check new history claims against the sources below.
+- **The site:** a 1930s British coastal fort on Bukit Maung, Batu Maung. The fort covers about 20 acres, and the surveyed area (about 130 × 120 m) is roughly a fifth of it. The museum's relic numbers were the same from 2002 to 2013 and match its sketch map. The audit records the museum as open for night tours, 7–11 pm.
+- **#29, the entrance to the ammunition storage tunnel**, at the bend of the covered walkway:
+  - In 2002 the portal was terracotta red with a green steel door, a "29" plate and a dedication plaque (opened 14 Oct 2002). By 2013 it was grey concrete with a camouflage door.
+  - The passage is about 1.2 m wide and 2.2 m high, lit by bulbs. It leads to a chamber with cream walls, a dark timber-beamed ceiling, framed pictures, log-stump stools and benches.
+  - Signs read "ESCAPE ROUTE TO TOP", "7 meters crawl, 9 meters climb" and "YOU CAN DO IT", and there is an AMMUNITION HOIST sign.
+  - Published sources mention the main ammunition storeroom about 9 m underground.
+- **B17, "The Penang Battery":** a circular gun pit about 9 m across with magazines. In 2026 there is a ring railing round the pivot, and a "Penang Fortress Battery" sign.
+- **#36:** a 6-inch BL gun replica (barrel about 7 m) on an "AMMUNITION" pedestal under camouflage netting. Sources call it "the 6-inch breech-loading gun originally installed in that spot in 1941".
+- **#30 anti-aircraft pit:** three or four concentric concrete rings sunk about 1.5 m, with a twin-barrel AA gun replica and an "ANTI AIRCRAFT" sign.
+- **#31 booby trap zone:** a tripod of poles with a hanging can alarm.
+- **#1, #2, #37:** "Remains of a pill box", ruined bases beside a rubble-stone wall.
+- **Coastal pillboxes:** British pillboxes on Penang's south coast are described as rounded. The restored Teluk Kumbar example is about 2.5 m wide inside and held six to eight men (The Star, 24 May 2023). No photo of the museum's own coastal pillboxes is known.
+- **#8:** the doorway to the British Army underground command centre, with a "No. 8 Tunnel" plate. An Underground Cable board says the cable supplied electricity for large artillery operations (English and Malay).
+- **#23 underground water tank:** a hatch marked MERBAHAYA / DANGEROUS.
+- **#19 lock-up:** cell cages, barred doors and wall graffiti in the photos (the graffiti's meaning is unconfirmed). Sources also mention an interrogation room with a table and chairs.
+- **B14:** a replica of the abandoned Senior British Army Residence, a 3-storey miniature.
+- **R05 open-air theatre:** a teal gable shed with a vintage motorcycle on the gable, earthen jars, a wooden bed and an "A LIFE FOR EVERY SLEEPER" board.
+- **Walkway exhibits:** boards titled Bombing of Singapore, Fall of Malaya, Siam-Burma Death Railway and Fat Man and Little Boy.
+- **The memorial plaque:** TO OUR GLORIOUS DEAD; World War I 1914–1918, World War II 1939–1945, Siam-Burma Death Railway 1942–1945, Malayan Emergency 1948–1960, Indonesian Confrontation 1963–1966, Re-insurgency Period 1968–1990; LEST WE FORGET. The plaque itself shows no date: the 2003 date and the Penang War Veterans Association come from WARMAP.
+- **View east:** across the bay with fish farms to the Second Penang Bridge.
+- **Sources** (survey section 11): Google Street View and Photo Spheres; Bernama, "Penang War Museum structures"; The Star, "War museum that honours sacrifices" (12 Sep 2026); Time Out Penang; TracesOfWar; Lonely Planet; Timothy Tye, Penang Travel Tips (photos must not be copied).
+

@@ -10,6 +10,8 @@ from pwm_lib import *  # noqa
 from pwm_lib import _wall_run
 from terrain import z_model
 import pillboxes
+import memorial
+import relic_details as rd
 
 args = sys.argv[sys.argv.index("--") + 1:]
 TARGET = args[0]
@@ -134,6 +136,11 @@ def gun_emplacement():
     sh = Part(top, "B17_DisplayShell_Body", pal["shell_black"], rt, smooth=True); sh.cyl(0.17, 0.8, (2.9, -3.7, 1.35)); sh.done()
     sn = Part(top, "B17_DisplayShell_Nose", pal["shell_red"], rt, smooth=True); sn.cyl(0.17, 0.4, (2.9, -3.7, 1.95), r2=0.03); sn.done()
     pl = Part(top, "B17_InterpretationPlate", pal["sign_yellow"], rt); pl.box((0.6, 0.04, 0.45), (4.88 * math.cos(R(40)), 4.88 * math.sin(R(40)), 0.45), (0, 0, R(40 + 90))); pl.done()
+    face_text(top, rt, "B17_InterpretationPlate_Text",          # the museum's name for it (survey section 10)
+              Matrix.Translation((4.88 * math.cos(R(40)), 4.88 * math.sin(R(40)), 0.45)) @ Matrix.Rotation(R(130), 4, 'Z') @ Matrix.Translation((0, -0.02, 0)),
+              [("THE", 0.07, (0, 0.1), 'CENTER', load_font("Arial Bold.ttf"), 0.52),
+               ("PENANG", 0.1, (0, -0.02), 'CENTER', load_font("Arial Bold.ttf"), 0.52),
+               ("BATTERY", 0.1, (0, -0.15), 'CENTER', load_font("Arial Bold.ttf"), 0.52)], pal["dark"])
     # 2026 state (Google Maps photo G001): ring railing round the pivot, display props, terrace lean-to
     rr = Part(top, "B17_2026_PivotRingRailing", pal["steel"], rt)
     for i in range(16):
@@ -148,7 +155,9 @@ def gun_emplacement():
         for dy in (7.2, 11.8): lt.boxz((0.12, 0.12, 2.6 if dy > 9 else 2.2), (dx, dy, 1.8))
     lt.done()
     lr = Part(top, "B17_2026_LeanToRoof", pal["zinc"], rt); lr.quad([(-15.6, 6.8, 4.0), (-12.2, 6.8, 4.0), (-12.2, 12.2, 4.5), (-15.6, 12.2, 4.5)]); lr.done()
-    interp_board(top, rt, "B17_PenangBattery", (6.0, -6.5, 0), 25)
+    interp_board(top, rt, "B17_PenangBattery", (6.0, -6.5, 0), 25, "Canon firing bay")
+    rd.sign_board(top, rt, pal, "B17_Sign_PenangFortressBattery", (3.9, -6.6), 0.0, 1.3, 0.55, "Penang Fortress Battery",
+                  panel_mat=M("SignBoardGreen", (0.08, 0.2, 0.12), 0.6), text_mat=pal["white"], panel_z=1.0, title_size=0.11)   # videos sample4, sample6
     finish(top, os.path.join(OUT, "penang_war_museum_B17_gun_emplacement.blend"), "B17 The Penang Battery - coastal gun emplacement (survey-based, 2026 state)")
 
 
@@ -238,8 +247,8 @@ def bunker():
     section is a measured figure, all lengths / positions are estimates. Local frame: floor z = 0 (walkway deck level),
     facade at y = -2.95 facing the walkway (-y), the hill rises towards +y.
       facade (photo) -> straight bulb-lit passage 1.2 x 2.2 m, ~10 m  -> ammunition chamber (interpretation gallery)
-      chamber back wall: escape door -> short passage -> narrow shaft with a steep steel stair -> moss-covered rock cutting
-                         with chequer-plate concrete steps to the surface ("ESCAPE ROUTE TO TOP")
+      chamber back wall: escape opening at waist height -> 7 m crawl -> vertical ladder shaft to a collar on the hillside
+                         ("ESCAPE ROUTE TO TOP", "7 meters crawl, 9 meters climb", "YOU CAN DO IT")
                          hoist opening -> inclined chute with timber guide rails rising to daylight ("AMMUNITION HOIST")
       passage roof: vertical shaft from the old hill road: concrete collar, mesh-panel enclosure, arched steel frame + winch,
                     white lattice "MERBAHAYA" gate (survey: "shaft going down to the ammunition chamber")
@@ -294,7 +303,7 @@ def bunker():
     v = Part(top, "R29_UG_ChamberVault", C, rt)
     arch_band(v, 5.0, 0.5, 0.3, 6.0, (0, CY, 0))
     end_wall(v, 5.0, 0.5, 0.3, CY - 2.85, [(0.0, 1.2, 2.2)])                            # from the passage
-    end_wall(v, 5.0, 0.5, 0.3, CY + 2.85, [(1.3, 0.9, 2.0, 0.0), (-1.3, 0.8, 0.8, 0.6)])  # escape door + hoist opening
+    end_wall(v, 5.0, 0.5, 0.3, CY + 2.85, [(1.3, 0.9, 0.9, 0.6), (-1.3, 0.8, 0.8, 0.6)])  # escape crawl opening + hoist opening
     v.done()
     ln = Part(top, "R29_UG_Chamber_CreamLining", cream, rt); arch_band(ln, 4.38, 0.5, 0.02, 5.4, (0, CY, 0)); ln.done()
     fl = Part(top, "R29_UG_Chamber_Floor", CD, rt); fl.box((4.4, 6.0, 0.06), (0, CY, 0.0)); fl.done()   # through both end-wall doorways
@@ -310,51 +319,57 @@ def bunker():
     fr = Part(top, "R29_UG_Chamber_FramedPictures", pal["photo_banner"], rt)
     for sy in (-1.5, 0.0, 1.5): fr.box((0.03, 0.6, 0.45), (-2.16, sy + DY, 1.3)); fr.box((0.03, 0.6, 0.45), (2.16, sy + DY, 1.3))
     fr.done()
-    es = Part(top, "R29_UG_Chamber_Sign_EscapeRouteToTop", pal["sign_red"], rt); es.box((0.7, 0.03, 0.25), (1.3, CY + 2.68, 2.25)); es.done()
-    text(top, "R29_UG_Chamber_SignText_Escape", "ESCAPE ROUTE TO TOP", 0.06, (1.3, CY + 2.66, 2.25), (R(90), 0, 0), pal["white"], rt, 0.002)
+    # escape-route signs as photographed (reference_virtualtourism/photos/escape-route/ref-escape-sign-web.jpg)
+    bold, serif = load_font("Arial Bold.ttf"), load_font("Times New Roman Bold.ttf")
+    WF = CY + 2.70                                         # back wall face
+    yel = pal["sign_yellow"]
+    for nm_, mat_, w_, h_, x_, z_ in (("EscapeRouteToTop", yel, 0.5, 0.6, 0.4, 1.55), ("YouCanDoIt", pal["white"], 0.5, 0.2, 0.4, 1.08),
+                                      ("CrawlClimb", yel, 0.42, 0.16, 1.3, 0.38), ("Perhatian", pal["sign_paper"], 0.42, 0.55, -0.35, 1.5)):
+        sp_ = Part(top, f"R29_UG_Chamber_Sign_{nm_}", mat_, rt); sp_.box((w_, 0.02, h_), (x_, WF - 0.01, z_)); sp_.done()
+    def _wf(x_, z_): return Matrix.Translation((x_, WF - 0.02, z_))
+    face_text(top, rt, "R29_UG_Chamber_SignText_Escape", _wf(0.4, 1.55),
+              [("ESCAPE", 0.085, (0, 0.17), 'CENTER', bold, 0.44), ("ROUTE", 0.085, (0, 0.0), 'CENTER', bold, 0.44),
+               ("TO TOP", 0.085, (0, -0.17), 'CENTER', bold, 0.44)], pal["dark"])
+    face_text(top, rt, "R29_UG_Chamber_SignText_YouCanDoIt", _wf(0.4, 1.08), [("YOU CAN DO IT", 0.05, (0, 0), 'CENTER', serif, 0.44)], pal["dark"])
+    face_text(top, rt, "R29_UG_Chamber_SignText_CrawlClimb", _wf(1.3, 0.38),
+              [("7 meters crawl,", 0.045, (0, 0.03), 'CENTER', serif, 0.38), ("9 meters climb", 0.045, (0, -0.035), 'CENTER', serif, 0.38)], pal["dark"])
+    face_text(top, rt, "R29_UG_Chamber_SignText_Perhatian", _wf(-0.35, 1.5), [("PERHATIAN", 0.05, (0, 0.22), 'CENTER', bold, 0.38)], pal["dark"])
+    _pl = Part(top, "R29_UG_Chamber_Sign_Perhatian_PrintLines", M("PrintedTextGrey", (0.35, 0.35, 0.35), 0.8), rt)
+    rd.print_lines(_pl, _wf(-0.35, 1.5), -0.17, 0.17, 0.13, 8, gap=0.035, h=0.012); _pl.done()
     hs = Part(top, "R29_UG_Chamber_Sign_AmmunitionHoist", pal["sign_red"], rt); hs.box((0.8, 0.03, 0.22), (-1.3, CY + 2.68, 1.65)); hs.done()
     text(top, "R29_UG_Chamber_SignText_Hoist", "AMMUNITION HOIST", 0.06, (-1.3, CY + 2.66, 1.65), (R(90), 0, 0), pal["white"], rt, 0.002)
     lp = Part(top, "R29_UG_Chamber_Bulbs", bulb, rt, smooth=True)
     for yy in (-1.6, 0.4, 2.0): lp.sphere(0.06, (0, yy + DY, 2.55)); lamp(top, rt, f"R29_Light_Chamber_{yy}", (0, yy + DY, 2.4), 35)
     lp.done()
-    # ---------------- escape route: door -> passage -> stair shaft -> rock cutting -> surface ----------------
-    EX = 1.3; EY0, EY1 = CY + 3.0, CY + 5.0               # escape passage, 1.0 m wide inside
-    shell(top, rt, "R29_UG_EscapePassage", 1.4, EY1 - EY0, 2.2, CD, {"S": [(0.0, 0.9, 2.0, 0.0)], "N": [(0.0, 1.0, 2.2, 0.0)]},
-          loc=(EX, (EY0 + EY1) / 2, 0), floor_mat=CD)
-    er = Part(top, "R29_UG_EscapePassageRoof", CD, rt); er.box((1.4, EY1 - EY0, 0.2), (EX, (EY0 + EY1) / 2, 2.3)); er.done()
-    SY0, SY1 = EY1, EY1 + 3.0                              # stair shaft (open to the cutting above)
-    Zs = max(2.6, surf(EX, SY1) - 1.6)                    # shaft top = bottom of the rock cutting
-    sh = Part(top, "R29_UG_EscapeShaft_NoCover", C, rt)
-    for sx in (-0.6, 0.6): sh.box((0.2, SY1 - SY0 + 0.2, Zs + 0.2), (EX + sx, (SY0 + SY1) / 2, (Zs + 0.2) / 2))
-    sh.box((1.4, 0.2, Zs + 0.2), (EX, SY1 + 0.1, (Zs + 0.2) / 2)); sh.box((1.4, 0.2, Zs + 0.2 - 2.4), (EX, SY0 - 0.1, 2.4 + (Zs - 2.2) / 2))
-    sh.box((1.0, SY1 - SY0, 0.06), (EX, (SY0 + SY1) / 2, 0.0)); sh.done()
-    n_ = int(math.ceil(Zs / 0.25)); run = (SY1 - SY0 - 0.25) / n_; rise = Zs / n_
-    st = Part(top, "R29_UG_EscapeShaft_SteelStair_NoCover", pal["steel"], rt)
-    tr = Part(top, "R29_UG_EscapeShaft_ChequerTreads_NoCover", M("ChequerSteel", (0.32, 0.32, 0.33), 0.35, 0.9), rt)
-    for i in range(n_):
-        tr.box((0.9, run + 0.04, 0.04), (EX, SY0 + 0.15 + (i + 0.5) * run, (i + 1) * rise - 0.02))
-    for sx in (-0.47, 0.47): st.beam((EX + sx, SY0 + 0.15, 0.0), (EX + sx, SY0 + 0.15 + n_ * run, Zs), 0.05, 0.2)
-    st.rod((EX + 0.42, SY0 + 0.15, 0.95), (EX + 0.42, SY0 + 0.15 + n_ * run, Zs + 0.95), 0.02)
-    st.done(); tr.done()
-    # rock cutting: concrete steps with chequer-plate treads climbing from the shaft top to the ground, mossy rock walls
-    cs = Part(top, "R29_EscapeCutting_Steps", chequer, rt); rw = Part(top, "R29_EscapeCutting_RockWalls", rock, rt, smooth=False)
-    yy, zz = SY1 + 0.2, Zs; steps = 0
-    while zz < surf(EX, yy) - 0.1 and steps < 30:
-        cs.box((1.0, 0.32, zz + 0.2 - Zs + 0.2), (EX, yy + 0.15, Zs - 0.2 + (zz + 0.2 - Zs + 0.2) / 2)); zz += 0.2; yy += 0.3; steps += 1
-    Y_END = yy + 0.3
-    for y0_ in [SY0 - 0.2 + k * 0.5 for k in range(int((Y_END - SY0 + 0.2) / 0.5) + 1)]:
-        zb = Zs - 0.2
-        for sx in (-0.8, 0.8):
-            g_ = surf(EX + sx * 1.15, y0_ + 0.25) + 0.12                    # just proud of the ground on that side
-            if g_ > zb + 0.1: rw.box((0.4, 0.5, g_ - zb), (EX + sx, y0_ + 0.25, zb + (g_ - zb) / 2))
-    g_ = surf(EX, SY0 - 0.3) + 0.25; rw.box((2.0, 0.4, g_ - Zs), (EX, SY0 - 0.4, Zs + (g_ - Zs) / 2))     # rock face behind the shaft top
-    rw.done(); cs.done()
-    hr = Part(top, "R29_EscapeCutting_Handrail", pal["steel"], rt)
-    hr.rod((EX + 0.45, SY1, Zs + 0.95), (EX + 0.45, Y_END, zz + 0.95), 0.025)
-    for k in range(steps // 3 + 2): yk = SY1 + (Y_END - SY1) * k / (steps // 3 + 1); hr.rod((EX + 0.45, yk, Zs + (zz - Zs) * k / (steps // 3 + 1)), (EX + 0.45, yk, Zs + (zz - Zs) * k / (steps // 3 + 1) + 0.95), 0.02)
-    hr.done()
-    ins = Part(top, "R29_EscapeCutting_InscriptionPlaque", pal["sign_paper"], rt); ins.box((0.02, 0.6, 0.35), (EX - 0.59, SY1 + 1.0, Zs + 1.3)); ins.done()
-    cut = Part(top, "R29_EscapeCutting_OpenCut", rock, rt); cut.box((1.6, Y_END - SY0 + 0.6, 0.05), (EX, (SY0 - 0.6 + Y_END) / 2 + 0.0, Zs - 0.22)); cut.done()
+    # ---------------- escape route: "7 meters crawl, 9 meters climb" (sign photo): a square opening at waist height in the
+    # chamber's back wall -> 7 m crawl passage 0.9 x 0.9 m -> vertical ladder shaft (bare concrete, a pipe on one wall, a
+    # rusty crossbar at the top) -> concrete collar on the hillside. The climb is as deep as the twin's terrain allows.
+    EX, CS = 1.3, 0.6                                      # crawl floor = opening sill above the chamber floor
+    EY0, EY1 = CY + 3.0, CY + 10.0
+    shell(top, rt, "R29_UG_EscapeCrawl", 1.3, EY1 - EY0, 0.95, CD, {"S": [(0.0, 0.9, 0.9, 0.0)], "N": [(0.0, 0.9, 0.9, 0.0)]},
+          loc=(EX, (EY0 + EY1) / 2, CS), floor_mat=CD)
+    er = Part(top, "R29_UG_EscapeCrawlRoof", CD, rt); er.box((1.3, EY1 - EY0, 0.2), (EX, (EY0 + EY1) / 2, CS + 1.05)); er.done()
+    SY0, SY1 = EY1, EY1 + 1.0                              # ladder shaft, 1.0 x 1.0 m inside
+    SC = (SY0 + SY1) / 2
+    Zt = max(CS + 3.0, surf(EX, SC)); Zc = Zt + 0.45       # ground at the mouth; concrete collar top
+    sh = Part(top, "R29_UG_EscapeLadderShaft_NoCover", C, rt)
+    for sx in (-0.6, 0.6): sh.box((0.2, 1.4, Zc - CS + 0.06), (EX + sx, SC, (CS - 0.06 + Zc) / 2))
+    sh.box((1.0, 0.2, Zc - CS + 0.06), (EX, SY1 + 0.1, (CS - 0.06 + Zc) / 2))
+    sh.box((1.0, 0.2, Zc - CS - 1.15), (EX, SY0 - 0.1, (CS + 1.15 + Zc) / 2))       # above the crawl's mouth
+    sh.box((1.0, 1.0, 0.06), (EX, SC, CS - 0.03)); sh.done()
+    ld = Part(top, "R29_UG_EscapeLadder_NoCover", pal["steel"], rt)
+    for sx in (-0.22, 0.22): ld.rod((EX + sx, SY1 - 0.12, CS), (EX + sx, SY1 - 0.12, Zc + 0.9), 0.02)
+    k = 0
+    while CS + 0.3 * (k + 1) < Zc + 0.8:
+        ld.rod((EX - 0.22, SY1 - 0.12, CS + 0.3 * (k + 1)), (EX + 0.22, SY1 - 0.12, CS + 0.3 * (k + 1)), 0.014); k += 1
+    for zz in (CS + 1.5, Zc - 1.0):                        # stand-off brackets into the wall
+        if zz > CS: ld.box((0.5, 0.12, 0.04), (EX, SY1 - 0.06, zz))
+    ld.rod((EX - 0.42, SY0 + 0.12, CS), (EX - 0.42, SY0 + 0.12, Zc), 0.03)            # pipe along the west wall
+    ld.done()
+    xb = Part(top, "R29_EscapeShaft_RustyCrossbar_NoCover", M("RustySteelFrame", (0.3, 0.17, 0.1), 0.7, 0.5), rt)
+    xb.rod((EX - 0.5, SC, Zc - 0.12), (EX + 0.5, SC, Zc - 0.12), 0.03); xb.done()
+    mcut = Part(top, "R29_EscapeShaftMouth_OpenCut", C, rt); mcut.box((1.4, 1.4, 0.05), (EX, SC, Zt - 0.3)); mcut.done()
+    Zs, steps = Zt, int(k)
     # ---------------- ammunition hoist: inclined chute with timber guide rails rising to daylight ----------------
     HX, ang = -1.3, R(35); HY0, HZ0 = CY + 2.85, 0.6
     L = 0.0
@@ -421,10 +436,10 @@ def bunker():
     fa.done()
     _wi = Rm @ Vector((-2.2, -5.0, 0))                 # on the walkway deck (draped: natural ground + 0.15), legs set through it
     info_board(top, rt, "R29_InfoBoard", (-2.2, -5.0, 1.05), 0.0, 1.2, 0.9, pal["sign_paper"], z0=_g.mesh_height(_wi.x, _wi.y) - z)
-    interp_board(top, rt, "R29", (3.4, -4.6, 0), 29)
-    print("R29 tunnel: passage %.1f m, chamber at y %.1f, escape shaft top %.2f m, cutting %d steps, hoist chute %.1f m, hill shaft %.2f m"
+    interp_board(top, rt, "R29", (3.4, -4.6, 0), 29, "Tunnel")
+    print("R29 tunnel: passage %.1f m, chamber at y %.1f, escape ladder shaft top %.2f m (climb from the crawl), %d rungs, hoist chute %.1f m, hill shaft %.2f m"
           % (PY1 - PY0, CY, Zs, steps, L, ctop - 2.2))
-    finish(top, os.path.join(OUT, "penang_war_museum_R29_tunnel_entrance.blend"), "#29 ammunition tunnel system: passage, chamber, escape shaft + rock cutting, hoist chute, hill-road shaft (layout estimated from the survey)")
+    finish(top, os.path.join(OUT, "penang_war_museum_R29_tunnel_entrance.blend"), "#29 ammunition tunnel system: passage, chamber, escape crawl + ladder shaft, hoist chute, hill-road shaft (layout estimated from the survey)")
 
 
 # =============================================================== B07 + B08 amenities
@@ -716,7 +731,7 @@ def walkway():
     fl_r = Part(top, "B09_Exhibit_HangingFlags_Red", M("FlagRedWhite", (0.7, 0.08, 0.06), 0.7), rt)
     fl_b = Part(top, "B09_Exhibit_HangingFlags_Blue", M("FlagBlue", (0.08, 0.15, 0.45), 0.7), rt)
     mq = Part(top, "B09_Exhibit_UniformMannequins", M("UniformKhakiGreen", (0.25, 0.3, 0.2), 0.8), rt, smooth=True)
-    nb = Part(top, "B09_Exhibit_NoticeBoards", pal["sign_paper"], rt)
+    nb = Part(top, "B09_Exhibit_NoticeBoards", pal["sign_paper"], rt); nb_frames = []
     for si in range(0, 3):
         a, b = pts[si], pts[si + 1]; u = (b - a).normalized(); n = Vector((-u.y, u.x, 0)); ang = math.atan2(u.y, u.x); Ls = (b - a).length
         t = 1.2
@@ -727,8 +742,20 @@ def walkway():
             mq.cyl(0.16, 1.1, (q.x, q.y, 0.7)); mq.sphere(0.13, (q.x, q.y, 1.4)); mq.cyl(0.2, 0.1, (q.x, q.y, 1.52), seg=12, r2=0.1)
             r_ = p - n * 1.5
             nb.box((1.4, 0.05, 1.0), (r_.x, r_.y, 1.5), (0, 0, ang))
+            nb_frames.append(Matrix.Translation((r_.x, r_.y, 1.5)) @ Matrix.Rotation(ang + math.pi, 4, 'Z') @ Matrix.Translation((0, -0.025, 0)))
             t += 3.6
     for prt in (fl_r, fl_b, mq, nb): prt.done()
+    # titles of the walkway's timeline / exhibit boards, as read in the reference videos (VIDEO_NOTES.md); body text unknown
+    NB_TITLES = ["Bombing of Singapore", "The Fall of Malaya", "Siam-Burma Death Railway", "Fat Man and Little Boy"]
+    _bold = load_font("Arial Bold.ttf")
+    _pr = Part(top, "B09_Exhibit_NoticeBoards_PrintLines", M("PrintedTextGrey", (0.35, 0.35, 0.35), 0.8), rt)
+    _ph = Part(top, "B09_Exhibit_NoticeBoards_Photos", M("PrintedPhotoSepia", (0.36, 0.31, 0.24), 0.8), rt)
+    for k_, fr_nb in enumerate(nb_frames):
+        t_ = NB_TITLES[k_ % len(NB_TITLES)].upper()
+        face_text(top, rt, f"B09_Exhibit_NoticeBoard_{k_}_Text", fr_nb, [(t_, 0.075, (0, 0.38), 'CENTER', _bold, 1.3)], pal["dark"])
+        for c_ in range(3): rd._face_box(_ph, fr_nb, 0.38, 0.28, -0.44 + c_ * 0.44, 0.12)
+        rd.print_lines(_pr, fr_nb, -0.63, 0.63, -0.1, 8, gap=0.045, h=0.014)
+    _pr.done(); _ph.done()
     # bamboo clumps and gravel beds round the attap huts (Tye 2013 photo)
     x13, y13, _ = loc_of("B13")
     gv = Part(top, "B13_GravelBed", NM("Gravel", (0.45, 0.43, 0.4), (0.7, 0.68, 0.64), 40, 0.5, 0.95), rt)
@@ -737,8 +764,19 @@ def walkway():
     for _ in range(126): random.random()          # keep the shared random sequence as it was for everything built after
     bpy.context.view_layer.update()
     from ground import mesh_height as _mh, PADS as _pads      # drape on the terrain MESH itself, so the deck lies on what you see
+    from ground import site_height as _sh
+    def _walk_h(x, y):
+        """terrain height for the walkway. In front of tunnel #29 the 2 m height grid behind mesh_height has nodes on the
+        earth mound over the tunnel, which lifted the deck into a 1.5 m spike at the portal (fixed 30 Nov 2026), so there the
+        exact site height is used; a point behind the facade takes the ground 0.4 m in front of it."""
+        hf = _mh if _pads else ground_z
+        p = Vector((x, y, 0)); dd = (p - fc).dot(fd)
+        if dd < 3.0 and abs((p - fc).dot(fside)) < 4.0:
+            if dd < 0.4: p = p + fd * (0.4 - dd)
+            return _sh(p.x, p.y) if _pads else hf(p.x, p.y)
+        return hf(x, y)
     drape([o for o in top.objects if o.parent == rt and not o.name.startswith("B13_") and o.name not in ("B11_StepsUpHillside", "B11_HillsideCheekWalls", "B11_StepsCut_OpenCut")],
-          height=_mh if _pads else None)
+          height=_walk_h)
     finish(top, os.path.join(OUT, "penang_war_museum_B09_walkway.blend"), "B09 covered walkway + B10 board + B11 wall/steps + B13 huts")
 
 
@@ -776,8 +814,14 @@ def courtyard():
     for xx in (4.6, 7.4):
         for yy in (4.4, 6.6): ch.rod((xx, yy, 0), (xx, yy, 0.6), 0.03)
     ch.rod((4.6, 4.4, 0.5), (7.4, 4.4, 0.5), 0.01); ch.rod((4.6, 6.6, 0.5), (7.4, 6.6, 0.5), 0.01); ch.done()
-    sgn = Part(top, "B14_Replica_NameSign_Blue", M("SignBlue", (0.1, 0.25, 0.6), 0.5), rt); sgn.box((0.5, 0.03, 0.2), (6.6, 4.35, 0.45), (R(-10), 0, 0)); sgn.done()
-    interp_board(top, rt, "B14", (2.0, 6.2, 0), None)
+    sgn = Part(top, "B14_Replica_NameSign_Blue", M("SignBlue", (0.1, 0.25, 0.6), 0.5), rt); sgn.box((0.56, 0.03, 0.24), (6.6, 4.35, 0.45), (R(-10), 0, 0)); sgn.done()
+    face_text(top, rt, "B14_Replica_NameSign_Text",              # wording from Penang Travel Tips 2013 (survey B14)
+              Matrix.Translation((6.6, 4.35, 0.45)) @ Matrix.Rotation(R(-10), 4, 'X') @ Matrix.Translation((0, -0.015, 0)),
+              [("REPLICA OF ABANDONED", 0.042, (0, 0.06), 'CENTER', load_font("Arial Bold.ttf"), 0.52),
+               ("SENIOR BRITISH ARMY", 0.042, (0, -0.002), 'CENTER', load_font("Arial Bold.ttf"), 0.52),
+               ("RESIDENCE", 0.042, (0, -0.064), 'CENTER', load_font("Arial Bold.ttf"), 0.52)],
+              M("SignWhiteLettering", (0.95, 0.95, 0.92), 0.5))
+    interp_board(top, rt, "B14", (2.0, 6.2, 0), None, "Senior British Army Residence (replica)")
     fe = Part(top, "B14_FencedExhibit", pal["grille"], rt)
     for xx in (-6.5, -4.5, -2.5):
         for yy in (3.0, 5.5): fe.boxz((0.06, 0.06, 1.5), (xx, yy, 0))
@@ -964,8 +1008,8 @@ def gun_bay(col, parent, name):
 
 
 # ======================================================= audit fixes (photo-confirmed relic types)
-def interp_board(col, parent, name, loc=(3.2, -3.2, 0), num=None):
-    """Museum-standard interpretation board: brick pedestal + yellow board (+ number)."""
+def interp_board(col, parent, name, loc=(3.2, -3.2, 0), num=None, title=None):
+    """Museum-standard interpretation board: brick pedestal + yellow board with "No. N" and the structure's name."""
     x, y, z = loc
     try:                                    # stand on the FINAL ground at this spot (boards are not part of any footprint)
         import ground as _gb
@@ -975,8 +1019,40 @@ def interp_board(col, parent, name, loc=(3.2, -3.2, 0), num=None):
     except Exception as e: print("board ground lookup failed", e)
     b = Part(col, name + "_Board_BrickPedestal", pal["brick"], parent); b.boxz((0.9, 0.4, 1.12), (x, y, z - 0.12)); b.done()   # 12 cm footing
     t = Part(col, name + "_Board_YellowPanel", pal["sign_yellow"], parent); t.box((0.85, 0.05, 0.65), (x, y - 0.05, z + 1.35), (R(-12), 0, 0)); t.done()
+    board_lettering(col, parent, name + "_Board_Text",
+                    Matrix.Translation((x, y - 0.05 - 0.025, z + 1.35)) @ Matrix.Rotation(R(-12), 4, 'X'), num, title)
+
+
+BOARD_W, BOARD_H = 0.85, 0.65
+
+
+def board_lettering(col, parent, name, frame, num, title):
+    """Black lettering on the yellow panel: "No. N" across the top, a rule, then the name in bold capitals,
+    wrapped to at most 3 lines and as large as fits (7-9 cm capitals: readable from 5-8 m)."""
+    bold = load_font("Arial Bold.ttf")
+    items, top = [], BOARD_H / 2 - 0.04
     if num is not None:
-        text(col, name + "_Board_No", f"No. {num}", 0.09, (x - 0.25, y - 0.09, z + 1.6), (R(78), 0, 0), pal["dark"], parent, 0.003)
+        items.append((f"No. {num}", 0.12, (0, top - 0.065), 'CENTER', bold, BOARD_W - 0.1))
+        top -= 0.15
+    if title:
+        T = title.upper()
+        for size, chars in ((0.095, 13), (0.08, 16), (0.068, 19), (0.058, 22)):
+            lines = wrap_words(T, chars)
+            if len(lines) <= 3: break
+        lead = size * 1.25
+        bottom = -BOARD_H / 2 + 0.05
+        z0 = (top + bottom) / 2 + lead * (len(lines) - 1) / 2
+        for i, ln in enumerate(lines[:3]):
+            items.append((ln, size, (0, z0 - i * lead - size * 0.35), 'CENTER', bold, BOARD_W - 0.08))
+    if not items: return None
+    o = face_text(col, parent, name, frame, items, pal["dark"])
+    if num is not None and title:                                 # rule under the number
+        r_ = Part(col, name.replace("_Text", "_Rule"), pal["dark"], parent)
+        res = bmesh.ops.create_cube(r_.bm, size=1)
+        bmesh.ops.scale(r_.bm, vec=(BOARD_W - 0.14, 0.003, 0.012), verts=res["verts"])
+        bmesh.ops.transform(r_.bm, matrix=frame @ Matrix.Translation((0, -0.002, BOARD_H / 2 - 0.04 - 0.14)), verts=res["verts"])
+        r_.done()
+    return o
 
 
 def colonnade_building(col, parent, name, L, W, H=3.2, storeys=1, verandah=2.2, stair=False, chimney=False):
@@ -1121,6 +1197,13 @@ import json as _json
 RELIC_OFFSETS = _json.load(open(_RO)) if os.path.exists(_RO) else {}   # placeholder spacing written by separate_relics.py
 
 
+BOARD_NAMES = {   # name painted on each relic's yellow board (the museum map's wording, survey notes in brackets dropped)
+    1: "Remains of a pill box", 2: "Remains of a pill box", 37: "Remains of a pill box",
+    5: "Open air theatre", 6: "Barrack", 36: "6-inch BL gun (Canon)", 26: "Tunnel", 29: "Tunnel"}
+MEMORIAL_POS = (-20.3, 87.6)      # as the virtual tour places it: midway between the guillotine (#34) and the theatre (#05), 6 m east
+MEMORIAL_ROT = -49.3             # its back to the slope up to the theatre (#05), as in the photo
+
+
 def sketch_relics():
     top = collection("PWM_R_SketchMapRelics_Approx")
     cannon = append_mesh(os.path.join(BAKED, "PH_Cannon01.blend"), "PH_Cannon01") if BAKED else None
@@ -1161,12 +1244,34 @@ def sketch_relics():
                 gg = Part(top, nm + "_CellBars", pal["grille"], rt)
                 for k in range(10): gg.box((0.03, 0.03, 1.2), (-2.5 + k * 0.12, -2.55, 1.5))
                 gg.done()
+                # detention room as photographed (prison-area/*.jpg): standing cage, wall chains, scratched graffiti
+                rd.standing_cage(top, rt, nm, 2.9, 1.45, 0.02)
+                rd.wall_chains(top, rt, nm, (2.0, 3.7), 2.3, 2.4, 0.35)
+                rd.scratched_graffiti(top, rt, nm, Matrix.Translation((-2.0, 2.29, 1.75)), 2.4, 0.9)
         elif no == 5:
             teal_shed(top, rt, nm)
         elif no in (8, 23, 26, 29) or "torture" in L:
             portal(top, rt, nm)
             if no == 23:
-                h = Part(top, nm + "_TankSlab_Hatch", pal["concrete"], rt); h.box((8, 8, 0.4), (0, 12.5, 0.2)); h.box((0.8, 0.8, 0.3), (0, 12.5, 0.55)); h.done()   # behind the tunnel + corridor
+                h = Part(top, nm + "_TankSlab_Hatch", pal["concrete"], rt); h.box((8, 8, 0.4), (0, 12.5, 0.2)); h.done()   # behind the tunnel + corridor
+                rd.hatch_kiosk(top, rt, pal, nm + "_ShaftHatch", 0.0, 12.0, 0.4)           # photo hatch-danger.jpg (MERBAHAYA)
+            if no == 8:                                    # "No. 8 Tunnel" and "No smoking" signs (video sample6)
+                bold = load_font("Arial Bold.ttf")
+                pl_ = Part(top, nm + "_Sign_No8Tunnel", pal["white"], rt); pl_.box((1.2, 0.03, 0.32), (0, -1.77, 2.62)); pl_.done()
+                face_text(top, rt, nm + "_SignText_No8Tunnel", Matrix.Translation((0, -1.785, 2.62)),
+                          [("No. 8 TUNNEL", 0.15, (0, 0), 'CENTER', bold, 1.1)], pal["dark"])
+                ns_ = Part(top, nm + "_Sign_NoSmoking", pal["white"], rt); ns_.box((0.4, 0.03, 0.52), (1.65, -1.77, 1.45)); ns_.done()
+                F_ = Matrix.Translation((1.65, -1.79, 1.52))
+                ring = Part(top, nm + "_Sign_NoSmoking_Symbol", pal["sign_red"], rt)
+                for i_ in range(24):
+                    a0, a1 = 2 * math.pi * i_ / 24, 2 * math.pi * (i_ + 1) / 24
+                    ring.rod(F_ @ Vector((0.14 * math.cos(a0), 0, 0.14 * math.sin(a0))), F_ @ Vector((0.14 * math.cos(a1), 0, 0.14 * math.sin(a1))), 0.018, 6)
+                ring.rod(F_ @ Vector((-0.1, -0.004, 0.1)), F_ @ Vector((0.1, -0.004, -0.1)), 0.016, 6); ring.done()
+                cig = Part(top, nm + "_Sign_NoSmoking_Cigarette", pal["dark"], rt); cig.rod(F_ @ Vector((-0.1, 0.002, -0.01)), F_ @ Vector((0.08, 0.002, -0.01)), 0.018, 6); cig.done()
+                face_text(top, rt, nm + "_SignText_NoSmoking", Matrix.Translation((1.65, -1.785, 1.27)),
+                          [("NO SMOKING", 0.05, (0, 0), 'CENTER', bold, 0.36)], pal["dark"])
+                rd.sign_board(top, rt, pal, nm + "_Sign_UndergroundCable", (2.9, -3.3), 0.0, 1.0, 0.75, "The Underground Cable",
+                              body=7, panel_z=0.75, title_size=0.07)                  # bilingual board (video sample4); text unknown
         elif no == 24:
             slit = [(0.0, 2.0, 0.3, 4.15)]
             shell(top, rt, nm + "_ObservationTower", 3, 3, 5.0, pal["concrete"], {"S": [(0.0, 0.8, 2.0, 0.0)] + slit, "N": slit, "E": [(0.0, 2.0, 0.3, 4.15)], "W": [(0.0, 2.0, 0.3, 4.15)]})
@@ -1195,6 +1300,7 @@ def sketch_relics():
             g.beam((-0.9, 0, 3.8), (-0.3, 0, 4.4), 0.1); g.done()
             n = Part(top, nm + "_Rope", pal["rope"], rt); n.rod((0, 0, 4.4), (0, 0, 3.2), 0.02); n.done()
         elif no == 33:
+            rd.sign_board(top, rt, pal, nm + "_Sign_TrenchRoute", (-11.8, -1.8), 0.0, 0.9, 0.42, "Trench Route", panel_z=0.8, title_size=0.1)
             t = Part(top, nm + "_TrenchSandbags", pal["sandbag"], rt)
             zz = [(-10, 0), (-6, 2), (-2, -1), (2, 2), (6, -1), (10, 1)]
             for (ax, ay), (bx, by) in zip(zz, zz[1:]):
@@ -1204,6 +1310,8 @@ def sketch_relics():
             g = Part(top, nm + "_GuillotineFrame", pal["timber"], rt)
             g.boxz((1.4, 2.4, 0.3), (0, 0, 0)); g.boxz((0.15, 0.15, 3.2), (-0.35, 0, 0.3)); g.boxz((0.15, 0.15, 3.2), (0.35, 0, 0.3)); g.box((0.9, 0.2, 0.15), (0, 0, 3.5)); g.done()
             b = Part(top, nm + "_Blade", pal["steel"], rt); b.box((0.55, 0.05, 0.35), (0, 0, 2.8)); b.done()
+            rd.sign_board(top, rt, pal, nm + "_Plaque_Guillotine", (0.0, -1.75), 0.0, 0.7, 0.3, "Guillotine",     # (video sample4)
+                          panel_mat=pal["dark"], text_mat=pal["white"], panel_z=0.6, title_size=0.11)
         elif no == 35 or "armoury" in L:
             v = Part(top, nm + "_ArmouryVault", pal["concrete"], rt)
             arch_band(v, 4.0, 1.0, 0.25, 5.0, (0, 0, 0))
@@ -1255,7 +1363,11 @@ def sketch_relics():
                       if n_ != rt.name and x0_ - 12 < w.x < x1_ + 12 and y0_ - 12 < w.y < y1_ + 12]
                 return min(ds) if ds else 99.0
             bx = 4.5 if _clear(4.5, -4.5) >= min(_clear(-4.5, -4.5), 4.0) else -4.5
-            interp_board(top, rt, nm, (bx, -4.5, 0), no)
+            interp_board(top, rt, nm, (bx, -4.5, 0), no, BOARD_NAMES.get(no, r["name"]))
+    # war memorial "To Our Glorious Dead" (not on the sketch map; position estimated, de-overlapped like the relics)
+    nm = "F_War_Memorial_To_Our_Glorious_Dead"; x, y = MEMORIAL_POS
+    if nm in RELIC_OFFSETS: x, y = x + RELIC_OFFSETS[nm][0], y + RELIC_OFFSETS[nm][1]
+    memorial.memorial(top, root(top, nm + " (approx. sketch position)", x, y, MEMORIAL_ROT), nm, pal)
     finish(top, os.path.join(OUT, "penang_war_museum_R_sketch_relics.blend"), "R01-R37 + named features from the museum sketch map (approximate massing)")
 
 

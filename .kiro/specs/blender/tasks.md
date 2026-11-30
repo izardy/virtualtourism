@@ -31,3 +31,14 @@
 - [ ] 8. Reduce materials and textures (prop atlas) for low-end phones
 
 - [x] 9. Tour routes script (`build_tour_paths.py`), observation post stairs gap
+
+- [x] 10. Build the web model from the digital twin (`twin_build.py`, `twin_pipeline.py`): enterable buildings, instanced interior props, F-row roots, pins on floors, tour stops that see and face their markers, lookout at B05, memorial from the twin
+- [ ] 11. Site-visit items (twin gaps audit, section 4; ask the user or the museum):
+  - [ ] 11.1 GPS at every numbered relic, replacing the ±30 m sketch positions (this would settle the provisional hotspots)
+  - [ ] 11.2 Measured sizes of key structures, the #29 tunnel and chamber layout, the real escape climb (the twin's terrain gives about 4.5 m, the sign says 9 m)
+  - [ ] 11.3 Photos of unphotographed relics, the coastal pillboxes, the memorial surroundings and the stair beside it, and readable sign wording
+  - [ ] 11.4 A drone or LiDAR terrain scan (SRTM is ±3–6 m and misses banks and cuttings)
+- [ ] 12. Decisions the twin is waiting on (gaps audit, section 5): era (2013, 2024–26, or both), extent (grounds only, or the approach road and coast), interior depth (approximate now, or wait for measurements)
+- [ ] 13. Terrain look: steep faces use top-down UVs (stripes beside R37/R26), and a coastal flat 0.3–1 m above the sea shows as a plain. Possible fixes in our build: box-project UVs on steep faces, lower the near-sea flat
+- [ ] 14. If a real phone stutters: simplify `deco_text_*` for the phone model only, or ask the twin for coarser text curves
+
