@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Generate the hotspot narration audio with Kokoro (open model, Apache-2.0, runs offline).
 
-Reads  content/narration/<slug>.txt   writes  app/static/audio/<slug>.mp3  (mono 24 kHz, 56 kbps).
+Reads  content/narration/<site>/<slug>.txt   writes  app/static/audio/<site>/<slug>.mp3  (mono 24 kHz, 56 kbps).
 
 Setup (in a separate venv, these are build tools and are NOT in requirements.txt):
     python3 -m venv /tmp/kokoroenv && /tmp/kokoroenv/bin/pip install kokoro-onnx soundfile
     brew install ffmpeg
 Run:
-    /tmp/kokoroenv/bin/python content/make_narration.py            # default voice bf_emma
-    /tmp/kokoroenv/bin/python content/make_narration.py --voice bm_george --speed 0.95
+    /tmp/kokoroenv/bin/python content/make_narration.py --site muzium_perang            # default voice bf_emma
+    /tmp/kokoroenv/bin/python content/make_narration.py --site kellis_castle --voice bm_george --speed 0.95
 Model files (about 350 MB) are downloaded once to ~/.cache/kokoro-onnx.
 British voices: bf_emma, bf_isabella, bf_alice, bf_lily, bm_george, bm_lewis, bm_daniel, bm_fable.
 """
@@ -38,6 +38,7 @@ def fetch(name):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--site", default="muzium_perang", help="destination folder under content/narration/")
     ap.add_argument("--voice", default="bf_emma")
     ap.add_argument("--speed", type=float, default=0.95)
     ap.add_argument("--lang", default="en-gb")
@@ -45,8 +46,8 @@ def main():
     a = ap.parse_args()
 
     kokoro = Kokoro(fetch("kokoro-v1.0.onnx"), fetch("voices-v1.0.bin"))
-    src = os.path.join(ROOT, "content", "narration")
-    out = os.path.join(ROOT, "app", "static", "audio")
+    src = os.path.join(ROOT, "content", "narration", a.site)
+    out = os.path.join(ROOT, "app", "static", "audio", a.site)
     os.makedirs(out, exist_ok=True)
     slugs = sorted(f[:-4] for f in os.listdir(src) if f.endswith(".txt"))
     if a.only:

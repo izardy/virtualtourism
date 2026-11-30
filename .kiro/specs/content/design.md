@@ -40,14 +40,14 @@ Regenerate the seed from `hotspots.json` after every model build. A story's stru
   "title": ..., 
   "description": "<2-3 sentence history>\n\nFacts:\n- ...\n- ...\n- ...",
   "x_position": ..., "y_position": ..., "z_position": ...,
-  "image_path": "images/hotspots/<slug>.jpg",
+  "image_path": "images/hotspots/<site>/<slug>.jpg",
   "audio_path": "audio/<slug>.mp3"
 }
 ```
 `<slug>` is the lowercase hyphenated title (for example `japanese-tunnel`).
 
 ## Assets
-- `static/images/muzium_perang_{thumb,hero}.jpg`, `static/images/hotspots/<slug>.jpg`: generated or licensed placeholders (1600x900 hero, 600x400 thumbnail, 800x600 hotspot).
+- `static/images/muzium_perang_{thumb,hero}.jpg`, `static/images/hotspots/<site>/<slug>.jpg`: generated or licensed placeholders (1600x900 hero, 600x400 thumbnail, 800x600 hotspot).
 - `static/audio/<slug>.mp3`: sample narration generated from scripts in `content/narration/<slug>.txt` (offline TTS or recorded), mono 64 kbps.
 - `static/images/CREDITS.md` lists sources and licenses.
 
@@ -66,8 +66,8 @@ Check that the seed produces 10 hotspots with titles matching the required list,
 - Gallery: hero, hotspot images and `app/static/images/gallery/<slug>/*.jpg`.
 
 ## As built: tour narration
-`content/narration/tour-intro.txt` (15 s) and `tour-outro.txt` (13 s) are generated with the same Kokoro `bf_emma` voice (`content/make_narration.py`) into `app/static/audio/tour-intro.mp3` and `tour-outro.mp3`. The outro repeats that ghost stories are folklore and that visitors should follow the museum's own signs.
-`content/narration/welcome-muzium-perang.txt` (13.2 s, same voice) is the welcome during the opening flight; the tour JSON points to it as `welcome_audio` (see ui design, "welcome voice during the opening flight").
+`content/narration/muzium_perang/tour-intro.txt` (15 s) and `tour-outro.txt` (13 s) are generated with the same Kokoro `bf_emma` voice (`content/make_narration.py`) into `app/static/audio/tour-intro.mp3` and `tour-outro.mp3`. The outro repeats that ghost stories are folklore and that visitors should follow the museum's own signs.
+`content/narration/muzium_perang/welcome-muzium-perang.txt` (13.2 s, same voice) is the welcome during the opening flight; the tour JSON points to it as `welcome_audio` (see ui design, "welcome voice during the opening flight").
 
 ## Site facts from the twin survey (for stories and fact-checking)
 These come from `penang_war_museum_survey.md` (sections 1, 4 and 10) and the gaps audit. They describe what photos and signs show, with their sources. Use them with the hedging already used in the seed ("a sign on site says", "one source"), and check new history claims against the sources below.

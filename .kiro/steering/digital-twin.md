@@ -9,7 +9,7 @@ Distilled from `blender/reproduce.md` (the method), `blender/penang_war_museum/m
 
 ## What it is and who owns what
 - `blender/penang_war_museum/` is a copy of the user's twin in `~/Desktop/blender/penang_war_museum/`. **The twin is the master for the model; this project is the master for the research** (`reference/`, `content/narration/`).
-- The user syncs with `sh ~/Desktop/blender/sync_with_virtualtourism.sh`. It copies our research into the twin's `museum_survey/reference_virtualtourism/`, then the twin (tools, docs, CSV, .blend) and `reproduce.md` into this repo. It never deletes. Do not run it unless the user asks.
+- The user syncs with `sh ~/Desktop/blender/sync_with_virtualtourism.sh` (Penang; other twins: `... <twin_folder> <site>`). It copies our research into the twin's `museum_survey/reference_virtualtourism/`, then the twin (tools, docs, CSV, .blend) and `reproduce.md` into this repo. It never deletes. Do not run it unless the user asks.
 - After a sync: run the twin's self-check, then our build (see "Rebuild the app" below). Never edit the twin's `.blend` files or tools from this project. Report problems to the user and let the twin change.
 - Another agent session may edit the same scripts (`blender/scripts/twin_build.py`, `blender/README.md`). Read the current file before changing it, and keep its changes.
 
@@ -45,9 +45,9 @@ Dimensions are visual estimates (±15–25 %). No measured drawings exist. Inter
 It runs 16 checks: floating, terrain in floors, blocked doorways, blocked fronts, intrusions, furniture in door paths, open roofs, wall gaps, terrain in openings, stairs walkable, sunk objects, slender feet, props resting, props in walls, furniture overlap, windows covered. The checks test geometry, not textures or UVs, and they don't cover what a visitor sees from a tour stop. Those are our checks.
 
 ## Rebuild the app from the twin
-1. `Blender -b --factory-startup --python blender/scripts/twin_pipeline.py` (`twin_build.py` → `place_props.py` → `export_muzium.py` → `build_tour_paths.py` → `export_mobile.py`).
-2. `sh blender/scripts/optimize_glb.sh` and `sh blender/scripts/optimize_glb.sh mobile`.
-3. Copy `blender/out/site_points.json` to `app/static/data/muzium_perang_points.json`, and sync `blender/out/hotspots.json` into `app/seed_data.py` and the DB.
+1. `Blender -b --factory-startup --python blender/scripts/twin_pipeline.py -- --site muzium_perang` (`twin_build.py` → `place_props.py` → `export_muzium.py` → `build_tour_paths.py` → `export_mobile.py`).
+2. `VT_SITE=muzium_perang sh blender/scripts/optimize_glb.sh` and `... optimize_glb.sh mobile`.
+3. The pipeline copies the map points to `app/static/data/<site>_points.json`. If hotspots moved, copy the `gltf_xyz` values from `blender/out/<site>/hotspots.json` into `app/destinations/<site>.py` and run `flask --app app sync-destinations`.
 4. Check with the browser scripts (float, gate walk, chunk, phone/desktop, full tour, pin probe, marker views). Look at the views: a stop can "see" a marker and still face the back of a plaque.
 
 ## Safety rules from the method
@@ -72,4 +72,7 @@ Decisions the twin is waiting on (section 5):
 - The interior depth: approximate now, or wait for a visit.
 
 ## New destinations
-`reproduce.md` section 12 is the checklist for a new site (worked example: Kellis Castle). Make a folder next to the twin, pick an origin, survey Street View, calibrate SRTM against the Street View altitudes, and build every building hollow with real openings.
+`.kiro/steering/new-destination.md` is the end-to-end process (research, twin, site file, build, content, app rows,
+checks). The twin part is `reproduce.md` section 12 (worked example: Kellis Castle): make a folder next to the twin,
+pick an origin, survey Street View, calibrate SRTM against the Street View altitudes, and build every building hollow
+with real openings. Everything this repo needs to know about a twin is in its site file `blender/sites/<site>.py`.

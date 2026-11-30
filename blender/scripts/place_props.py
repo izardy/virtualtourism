@@ -9,6 +9,7 @@ from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 
 ROOT = "/Users/izardy/Documents/virtualtourism"
+exec(open(ROOT + "/blender/scripts/site_config.py").read(), globals())  # SITE, OUT and the site file's settings
 PH = ROOT + "/blender/assets/polyhaven/models"
 random.seed(11)
 
@@ -164,14 +165,14 @@ def blocked(x, y, path_r=4.5, sr=None):
     return False
 
 import json as _jz
-ZONES = _jz.load(open(ROOT + "/blender/out/fixtures.json")).get("zones", [])
+ZONES = _jz.load(open(OUT + "/fixtures.json")).get("zones", [])
 # strict sitemap layout: no satellite clearings any more; the open lawns of the map (light green) stay free of filler trees
 CLEARINGS = []
 import json as _json
 if TWIN:
     # no reeaki map: trees on a jittered 20 m grid over the whole terrain (like the twin's build_vegetation.py), plus the
     # spots where the twin's entrance plaza had its Poly Haven trees
-    _FX = _jz.load(open(ROOT + "/blender/out/fixtures.json"))
+    _FX = _jz.load(open(OUT + "/fixtures.json"))
     _B = bpy.context.scene["bounds"]; _r = random.Random(23); _trees = []
     for gx in range(int(_B[0]) + 10, int(_B[2]) - 10, 20):
         for gy in range(int(_B[1]) + 10, int(_B[3]) - 10, 20):
@@ -395,7 +396,7 @@ for _ in range(400):
 
 # ---- caged wall lamps over every door (positions in fixtures.json; the twin writes none)
 import json
-FIX = json.load(open(ROOT + "/blender/out/fixtures.json"))
+FIX = json.load(open(OUT + "/fixtures.json"))
 if "industrial_wall_lamp" in A:
     for (x, y, z, r) in FIX["lamps"]:
         put(A["industrial_wall_lamp"], x, y, z, r + SCONCE_YAW, 1.0, "wall_lamp")

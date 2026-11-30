@@ -1,4 +1,4 @@
-"""Export the phone version of the Muzium Perang model: blender/out/muzium_perang_mobile_raw.glb.
+"""Export the phone version of the destination's model: blender/out/<site>/<site>_mobile_raw.glb.
 
 Run inside Blender after twin_build.py, place_props.py, export_muzium.py (and build_tour_paths.py).
 Then optimize with: sh blender/scripts/optimize_glb.sh mobile
@@ -12,6 +12,7 @@ The scene is restored afterwards, so the desktop export can be re-run without re
 import bpy, os
 
 ROOT = "/Users/izardy/Documents/virtualtourism"
+exec(open(ROOT + "/blender/scripts/site_config.py").read(), globals())  # SITE, OUT and the site file's settings
 T = lambda n: bpy.data.objects[n].data
 DOWN = {   # current template mesh -> phone template mesh
     T("tpl_tree_hero"): T("tpl_tree_island_tree_01"),
@@ -45,7 +46,7 @@ for o in props:
 print(f"phone model: {len(swapped)} trees down one tier, {len(hidden)} distant trees left out, {len(images)} textures at 1k, prop triangles {tris}")
 
 try:
-    g = {"__name__": "__main__", "EXPORT_OUT": ROOT + "/blender/out/muzium_perang_mobile_raw.glb", "SAVE_BLEND": False}
+    g = {"__name__": "__main__", "EXPORT_OUT": OUT + "/" + SITE + "_mobile_raw.glb", "SAVE_BLEND": False}
     exec(open(ROOT + "/blender/scripts/export_muzium.py").read(), g)
 finally:   # restore the desktop scene
     for o, d in swapped: o.data = d

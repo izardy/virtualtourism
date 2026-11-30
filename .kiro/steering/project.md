@@ -1,10 +1,10 @@
 # VirtualTourism: The Night Walk Chapter (project context)
 
-Hackathon web app for walking real heritage sites in 3D and VR. First destination: Muzium Perang Penang (Penang War Museum), Malaysia. Entered in **Kiroween 2026, Costume Contest** (polished, haunting UI that supports the app). Deadline: Dec 4, 2026 14:00 Pacific (about 06:00 Malaysia time on Dec 5).
+Hackathon web app for walking real heritage sites in 3D and VR. First destination: Muzium Perang Penang (Penang War Museum), Malaysia. The app and the build are multi-destination: to add a place, follow `.kiro/steering/new-destination.md`. Entered in **Kiroween 2026, Costume Contest** (polished, haunting UI that supports the app). Deadline: Dec 4, 2026 14:00 Pacific (about 06:00 Malaysia time on Dec 5).
 
 ## Sources of truth
 - Requirements prompt: `appgenprompt.md`. Longer vision (not MVP): `masterprompt.md`.
-- Specs: `.kiro/specs/{core,auth,db,admin,blender,content,ui,user}/` (requirements, design, tasks). Each design.md ends with an "As built" section.
+- Specs: `.kiro/specs/{core,auth,db,admin,blender,content,ui,user,destinations}/` (requirements, design, tasks). Each design.md ends with an "As built" section.
 - Chronological record and lessons: `.kiro/steering/process-log.md` (attach with `#process-log`).
 - Digital twin rules (coordinates, naming, checks, rebuild): `.kiro/steering/digital-twin.md`. Older Blender workflow: `.kiro/steering/blender-muzium-perang.md`. Web research prompt: `.kiro/steering/fill-reference-content.md`.
 
@@ -12,10 +12,10 @@ Hackathon web app for walking real heritage sites in 3D and VR. First destinatio
 - Flask 3, Flask-SQLAlchemy (SQLite in `instance/virtualtourism.db`), Flask-Login, Authlib, Jinja, compiled TailwindCSS (`app/static/css/app.css`), Three.js r170 vendored in `app/static/js/vendor/`.
 - Entry points: `python app.py` (local, `PORT=5055` if 5000 is busy) and `gunicorn wsgi:app --preload` (production). Do not use `gunicorn app:app`: the package `app/` shadows `app.py`.
 - Modules in `app/static/js/`: SceneManager, ModelLoader, CameraController, MovementSystem, HotspotManager, VRController, GuidedTour, IntroFlight (opening flight; `?intro=0` off, `?intro=1` forces it in automated browsers), viewer.js.
-- Two exploration modes: free (full control) and guided night tour (about 8 minutes, look-around only, fade hops in VR). Route data: `app/static/data/muzium_perang_tour.json`, computed by `blender/scripts/build_tour_paths.py`; regenerate it after any model or hotspot change.
+- Two exploration modes: free (full control) and guided night tour (about 8 minutes, look-around only, fade hops in VR). Route data: `app/static/data/<site>_tour.json` (Penang: `muzium_perang_tour.json`), computed by `blender/scripts/build_tour_paths.py`; regenerate it after any model or hotspot change.
 - 3D model: `app/static/models/muzium_perang.glb` (desktop, 2k Poly Haven textures, small props at 512 px, 36.2 MB, 40 MB budget) and `muzium_perang_mobile.glb` (phones, 1k textures, cheaper trees, 19.0 MB with full sign lettering, accepted by the user on 2026-11-29; chosen by `viewer.js pickModel()`, `?quality=full|lite` overrides), built by `blender/scripts/` through the Blender MCP. Rebuild both after any model change (`export_mobile.py`, `optimize_glb.sh mobile`). Raw assets are not in git.
 - Blender node conventions: walkable `floor_*` / `ground_*`, colliders `struct_*`, `spawn`, `hotspot_<slug>`, `loc_*` (with a `rot` property). glTF axes: x east, y up, z south.
-- Layout (since 2026-11-27): the Penang War Museum digital twin in `blender/penang_war_museum/` (method: `blender/reproduce.md`; positions in its points CSV, terrain from SRTM calibrated against Street View). Build: `Blender -b --factory-startup --python blender/scripts/twin_pipeline.py`, then `sh blender/scripts/optimize_glb.sh` and `sh blender/scripts/optimize_glb.sh mobile`. Frame: x east, y north, origin at the gate front, sea at z −68.3. The old sketch-map builder (`build_muzium.py`, `extract_reeaki.py`, `user_models.py`) was removed on 2026-11-30.
+- Layout (since 2026-11-27): the Penang War Museum digital twin in `blender/penang_war_museum/` (method: `blender/reproduce.md`; positions in its points CSV, terrain from SRTM calibrated against Street View). Build: `Blender -b --factory-startup --python blender/scripts/twin_pipeline.py -- --site muzium_perang`, then `VT_SITE=muzium_perang sh blender/scripts/optimize_glb.sh` and `... optimize_glb.sh mobile`. Site settings and Penang's special cases: `blender/sites/muzium_perang.py`; database rows and viewer wording: `app/destinations/muzium_perang.py` (`flask --app app sync-destinations`). Frame: x east, y north, origin at the gate front, sea at z −68.3. The old sketch-map builder (`build_muzium.py`, `extract_reeaki.py`, `user_models.py`) was removed on 2026-11-30.
 
 ## Rules for working in this repo
 - Secrets only in environment variables (`.env` is git-ignored). Never commit them.

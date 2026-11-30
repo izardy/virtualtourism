@@ -1,11 +1,12 @@
-"""Build the web scene from the Penang War Museum digital twin (blender/penang_war_museum, see blender/reproduce.md).
+"""Build the web scene from a destination's digital twin (blender/<TWIN_DIR>, see blender/reproduce.md and the site file
+blender/sites/<site>.py; the site comes from VT_SITE, default muzium_perang).
 
 First step of the pipeline (replaced the old sketch-map builder build_muzium.py on 2026-11-27; that was removed 30 Nov). Run in background Blender through
 twin_pipeline.py, or inside Blender:
     exec(open("/Users/izardy/Documents/virtualtourism/blender/scripts/twin_build.py").read())
 
 What it does
-1. Reads penang_war_museum_sitemap.blend only to learn where each linked structure collection is instanced, and to take
+1. Reads the twin's site map (SITEMAP_FILE) only to learn where each linked structure collection is instanced, and to take
    the calibrated terrain (SRTM + Street View) and the sea plane. The twin's files are never written.
 2. Appends the structure collections from site_structures/*.blend (all except the vegetation file and the stand-alone
    pill box files PB1-PB4), applies the instance placement, and turns everything 180 deg about z: the twin's frame
@@ -21,19 +22,19 @@ What it does
    Procedural twin materials become the scene's Poly Haven materials by name (concrete, brick, timber, zinc, paving,
    soil, grass, camouflage) with box-mapped UVs; others keep their colour (procedural colour ramps flattened for glTF).
 5. Terrain -> ground_terrain with the Poly Haven forest-floor material (the Google satellite drape is not shipped).
-6. Writes the markers the app needs: spawn (outside the gate), hotspot_<slug> for the 10 stories, loc_<id> for every
-   row of the twin's points CSV, the memorial plaque marker (the twin builds the memorial since 2026-11-29), blender/out/hotspots.json, site_points.json and
-   fixtures.json (tree exclusion zones and the plaza's tree spots for place_props.py).
+6. Writes the markers the app needs: spawn (SPAWN_XY), hotspot_<slug> for every story in HOTSPOTS, loc_<id> for every
+   row of the twin's points CSV, whatever the site's site_markers() hook adds, and blender/out/<site>/hotspots.json,
+   site_points.json and fixtures.json (tree exclusion zones and the plaza's tree spots for place_props.py).
 """
 import bpy, bmesh, csv, json, math, os, glob
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 ROOT = "/Users/izardy/Documents/virtualtourism"
+exec(open(ROOT + "/blender/scripts/site_config.py").read(), globals())  # SITE, TW, OUT, the site file's settings and hooks
 TEX = ROOT + "/blender/assets/polyhaven/textures"
-TW = ROOT + "/blender/penang_war_museum"
-SITEMAP = TW + "/penang_war_museum_sitemap.blend"
-CSV = TW + "/museum_survey/penang_war_museum_sitemap_points.csv"
+SITEMAP = TW + "/" + SITEMAP_FILE
+CSV = TW + "/" + POINTS_CSV
 R180 = Matrix.Rotation(math.pi, 4, "Z")
 
 # ---------------------------------------------------------------- 1. instance placements, terrain and sea from the site map
@@ -45,8 +46,8 @@ for o in dst.objects:
     if o is None: continue
     if o.type == "EMPTY" and o.instance_type == "COLLECTION" and o.instance_collection:
         INST[o.instance_collection.name.split(".")[0]] = o.matrix_basis.copy()      # (matrix_world is stale until linked)
-    elif o.name.startswith("PWM_Terrain"): TERR = o
-    elif o.name.startswith("Sea_"): SEA = o
+    elif o.name.startswith(TERRAIN_PREFIX): TERR = o
+    elif o.name.startswith(SEA_PREFIX): SEA = o
 for o in list(bpy.data.objects):
     if o not in (TERR, SEA): bpy.data.objects.remove(o, do_unlink=True)
 for c in list(bpy.data.collections): bpy.data.collections.remove(c)
@@ -59,7 +60,7 @@ scene["twin"] = True; scene["sea_z"] = SEA_Z; scene["layout_rot"] = 0.0
 exec(open(ROOT + "/blender/scripts/scene_lib.py").read(), globals())          # MATS, TILE, uv_box
 
 # ---------------------------------------------------------------- 2. append the structure collections
-SKIP_FILES = ("_V_vegetation", "_PB1_", "_PB2_", "_PB3_", "_PB4_")   # PB3/PB4: stand-alone copies; the map's pillboxes are in R_sketch_relics
+# SKIP_FILES (site file): site_structures/ files not to append, e.g. vegetation and stand-alone copies of type models
 STRUCT_OBJS = []
 for path in sorted(glob.glob(TW + "/site_structures/*.blend")):
     if any(k in path for k in SKIP_FILES): continue
@@ -84,24 +85,7 @@ ROOTS, ROOT_MATS = {}, {}
 for o in STRUCT_OBJS:
     if o.type == "EMPTY" and o.parent is None:
         ROOTS[o.name] = o.matrix_basis.translation.copy(); ROOT_MATS[o.name] = o.matrix_basis.copy()
-ESCAPE_POS = None
-# the escape route: inside the #29 ammunition chamber, beside the "Escape route to top" sign and the escape passage
-_esc = next((o for o in STRUCT_OBJS if o.name.startswith("R29_UG_Chamber_Floor")), None)
-if _esc is not None:
-    _vs = [_esc.matrix_world @ v.co for v in _esc.data.vertices] if _esc.type == "MESH" else []
-    if _vs: ESCAPE_POS = (sum(v.x for v in _vs) / len(_vs), sum(v.y for v in _vs) / len(_vs), max(v.z for v in _vs))
-# the #29 doorway is about 0.8 m wide and the passage behind it turns, so the tour is routed through it by hand:
-# 1.4 m in front of the threshold, the threshold, 1.4 m inside (direction from the threshold to the passage floor)
-def _centroid(prefix):
-    o = next((o for o in STRUCT_OBJS if o.name.startswith(prefix) and o.type == "MESH"), None)
-    if o is None or not o.data.vertices: return None
-    vs = [o.matrix_world @ v.co for v in o.data.vertices]
-    return Vector((sum(v.x for v in vs) / len(vs), sum(v.y for v in vs) / len(vs), max(v.z for v in vs)))
-ESCAPE_APPROACH = None
-_th, _pf = _centroid("R29_Threshold_OpenCut"), _centroid("R29_UG_Passage_Floor")
-if _th is not None and _pf is not None:
-    _d = (_pf - _th); _d.z = 0; _d.normalize()
-    ESCAPE_APPROACH = [[round(v, 2) for v in (_th - _d * 1.4)[:2]], [round(v, 2) for v in _th[:2]], [round(v, 2) for v in (_th + _d * 1.4)[:2]]]
+site_scan()                                                          # site hook: read what its markers need later
 print("roots:", len(ROOTS), sorted(ROOTS)[:200])
 
 # movement aids for the viewer: crawl passages (floors named *Crawl*_Floor: the visitor crouches inside) and ladders
@@ -384,18 +368,7 @@ for r in ROWS:
         node(base + (f"_{k + 1}" if many else ""), x, y, z, label=r["name"] + (f" {k + 1}" if many else ""),
              source=r["source"], accuracy=r["accuracy"])
 
-POS["R29_escape"] = ESCAPE_POS or POS["B12"]
-# memorial "To Our Glorious Dead": built by the twin since 2026-11-29 (tools/memorial.py, root F_War_Memorial_...), at the
-# spot this script used to place its own blockout (between the guillotine R34 and the theatre R05). The marker stands on
-# the paving 2.2 m in front of the plaque, so the hotspot and the Places pin face the wording.
-_mem = next((m for n, m in ROOT_MATS.items() if n.startswith("F_War_Memorial")), None)   # (objects are baked away by now)
-if _mem is not None:
-    _p = _mem @ Vector((0.0, -1.1, 0.0))
-    mx, my = _p.x, _p.y; mz = on_floor(mx, my, _mem.translation.z)
-else:                                                                  # older twin without the memorial: provisional spot
-    mx, my = (POS["R34"][0] + POS["R05"][0]) / 2 + 6.0, (POS["R34"][1] + POS["R05"][1]) / 2
-    mz = ground_or(mx, my, POS["R34"][2])
-node("loc_memorial_plaque", mx, my, mz, label="To Our Glorious Dead (provisional location)")
+site_markers()                                                       # site hook: extra markers and POS keys
 
 # movement aids as empties: crawl_<n>_a/_b (the passage's two ends, on its floor) and ladder_<n>_bottom/_top/_exit
 def _aid(name, p):
@@ -423,41 +396,28 @@ for (cx, cy, z0, z1, nm) in LADDER_BOXES:
     _aid(f"ladder_{n_lad}_bottom", (cx, cy, fl)); _aid(f"ladder_{n_lad}_top", (cx, cy, ex[2])); _aid(f"ladder_{n_lad}_exit", ex)
     print("ladder", n_lad, nm, "floor", round(fl, 2), "top", round(ex[2], 2), "exit", [round(v, 2) for v in ex])
 
-# spawn: on the approach, 2 m in front of the gate (the gate faces north, toward the road), looking south through it.
-# Not further out: since the 2026-11-29 twin the VIP car park pad (north of y 3.5) sits 1.7 m below the gate behind a
-# ~40 deg terrain bank that a walker cannot climb.
+# spawn: SPAWN_XY from the site file (Penang: 2 m in front of the gate; further out, the VIP car park pad sits 1.7 m
+# below the gate behind a ~40 deg bank that a walker cannot climb).
 sp = bpy.data.objects.new("spawn", None); sp.empty_display_type = "ARROWS"
-sp.location = (0.0, 2.0, ground_or(0.0, 2.0, 0.0) + 0.1); sp.rotation_euler = (0, 0, 0); scene.collection.objects.link(sp)
+sp.location = (SPAWN_XY[0], SPAWN_XY[1], ground_or(SPAWN_XY[0], SPAWN_XY[1], 0.0) + 0.1); sp.rotation_euler = (0, 0, 0)
+scene.collection.objects.link(sp)
 
-HOT = {                                    # story -> twin point (see blender/reproduce.md and the survey)
-    "main-entrance": "B03", "weapons-display": "B17", "lookout-point": "B05", "japanese-tunnel": "R26",   # B05: the survey's "timber lookout tower"
-    "escape-route": "R29_escape", "observation-tower": "R24", "command-centre": "R11", "underground-bunker": "R08",
-    "prison-area": "R19", "memorial-zone": None,
-}
-PROVISIONAL = {"memorial-zone", "escape-route", "japanese-tunnel", "underground-bunker", "observation-tower",
-               "command-centre", "prison-area"}
-# where the root of a structure is not where a visitor should look: the Main Entrance story starts at the ticket booth,
-# so its marker stands in front of the booth counter (the B03 root lies on the office's east wall)
-HOT_AT = {"main-entrance": (-1.9, -19.6)}
+# HOTSPOTS, PROVISIONAL and HOT_AT come from the site file
 hot_out = {}
-for s, pid in HOT.items():
-    x, y, z0 = POS[pid] if pid else (mx, my, mz)
+for s, pid in HOTSPOTS.items():
+    x, y, z0 = POS[pid] if pid else hotspot_at(s)
     if s in HOT_AT: x, y = HOT_AT[s]; z0 = on_floor(x, y, z0)
     z = z0 + 1.6
     e = bpy.data.objects.new("hotspot_" + s, None); e.empty_display_type = "SPHERE"; e.location = (x, y, z)
-    e["provisional"] = s in PROVISIONAL; e["twin_point"] = pid or "memorial"; scene.collection.objects.link(e)
+    e["provisional"] = s in PROVISIONAL; e["twin_point"] = pid or s.split("-")[0]; scene.collection.objects.link(e)
     hot_out[s] = {"blender_xyz": [round(x, 2), round(y, 2), round(z, 2)], "gltf_xyz": [round(x, 2), round(z, 2), round(-y, 2)],
-                  "provisional": s in PROVISIONAL, "twin_point": pid or "memorial"}
-    if s == "escape-route" and ESCAPE_APPROACH: hot_out[s]["approach"] = ESCAPE_APPROACH
-    if s == "memorial-zone" and _mem is not None:                     # the plaque's front: the tour stands on this side to read it
-        _f = (_mem.to_3x3() @ Vector((0.0, -1.0, 0.0))); _f.z = 0; _f.normalize()
-        hot_out[s]["face"] = [round(_f.x, 3), round(_f.y, 3)]
-os.makedirs(ROOT + "/blender/out", exist_ok=True)
-json.dump(hot_out, open(ROOT + "/blender/out/hotspots.json", "w"), indent=1)
+                  "provisional": s in PROVISIONAL, "twin_point": pid or s.split("-")[0]}
+    hotspot_extra(s, hot_out[s])                                       # site hook: approach, face
+json.dump(hot_out, open(OUT + "/hotspots.json", "w"), indent=1)
 json.dump({n: {"label": p.get("label"), "gltf_xyz": [round(x, 2), round(z, 2), round(-y, 2)]} for (n, x, y, z, p) in NODES},
-          open(ROOT + "/blender/out/site_points.json", "w"), indent=1)
-ZONES.append([0.0, -4.0, 14.0])                                       # the gate and its passage
-json.dump({"lamps": [], "doors": [], "zones": ZONES, "tree_spots": TREE_SPOTS}, open(ROOT + "/blender/out/fixtures.json", "w"))
+          open(OUT + "/site_points.json", "w"), indent=1)
+if SPAWN_KEEP_CLEAR: ZONES.append(list(SPAWN_KEEP_CLEAR))             # e.g. the gate and its passage
+json.dump({"lamps": [], "doors": [], "zones": ZONES, "tree_spots": TREE_SPOTS}, open(OUT + "/fixtures.json", "w"))
 
 # textures of the twin's own props (image-textured Poly Haven materials kept as they are): prefix prop_ so that
 # optimize_glb.sh can cap them at 512 px without touching the building and ground materials

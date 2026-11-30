@@ -353,7 +353,7 @@ async function main() {
       const stops = tour.stops, s = stops[info.index];
       let label = 'Welcome';
       if (info.paused) label = 'Paused';
-      else if (info.state === 'intro') label = 'Welcome to the Night Walk';
+      else if (info.state === 'intro') label = D.introLabel || 'Welcome';
       else if (info.state === 'walking') label = `Walking to: ${s ? s.title : ''}`;
       else if (info.state === 'outro') label = 'Goodnight';
       else if (s) label = `Stop ${info.index + 1} of ${stops.length}: ${s.title}`;

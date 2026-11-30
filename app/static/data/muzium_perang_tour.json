@@ -6,9 +6,9 @@
   0.1,
   -2.0
  ],
- "welcome_audio": "audio/welcome-muzium-perang.mp3",
- "intro_audio": "audio/tour-intro.mp3",
- "outro_audio": "audio/tour-outro.mp3",
+ "welcome_audio": "audio/muzium_perang/welcome-muzium-perang.mp3",
+ "intro_audio": "audio/muzium_perang/tour-intro.mp3",
+ "outro_audio": "audio/muzium_perang/tour-outro.mp3",
  "total_length_m": 578.2,
  "stops": [
   {

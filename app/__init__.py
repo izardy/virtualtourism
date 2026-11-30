@@ -73,4 +73,10 @@ def create_app(config=None):
         db.create_all()
         from .seed import seed_if_empty
         seed_if_empty()
+
+    @app.cli.command("sync-destinations")
+    def sync_destinations_cmd():
+        """Add or update the shipped destinations and their hotspots (app/destinations/*.py) in the database."""
+        from .seed import sync_destinations
+        for line in sync_destinations(): print(line)
     return app

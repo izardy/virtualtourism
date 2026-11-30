@@ -64,5 +64,6 @@ def viewer(dest_id):
     stem, ext = os.path.splitext(dest.model_path)
     lite = f"{stem}_mobile{ext}"
     model_lite = url_for("static", filename=lite) if os.path.isfile(os.path.join(current_app.root_path, "static", lite)) else ""
+    from ..destinations import theme_for
     return render_template("viewer.html", d=dest, vr_auto=request.args.get("vr") == "1", mode=mode if mode in ("free", "guided") else "",
-                           model_lite=model_lite)
+                           model_lite=model_lite, theme=theme_for(dest))

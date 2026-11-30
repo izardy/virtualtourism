@@ -44,7 +44,7 @@ Create an OAuth app per provider and set the redirect URI to `https://<host>/aut
 ## Project layout
 ```
 app.py, requirements.txt, Procfile, .env.example
-app/            Flask package: models, routes (main, auth, user, admin, api), services/uploads.py, seed_data.py
+app/            Flask package: models, routes (main, auth, user, admin, api), services/uploads.py, destinations/ (one module per destination), seed.py
 app/templates/  base, index, explore, destination, viewer, profile, admin, 404
 app/static/     css (Tailwind source + build), js (SceneManager, ModelLoader, CameraController, MovementSystem,
                 HotspotManager, VRController, GuidedTour, viewer.js; vendor/ = three.js r170 + Draco), models/, images/, audio/, data/
@@ -60,10 +60,10 @@ Rebuild the CSS after template changes: `npx tailwindcss@3 -c tailwind.config.js
 - **Steering:** project context (always on), Blender workflow (loads when working on model files), a reusable web-research prompt (manual).
 - **MCP:** a live Blender connection built the 3D model and checked it visually; an OpenStreetMap server was used for geocoding.
 - **Hooks:** rebuild Tailwind CSS on save; warn when the exported GLB exceeds the 40 MB budget.
-- **Agentic research:** licensed photos, map data and elevation data were gathered and credited by the agent; see `reference/NOTES.md` and `app/static/images/CREDITS.md`.
+- **Agentic research:** licensed photos, map data and elevation data were gathered and credited by the agent; see `reference/muzium_perang/NOTES.md` and `app/static/images/CREDITS.md`.
 
 ## Credits and licences
 Code: MIT (`LICENSE`). Photos: Wikimedia Commons, CC BY 4.0 / CC BY-SA 4.0 (`app/static/images/CREDITS.md`). 3D props and textures: Poly Haven (CC0). Terrain: Open-Meteo / Copernicus DEM. Coastline and roads: OpenStreetMap contributors (ODbL). Three.js: MIT. Narration audio: synthetic speech from Kokoro-82M (Apache-2.0), voice `bf_emma`, generated from `content/narration/` by `content/make_narration.py`.
 
 ## Regenerating the guided tour
-The route is computed from the real 3D model: run `blender/scripts/build_tour_paths.py` in Blender after `twin_build.py` and `place_props.py` (`twin_pipeline.py` runs them all). It writes `app/static/data/muzium_perang_tour.json` (A* on a 1.5 m grid with wall, slope and sea checks; the observation post stairs are routed by hand). Re-run it whenever the model or hotspot positions change. Intro and outro narration live in `content/narration/tour-intro.txt` and `tour-outro.txt`.
+The route is computed from the real 3D model: run `blender/scripts/build_tour_paths.py` in Blender after `twin_build.py` and `place_props.py` (`twin_pipeline.py` runs them all). It writes `app/static/data/muzium_perang_tour.json` (A* on a 1.5 m grid with wall, slope and sea checks; the observation post stairs are routed by hand). Re-run it whenever the model or hotspot positions change. Intro and outro narration live in `content/narration/muzium_perang/tour-intro.txt` and `tour-outro.txt`.

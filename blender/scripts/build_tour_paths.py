@@ -1,8 +1,8 @@
-"""Guided tour routes for Muzium Perang Penang (run inside Blender after twin_build.py + place_props.py).
+"""Guided tour routes for the destination (run inside Blender after twin_build.py + place_props.py).
 
 For every stop of the tour it runs A* on a 1.5 m grid over the real model (ray casts against the terrain/floors for
 height and slope, against struct_* meshes for walls), then straightens the route with line-of-sight checks.
-Writes app/static/data/muzium_perang_tour.json in glTF axes (x east, y up, z south).
+Writes app/static/data/<site>_tour.json in glTF axes (x east, y up, z south).
 
     exec(open("/Users/izardy/Documents/virtualtourism/blender/scripts/build_tour_paths.py").read())
 """
@@ -11,7 +11,8 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 ROOT = "/Users/izardy/Documents/virtualtourism"
-HOT = json.load(open(ROOT + "/blender/out/hotspots.json"))
+exec(open(ROOT + "/blender/scripts/site_config.py").read(), globals())  # SITE, OUT and the site file's settings
+HOT = json.load(open(OUT + "/hotspots.json"))
 SC = bpy.context.scene
 TWIN = bool(SC.get("twin", False))            # scene from twin_build.py
 SEA_Z = float(SC.get("sea_z", -36.0))
@@ -19,13 +20,7 @@ STEP = 0.5 if TWIN else 1.5     # the twin's tunnels and doorways are 1-2 m wide
 X0, Y0, X1, Y1 = tuple(SC["bounds"]) if TWIN else (-330.0, -260.0, 300.0, 260.0)
 RADIUS = 0.2 if TWIN else 0.45     # the twin has 0.8-1 m doorways
 
-# the order of the story: purpose of the fort, the sea view, the tunnels, the command rooms, the prison, then remembrance
-ORDER = [
-    ("main-entrance", "Main Entrance"), ("lookout-point", "Lookout Point"), ("weapons-display", "Weapons Display"),   # the lookout tower stands by the gate
-    ("japanese-tunnel", "Japanese Tunnel"), ("escape-route", "Escape Route"), ("observation-tower", "Observation Tower"),
-    ("command-centre", "Command Centre"), ("underground-bunker", "Underground Bunker"), ("prison-area", "Prison Area"),
-    ("memorial-zone", "Memorial Zone"),
-]
+ORDER = TOUR_ORDER          # (slug, title) in story order, from the site file
 
 
 def merged_bvh(pred):
@@ -278,9 +273,9 @@ for slug, title in ORDER:
 
 start = (spawn.x, spawn.y, ground_z(spawn.x, spawn.y, spawn.z + 2) or spawn.z)
 out = {"version": 1, "walk_speed_mps": 2.0, "start": gl(start),
-       "welcome_audio": "audio/welcome-muzium-perang.mp3",      # opening flight voice-over (viewer.js)
-       "intro_audio": "audio/tour-intro.mp3", "outro_audio": "audio/tour-outro.mp3",
+       "welcome_audio": WELCOME_AUDIO,                          # opening flight voice-over (viewer.js)
+       "intro_audio": INTRO_AUDIO, "outro_audio": OUTRO_AUDIO,
        "total_length_m": round(total, 1), "stops": stops}
 os.makedirs(ROOT + "/app/static/data", exist_ok=True)
-json.dump(out, open(ROOT + "/app/static/data/muzium_perang_tour.json", "w"), indent=1)
+json.dump(out, open(ROOT + "/app/static/data/" + SITE + "_tour.json", "w"), indent=1)
 print("total walking distance:", round(total, 1), "m  -> about", round(total / 2.0 / 60, 1), "min at 2 m/s")

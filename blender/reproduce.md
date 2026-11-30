@@ -641,7 +641,12 @@ Example: **Kellis Castle, Batu Gajah, Perak** (about 4.47 N, 101.08 E).
 9. **Fit the ground** (step 6b): run `ground_pads.py`, then `separate_relics.py` if you have approximate placeholders. Rebuild those placeholders if the offsets changed.
 10. **Vegetation:** import Poly Haven species that fit the climate, bake them to meshes, set `SRC`, `NAMES`, bounds and zones, then run.
 11. **Edit `assemble_sitemap.py`:** the `LINK` list for hand-made files, `SKIP`, terrain bounds `X0…Y1`, the `SATS` dictionary and camera positions. Then run it.
-12. **Run `check_sitemap.py`** until all five checks pass. Then render with `render_views.py`, look, fix, repeat, and document in the survey (section 9) and the gap checklist.
+12. **Run `check_sitemap.py`** until all 16 checks pass. Then render with `render_views.py`, look, fix, repeat, and document in the survey (section 9) and the gap checklist.
+13. **Into the VirtualTourism tour:** sync with `sh ~/Desktop/blender/sync_with_virtualtourism.sh <twin folder> <site>`
+    (the site name is the tour's, e.g. `kellis_castle`; the script finds the `*survey` folder itself), then follow the
+    tour's `.kiro/steering/new-destination.md`: a site file `blender/sites/<site>.py` tells the tour build where the
+    twin is, its terrain object's prefix (`KC_Terrain` if you renamed `PWM_`), the spawn point and which twin point each
+    story stands at.
 
 ### Lessons learned (avoid these traps)
 - Plain decimation turns leafy trees into bare sticks. Thin the leaf-card islands instead (step 7).

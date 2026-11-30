@@ -9,19 +9,20 @@ instance/
 node_modules/
 
 # Third-party / large raw material (licences unclear or too big for the repo)
-reference/video/
-reference/inbox/
-reference/sitemap/*.jpg
-reference/sitemap/*.jpeg
-reference/sitemap/reeaki_preview.png
-reference/photos/**/ref-*
+# reference/<site>/: one folder per destination (research, not shipped)
+reference/*/video/
+reference/*/inbox/
+reference/*/sitemap/*.jpg
+reference/*/sitemap/*.jpeg
+reference/*/sitemap/*.png
+reference/*/photos/**/ref-*
 blender/assets/
 blender/out/
 blender/src/*.blend1
 
 # Full-size originals (web-sized copies with credits ship in app/static/images)
-reference/photos/**/*.jpg
-reference/photos/**/*.jpeg
+reference/*/photos/**/*.jpg
+reference/*/photos/**/*.jpeg
 blender/src/*.blend
 
 # Penang War Museum digital-twin project (blender/penang_war_museum, copied from ~/Desktop/blender): the .blend files
