@@ -3,7 +3,7 @@
 Survey of every building and structure visible in Google Street View, user Photo Spheres and satellite imagery of the
 Penang War Museum. The museum is a 1930s British coastal fort on Bukit Maung, Batu Maung, Penang, Malaysia.
 
-This file is written to be used directly by Claude (or a person) to build Blender models. Every entry gives:
+This file is written to be used directly by an agent (or a person) to build Blender models. Every entry gives:
 **ID, GPS, local coordinates, description, estimated dimensions, materials and colours, modelling notes, and the reference screenshots** in `screenshots/`.
 
 > **Accuracy:** positions come from Street View/Photo Sphere GPS (±2–5 m) and satellite pixel measurements
