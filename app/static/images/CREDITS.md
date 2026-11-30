@@ -29,11 +29,11 @@ Note: hotspots/main-entrance.jpg is CC BY-SA, so the share-alike condition appli
 - Pill boxes and the WAR MUSEUM entrance: modelled in Blender by the project author, now part of the digital twin (`blender/penang_war_museum/site_structures/`).
 - Red brick on the entrance: Poly Haven `brick_4`, CC0.
 - Props, textures and the sky map in the 3D model come from Poly Haven (https://polyhaven.com), CC0.
-- Terrain shape and site layout follow the reeaki.com photo of the museum's "Fort Relics" visitor map (heights derived from the drawn hill and bay). Older builds used Open-Meteo elevation data (Copernicus DEM) and OpenStreetMap data, (c) OpenStreetMap contributors, ODbL.
-- Site layout is based on the museum's public visitor map; the model is an unofficial, provisional reconstruction.
+- Earlier builds (before 2026-11-27) took the terrain and layout from the reeaki.com photo of the museum's "Fort Relics" visitor map, and before that from Open-Meteo elevation (Copernicus DEM) and OpenStreetMap data, (c) OpenStreetMap contributors, ODbL. The current model uses neither.
+- The model is an unofficial, provisional reconstruction; positions not confirmed on site are marked provisional.
 
 # Audio
-Hotspot narration is synthetic speech generated offline with Kokoro-82M (Apache-2.0, https://huggingface.co/hexgrad/Kokoro-82M), voice `bf_emma` (British English), from the scripts in `content/narration/` using `content/make_narration.py`. Rerun that script to change the voice.
+Hotspot narration is synthetic speech generated offline with Kokoro-82M (Apache-2.0, https://huggingface.co/hexgrad/Kokoro-82M), voice `bf_emma` (British English), from the scripts in `content/narration/<site>/` using `content/make_narration.py --site <site>`. Rerun that script to change the voice.
 
 ## Materials and sky
 - PBR materials for buildings and ground (2k in the desktop model, 1k in the phone model): [Poly Haven](https://polyhaven.com), CC0. `forest_leaves_02`, `concrete_layers_02`, `concrete_floor_02`, `mossy_rock`, `asphalt_02`, `rusty_metal_02` (Rob Tuytel); `red_laterite_soil_stones`, `worn_mossy_plasterwall`, `mossy_stone_wall`, `rusty_metal_03` (Amal Kumar); `concrete_wall_006`, `weathered_planks` (Dario Barresi, Dimitrios Savva); `corrugated_iron` (Jenelle van Heerden, Dimitrios Savva); `worn_plaster_wall` (Dimitrios Savva). These replaced the earlier ambientCG (CC0) materials.

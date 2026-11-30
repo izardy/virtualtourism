@@ -2,9 +2,11 @@
 
 Walk real heritage sites in 3D and VR. First destination: **Muzium Perang Penang** (the Penang War Museum), a 1930s British coastal fort that locals call *Bukit Hantu*, Ghost Hill. Built for **Kiroween 2026, Costume Contest** (a polished, haunting UI that supports the app), with Kiro.
 
-Explore on a phone, in a desktop browser, or through a Google Cardboard headset (WebXR where available). Night mode with a lantern, fireflies and fog is on by default; a day toggle is in the HUD.
+Explore on a phone, in a desktop browser, or through a Google Cardboard headset (WebXR where available). Night mode with a head lamp, fireflies, fog and night sounds is on by default; the HUD toggles day/night, the lamp (key L) and the sound. The visit opens with a flight from above the hill down to the gate, with a spoken welcome.
 
-> The 3D tour is an **unofficial, provisional reconstruction** from the museum's public visitor map, licensed photos and open data. It is not affiliated with the museum. Ghost stories are presented as folklore; the prisoners' suffering was real and the site is treated as a memorial.
+The platform is multi-destination: each place is one site name, one build settings file and one app module (see [Adding a destination](#adding-a-destination)).
+
+> The 3D tour is an **unofficial, provisional reconstruction**, built from a digital twin of the site (public Street View observation, SRTM elevation calibrated against it, the museum's sketch map, and hand-made Blender models), licensed photos and open data. It is not affiliated with the museum. Ghost stories are presented as folklore; the prisoners' suffering was real and the site is treated as a memorial.
 
 ## Run it
 
@@ -14,7 +16,7 @@ pip install -r requirements.txt
 python app.py                                          # http://localhost:5000  (PORT=5055 python app.py if 5000 is busy)
 ```
 
-On first start it creates `instance/virtualtourism.db` (SQLite) and seeds Muzium Perang Penang with 10 hotspots. No Node is needed to run; the compiled CSS and the vendored Three.js are committed.
+On first start it creates `instance/virtualtourism.db` (SQLite) and seeds every destination in `app/destinations/` (today: Muzium Perang Penang with 10 hotspots). After changing a destination module, push it into the database with `flask --app app sync-destinations` (adds or updates, never deletes). No Node is needed to run; the compiled CSS and the vendored Three.js are committed.
 
 Sign in: with no OAuth keys configured, use **Continue as demo visitor**. To open the admin panel as a judge, set `DEMO_ADMIN_KEY=<secret>` and visit `/login-demo-admin?key=<secret>`.
 
@@ -24,12 +26,12 @@ Sign in: with no OAuth keys configured, use **Continue as demo visitor**. To ope
 |---|---|
 | Pages | Landing, explore with name search, destination details with gallery and VR badge, 3D viewer, profile, admin |
 | Two ways to explore | **Explore on your own** (full control) or the **Guided night tour** (about 8 minutes): a narrator walks a computed route through all ten stories and you only look around. Switch any time from the HUD. Best for VR |
-| 3D viewer | First-person walking (WASD or arrows, Shift to run), mouse look, touch joystick plus drag-look, double-click or double-tap teleport, wall collisions, ground following |
-| Hotspots | 10 glowing markers with story, photo, facts and spoken narration; progress counter; "Places" drawer teleports to any hotspot or any of the 57 map locations |
+| 3D viewer | First-person walking (WASD or arrows, Shift to run), mouse look, touch joystick plus drag-look, double-click or double-tap teleport, wall collisions, ground following, crouching through crawl passages and climbing ladders; rooms and tunnels get darker inside |
+| Hotspots | 10 glowing markers with story, photo, facts and spoken narration; progress counter; "Places" drawer teleports to any hotspot or any of the 75 map locations |
 | VR | `Enter VR Experience`: WebXR immersive-vr (controllers: trigger to teleport or select, thumbsticks to move) or split-screen Cardboard mode with gyroscope head tracking, gaze selection and tap-to-walk |
 | Auth | Google, Microsoft, GitHub via Authlib (shown only when keys are set), plus demo login. Users auto-register |
 | Admin | Add or edit destinations, upload GLB models, images and audio, create hotspots, CSRF-protected |
-| Performance | 35 MB Draco+WebP desktop model (2K textures) and a 17 MB phone model (1K textures), instanced interior props, adaptive pixel ratio, lazy images |
+| Performance | 36.5 MB Draco+WebP desktop model (2K textures, 40 MB budget) and a 19.3 MB phone model (1K textures), sign lettering kept sharp, instanced interior props, distance culling, adaptive pixel ratio, lazy images |
 
 Guided tour: pick it on the start screen or open `/viewer/1?mode=guided` (free mode: `?mode=free`, VR: add `&vr=1`). Outside VR the guide walks at 2 m/s and turns the view toward the route unless you are looking around; in VR (WebXR or Cardboard) it hops between stops with soft fades for comfort. Prev, Pause and Next sit at the bottom; the story panel and narration open at every stop. Tap the screen in Cardboard to pause.
 
@@ -48,22 +50,49 @@ app/            Flask package: models, routes (main, auth, user, admin, api), se
 app/templates/  base, index, explore, destination, viewer, profile, admin, 404
 app/static/     css (Tailwind source + build), js (SceneManager, ModelLoader, CameraController, MovementSystem,
                 HotspotManager, VRController, GuidedTour, viewer.js; vendor/ = three.js r170 + Draco), models/, images/, audio/, data/
-blender/        scripts that build and export the 3D model (see blender/README.md); raw assets are not in the repo
-content/        narration scripts and `make_narration.py` (Kokoro voice); reference/ holds research notes (large third-party media is git-ignored)
+blender/        sites/<site>.py (one build settings file per destination), scripts/ (twin -> web model pipeline, see
+                blender/README.md), penang_war_museum/ (copy of the Penang digital twin; .blend files and imagery git-ignored),
+                reproduce.md (how the twin is made)
+content/        narration/<site>/ texts, make_narration.py (Kokoro voice), make_ambience.sh (night sounds)
+reference/      <site>/ research notes per destination (large third-party media is git-ignored)
 .kiro/          specs, steering, hooks and MCP config used to build this project
 ```
 
 Rebuild the CSS after template changes: `npx tailwindcss@3 -c tailwind.config.js -i app/static/css/src.css -o app/static/css/app.css --minify` (a Kiro hook does this on save).
 
 ## Built with Kiro
-- **Specs:** `.kiro/specs/{core,auth,db,admin,blender,content,ui,user}` hold requirements, design and tasks for each part.
-- **Steering:** project context (always on), Blender workflow (loads when working on model files), a reusable web-research prompt (manual).
+- **Specs:** `.kiro/specs/{core,auth,db,admin,blender,content,ui,user,destinations}` hold requirements, design and tasks for each part (`destinations/tasks.md` has a task template per new place).
+- **Steering:** project context and the new-destination process (always on), digital-twin rules (load for `blender/**`), Blender workflow (load for model files), a reusable web-research prompt and the process log (manual).
 - **MCP:** a live Blender connection built the 3D model and checked it visually; an OpenStreetMap server was used for geocoding.
 - **Hooks:** rebuild Tailwind CSS on save; warn when the exported GLB exceeds the 40 MB budget.
 - **Agentic research:** licensed photos, map data and elevation data were gathered and credited by the agent; see `reference/muzium_perang/NOTES.md` and `app/static/images/CREDITS.md`.
 
 ## Credits and licences
-Code: MIT (`LICENSE`). Photos: Wikimedia Commons, CC BY 4.0 / CC BY-SA 4.0 (`app/static/images/CREDITS.md`). 3D props and textures: Poly Haven (CC0). Terrain: Open-Meteo / Copernicus DEM. Coastline and roads: OpenStreetMap contributors (ODbL). Three.js: MIT. Narration audio: synthetic speech from Kokoro-82M (Apache-2.0), voice `bf_emma`, generated from `content/narration/` by `content/make_narration.py`.
+Code: MIT (`LICENSE`). Photos: Wikimedia Commons, CC BY 4.0 / CC BY-SA 4.0 (`app/static/images/CREDITS.md`). 3D props and textures: Poly Haven (CC0). Terrain: SRTM 30 m (NASA, public domain, via OpenTopoData), calibrated against Street View altitudes. Street View and satellite imagery were used only as visual reference and are not shipped. Three.js: MIT. Narration audio: synthetic speech from Kokoro-82M (Apache-2.0), voice `bf_emma`, generated from `content/narration/<site>/` by `content/make_narration.py --site <site>`.
 
-## Regenerating the guided tour
-The route is computed from the real 3D model: run `blender/scripts/build_tour_paths.py` in Blender after `twin_build.py` and `place_props.py` (`twin_pipeline.py` runs them all). It writes `app/static/data/muzium_perang_tour.json` (A* on a 1.5 m grid with wall, slope and sea checks; the observation post stairs are routed by hand). Re-run it whenever the model or hotspot positions change. Intro and outro narration live in `content/narration/muzium_perang/tour-intro.txt` and `tour-outro.txt`.
+## Rebuilding the 3D model and the guided tour
+The model comes from the site's digital twin (made in Blender, method in `blender/reproduce.md`, copied into `blender/`
+with `sh ~/Desktop/blender/sync_with_virtualtourism.sh`). One command builds the web scene, places the Poly Haven trees
+and props, exports the desktop and phone models, computes the guided tour and copies the map labels into the app:
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python blender/scripts/twin_pipeline.py -- --site muzium_perang
+VT_SITE=muzium_perang sh blender/scripts/optimize_glb.sh && VT_SITE=muzium_perang sh blender/scripts/optimize_glb.sh mobile
+```
+
+The tour route (`app/static/data/<site>_tour.json`) is A* on a 0.5 m grid over the real model, with wall, slope and sea
+checks; stops behind doorways narrower than 1 m get a hand-set approach from the site file (Penang: the #29 escape
+route). Re-run the pipeline whenever the twin or a hotspot position changes. Intro and outro narration live in
+`content/narration/<site>/tour-intro.txt` and `tour-outro.txt`.
+
+## Adding a destination
+Follow `.kiro/steering/new-destination.md` (Kiro loads it in every session) and track the work with the task template in
+`.kiro/specs/destinations/tasks.md`. In short, pick one site name (e.g. `kellis_castle`) and add:
+1. research in `reference/<site>/` (`#fill-reference-content`),
+2. a digital twin of the site (`blender/reproduce.md` section 12, Kellis Castle is its worked example), synced with
+   `sync_with_virtualtourism.sh <twin_folder> <site>`,
+3. `blender/sites/<site>.py` (copy of the Penang file: twin paths, spawn, which twin point each story stands at, tour
+   order, audio), then build with `--site <site>`,
+4. narration in `content/narration/<site>/`, story images in `app/static/images/hotspots/<site>/`,
+5. `app/destinations/<site>.py` (destination, hotspots, viewer wording), listed in `ALL`, then
+   `flask --app app sync-destinations`.
