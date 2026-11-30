@@ -38,3 +38,7 @@ blender/penang_war_museum/museum_survey/*.svg
 blender/penang_war_museum/museum_survey/tools/sketch.jpg
 blender/penang_war_museum/museum_survey/tools/overlay.svg
 blender/penang_war_museum/museum_survey/tools/__pycache__/
+
+# Original prompts: kept locally, not published
+appgenprompt.md
+masterprompt.md
