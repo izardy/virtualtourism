@@ -1,4 +1,4 @@
-"""Guided tour routes for Muzium Perang Penang (run inside Blender after build_muzium.py + place_props.py).
+"""Guided tour routes for Muzium Perang Penang (run inside Blender after twin_build.py + place_props.py).
 
 For every stop of the tour it runs A* on a 1.5 m grid over the real model (ray casts against the terrain/floors for
 height and slope, against struct_* meshes for walls), then straightens the route with line-of-sight checks.

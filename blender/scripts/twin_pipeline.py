@@ -6,7 +6,8 @@
 Steps: twin_build.py (scene from blender/penang_war_museum) -> place_props.py (Poly Haven trees, understory, rocks)
 -> export_muzium.py (desktop GLB) -> build_tour_paths.py (guided-tour routes) -> export_mobile.py (phone GLB).
 """
-import time
+import time, bpy
+bpy.context.preferences.filepaths.save_version = 0   # no 400 MB muzium_perang.blend1 backup on every build
 R = "/Users/izardy/Documents/virtualtourism/blender/scripts/"
 for f in ("twin_build.py", "place_props.py", "export_muzium.py", "build_tour_paths.py", "export_mobile.py"):
     t = time.time()

@@ -1,6 +1,6 @@
 """Export the phone version of the Muzium Perang model: blender/out/muzium_perang_mobile_raw.glb.
 
-Run inside Blender after build_muzium.py, place_props.py, export_muzium.py (and build_tour_paths.py).
+Run inside Blender after twin_build.py, place_props.py, export_muzium.py (and build_tour_paths.py).
 Then optimize with: sh blender/scripts/optimize_glb.sh mobile
 
 Differences from the desktop model (same layout, hotspots, markers and walkable meshes):

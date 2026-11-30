@@ -1,16 +1,14 @@
-"""Shared scene materials for the Muzium Perang builders (exec'd by build_muzium.py and twin_build.py).
-Needs ROOT and TEX in the caller's globals. Poly Haven (CC0) and ambientCG (CC0) PBR materials, the tile sizes used by
+"""Shared scene materials for the Muzium Perang web scene (exec'd by twin_build.py).
+Needs ROOT and TEX in the caller's globals. Poly Haven (CC0) PBR materials, the tile sizes used by
 uv_box(), and uv_box() itself (box-projected UVs in metres)."""
 import bpy, os
 
 # ---------------------------------------------------------------- materials
-ACG = ROOT + "/blender/assets/ambientcg"
-ACG2 = ROOT + "/blender/assets/ambientcg2k"      # 2K sets (fetch_ambientcg.py 2K); used when present
 PH2 = ROOT + "/blender/assets/polyhaven/textures_2k"   # Poly Haven building/ground materials at 2k (fetch_polyhaven.py);
                                                         # export_mobile.py swaps them for the textures_1k copies
 
 def make_mat(name, folder=None, tint=None, rough=0.9, color=(0.5, 0.5, 0.5, 1), metal=0.0, emit=None):
-    """PBR material from a Poly Haven folder (textures_2k/<id> or textures/<id>) or an ambientCG folder (ambientcg/<id>); or a flat colour."""
+    """PBR material from a Poly Haven folder (textures_2k/<id>, else textures/<id>), or a flat colour."""
     m = bpy.data.materials.new(name)
     try: m.use_nodes = True
     except Exception: pass
@@ -22,13 +20,11 @@ def make_mat(name, folder=None, tint=None, rough=0.9, color=(0.5, 0.5, 0.5, 1), 
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     bsdf.inputs["Roughness"].default_value = rough; bsdf.inputs["Metallic"].default_value = metal
     if folder:
-        acg = os.path.isdir(os.path.join(ACG, folder)) or os.path.isdir(os.path.join(ACG2, folder))
-        if acg: d = os.path.join(ACG2, folder) if os.path.isdir(os.path.join(ACG2, folder)) else os.path.join(ACG, folder)
-        else: d = os.path.join(PH2, folder) if os.path.isdir(os.path.join(PH2, folder)) else os.path.join(TEX, folder)
+        d = os.path.join(PH2, folder) if os.path.isdir(os.path.join(PH2, folder)) else os.path.join(TEX, folder)
         fs = sorted(os.listdir(d))
         def tex(ph_key, acg_key, nonc):
             keys = ("_diff_", "_diffuse_") if ph_key == "diff" else ("_%s_" % ph_key,)
-            f = next((x for x in fs if (x.endswith("_%s.jpg" % acg_key) if acg else any(k in x for k in keys))), None)
+            f = next((x for x in fs if any(k in x for k in keys)), None)
             if not f: return None
             n = nt.nodes.new("ShaderNodeTexImage"); n.image = bpy.data.images.load(os.path.join(d, f), check_existing=True)
             if nonc: n.image.colorspace_settings.name = "Non-Color"

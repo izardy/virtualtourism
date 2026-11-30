@@ -109,7 +109,7 @@ Request: "instead of sign in button use continue as demo vistior at the header, 
 
 - **Header, signed out** (`base.html`): "Continue as demo visitor" (primary button, `auth.login_demo`; shown when `DEMO_LOGIN` is on). Each configured OAuth provider gets a small "Sign in with Google/Microsoft/GitHub" text link beside it, so OAuth stays reachable on servers that have keys. Locally none are configured, so only the demo button shows.
 - **Header, signed in:** unchanged (avatar and name linking to the profile, Sign out).
-- **Landing hero:** the "Sign in to save your profile" glass box (`#signin`) is removed. `_login_buttons.html` is no longer included anywhere.
+- **Landing hero:** the "Sign in to save your profile" glass box (`#signin`) is removed. `_login_buttons.html` is no longer included anywhere (file removed 2026-11-30).
 - **Checked:** headless Edge, desktop and phone (inside the Menu panel); the demo button signs in and lands on `/profile`, and the header then shows "Demo Traveller" and Sign out. No console errors.
 
 ## As built: welcome voice during the opening flight (2026-11-29)

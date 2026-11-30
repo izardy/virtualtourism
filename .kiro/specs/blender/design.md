@@ -69,7 +69,7 @@ Load the placeholder and an optimized sample in desktop Chrome and Android Chrom
 `build_tour_paths.py` (run after `build_muzium.py` and `place_props.py` on the live scene) merges the ground meshes (`ground_terrain`, `floor_*`) and the colliders (`struct_*`) into two BVH trees and writes `app/static/data/muzium_perang_tour.json`. The runtime movement rules are mirrored exactly (slope limit 0.35 m + 1.1 per metre, wall rays, sea level) so that every route is walkable in the viewer. The goal test also checks height (within 3 m) so that the hill above a tunnel does not count as reaching a shaft. The observation post gained a 1.4 m gap in its east rail so that the stairs lead onto the platform. Re-run the script after any model change.
 
 ## As built: realism pass 2 (2026-11-25)
-- Budget raised to 40 MB at the user's request; textures now 2K (ambientCG 2K sets in `blender/assets/ambientcg2k/`, `fetch_ambientcg.py 2K`), `optimize_glb.sh` resizes to 2048. Result 37 MB, about 760k triangles with instances.
+- Budget raised to 40 MB at the user's request; textures now 2K (then ambientCG 2K sets; replaced by Poly Haven, and the ambientCG files and fetcher were removed on 2026-11-30), `optimize_glb.sh` resizes to 2048. Result 37 MB, about 760k triangles with instances.
 - `building()`: two-sheet corrugated roof with eaves, fascia boards, gutters, downpipes and gable end walls; glazed windows with frames, mullion and transom (about 18% lit warm at night); corner pilasters; open door leaf inside; walkable door step; a bulb and a Poly Haven `industrial_wall_lamp` over each door (positions in `blender/out/fixtures.json`).
 - Ticket building: lean-to canopy on timber posts. The entrance gate no longer reserves its own terrain pad (it buried the ticket building's east door); the Poly Haven iron gate leaves stand open beside the pillars.
 - Trees: Poly Haven `island_tree_01/02` thinned by `thin_tree.py`. 38 background trees keep about 20% of the leaves (cards 1.9x, 13-18k triangles); 6 hero trees by the entrance gate and the weapons, prison, memorial and command-centre stops keep 50% (cards 1.3x) and a 24k-triangle trunk (54k triangles each). About 1.05M triangles drawn in total. ModelLoader forces leaf materials to alpha test and double-sided.
@@ -284,7 +284,7 @@ Request: "copy reproduce.md and other folder there and paste it into our virtual
   - Checks:
     - The float, chunk, full-tour, phone, desktop and opening-flight checks pass with no console errors.
     - A new gate walk check (`door_twin.mjs`) walks from the spawn through the gate passage to 13.5 m inside.
-- **Evaluation of the old approach (`build_muzium.py` + `extract_reeaki.py` + `user_models.py`):** no longer needed to build the app's model.
+- **Evaluation of the old approach (`build_muzium.py` + `extract_reeaki.py` + `user_models.py`):** no longer needed to build the app's model. **Removed 2026-11-30** (with `fetch_ambientcg.py`, `blender/user_models/` and the map data `reeaki_layout.json`, `site_layout.json`, `osm_context.json`, `elevation_grid.json`); the sections above that describe them are history. git keeps the files.
   - **Better in the twin:** the surveyed positions (±3–6 m), the calibrated terrain and the hand-modelled entrance (the same model as the user's) replace the sketch-map layout and the sketch-derived heights.
   - **Still needed:** `place_props.py`, `thin_tree.py`, `scene_lib.py`, `export_muzium.py`, `export_mobile.py`, `build_tour_paths.py`, `optimize_glb.sh` and `fetch_polyhaven.py`.
   - **Only in the old build:**

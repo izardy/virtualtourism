@@ -1,6 +1,6 @@
 """Build the web scene from the Penang War Museum digital twin (blender/penang_war_museum, see blender/reproduce.md).
 
-Replaces build_muzium.py as the first step of the pipeline (2026-11-27). Run in background Blender through
+First step of the pipeline (replaced the old sketch-map builder build_muzium.py on 2026-11-27; that was removed 30 Nov). Run in background Blender through
 twin_pipeline.py, or inside Blender:
     exec(open("/Users/izardy/Documents/virtualtourism/blender/scripts/twin_build.py").read())
 

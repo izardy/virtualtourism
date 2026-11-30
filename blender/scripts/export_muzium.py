@@ -1,4 +1,4 @@
-"""Export the Muzium Perang scene to GLB (run inside Blender after build_muzium.py and place_props.py).
+"""Export the Muzium Perang scene to GLB (run inside Blender after twin_build.py and place_props.py).
 
 Writes blender/out/muzium_perang_raw.glb. Optimize afterwards with blender/scripts/optimize_glb.sh.
 Excludes: TEMPLATES collection (hidden), preview camera, lights.

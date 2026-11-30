@@ -1,4 +1,4 @@
-"""Muzium Perang Penang: props and vegetation (run after build_muzium.py).
+"""Muzium Perang Penang: props and vegetation (run after twin_build.py).
 
 Poly Haven (CC0) models are scan-quality (up to millions of triangles), so each prop is decimated to a small budget
 and placed as linked duplicates. Trees are Poly Haven island trees thinned to about 10k triangles by thin_tree.py.
@@ -180,11 +180,7 @@ if TWIN:
     def cover_at(x, y):
         z = ground_z(x, y); return 2 if (z is not None and z > SEA_Z + 2.0) else 0
 else:
-    RK = _json.load(open(ROOT + "/reference/sitemap/reeaki_layout.json")); _RH = RK["height"]
-    def cover_at(x, y):
-        i = int(round((x - _RH["e0"]) / _RH["step"])); j = int(round((y - _RH["n0"]) / _RH["step"]))
-        if not (0 <= i < _RH["ne"] and 0 <= j < _RH["nn"]): return 0
-        return _RH["cover"][j * _RH["ne"] + i]
+    raise SystemExit("place_props.py needs the scene from twin_build.py (the old sketch-map builder was removed 30 Nov 2026)")
 
 TREES_AT = []
 
@@ -331,7 +327,7 @@ def at(prefix, dx, dy, dz=0.0, rot=0.0, scale=1.0, key=None):
     c_, s_ = math.cos(br), math.sin(br); dx, dy = dx * c_ - dy * s_, dx * s_ + dy * c_; rot += br
     return put(tpl_, b.x + dx, b.y + dy, z + 0.15, rot, scale)
 
-# (the guns in the pits are built in build_muzium.py; the Poly Haven cannon lost its shape when decimated)
+# (the guns in the pits come from the twin; the Poly Haven cannon lost its shape when decimated)
 for dx, dy in ((-2, 0), (0, 0.6), (2, -0.6)): at("loc_35_", dx, dy, 0, random.uniform(0, 1), 1.0, "wooden_military_crate")
 at("loc_35_", -3.0, 1.5, 0, 0.3, 1.0, "ammo_box"); at("loc_35_", -2.5, 1.7, 0, 0.1, 1.0, "ammo_box")
 for dx in (-3.0, 3.0): at("loc_10_", dx, -1.5, 0, 0.0, 1.0, "wooden_military_crate")
@@ -349,7 +345,7 @@ for pref, dx, dy, sc in (("loc_24_", 2.6, 2.2, 1.5), ("loc_24_", -2.4, -2.0, 1.3
     at(pref, dx, dy, 0, random.uniform(0, 6.28), sc, "root_cluster_01")
 
 # ---- room fit-out with the phone-friendly Poly Haven set (2026-11-27). Local x runs along the building, the door is in
-# the end wall at local x = door * w/2 (door property written by build_muzium.py); B = -door is the back of the room.
+# the end wall at local x = door * w/2 (door property written by the scene builder); B = -door is the back of the room.
 _locdoor = {o.name: int(o.get("door", 0)) for o in bpy.data.objects if o.name.startswith("loc_")}
 def back(prefix): d_ = next((v for k, v in _locdoor.items() if k.startswith(prefix)), 0); return -d_ if d_ else 1
 B = back("loc_03_")    # office & R&D (9 x 6, exhibition case in the middle): officer's desk and a bookcase at the back
@@ -397,7 +393,7 @@ for _ in range(400):
     if gz is not None and gz > SEA_Z - 1.5: continue
     put(A["ocean_buoy"], x, y, SEA_Z - 0.6, random.uniform(0, 6.28), 1.0, "ocean_buoy"); n_buoy += 1
 
-# ---- caged wall lamps over every door (positions written by build_muzium.py)
+# ---- caged wall lamps over every door (positions in fixtures.json; the twin writes none)
 import json
 FIX = json.load(open(ROOT + "/blender/out/fixtures.json"))
 if "industrial_wall_lamp" in A:
