@@ -6,6 +6,11 @@ Explore on a phone, in a desktop browser, or through a Google Cardboard headset 
 
 The platform is multi-destination: each place is one site name, one build settings file and one app module (see [Adding a destination](#adding-a-destination)).
 
+| Destination | Status |
+|---|---|
+| Muzium Perang Penang, Batu Maung, Penang | Live: 10 stories, guided night tour |
+| Kellis Castle, Batu Gajah, Perak | Planned (worked example in `.kiro/specs/destinations/tasks.md`) |
+
 > The 3D tour is an **unofficial, provisional reconstruction**, built from a digital twin of the site (public Street View observation, SRTM elevation calibrated against it, the museum's sketch map, and hand-made Blender models), licensed photos and open data. It is not affiliated with the museum. Ghost stories are presented as folklore; the prisoners' suffering was real and the site is treated as a memorial.
 
 ## Run it
