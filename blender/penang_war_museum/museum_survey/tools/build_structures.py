@@ -12,6 +12,7 @@ from terrain import z_model
 import pillboxes
 import memorial
 import relic_details as rd
+from sv_props import site_map_panel, flag_parts, flag_faces, done_parts, poster, FLAG_KINDS
 
 args = sys.argv[sys.argv.index("--") + 1:]
 TARGET = args[0]
@@ -43,14 +44,21 @@ def info_board(col, parent, name, loc, rot_z, w=0.8, h=0.6, mat=None, z0=0.0):
 
 # =============================================================== B17 gun emplacement
 def gun_emplacement():
+    """B17 as the 2017 Photo Sphere shows it (P17-P17d, taken from the south rim, beside the trench mouth) and as the survey
+    describes it (section 3, B17): the sunken trench and the grilled ready-use shelters lie on the REAR (south) side; the
+    magazine block with the red lattice window, the cracked retaining wall, the steps and the timber lookout hut lie to the
+    west-north-west; to the east the parapet looks onto bare rock, a lamp post and the forest. Until 3 Dec 2026 the trench
+    and shelters faced east and the hut south-east. Local frame: +x west, +y south (twin frame, rot 0)."""
     top = collection("PWM_B17_GunEmplacement")
     x, y, rot = loc_of("B17")
     rt = root(top, "B17_GunEmplacement_Root", x, y, rot)
     C = pal["concrete"]
-    # apron: square concrete mass (top z=0, bottom -1.5) with the circular gun pit (r 4.25) and a rear trench gap
+    GAP_C = 90.0                                         # trench mouth: local angle of south (+y)
+    def L_(a, r): return (r * math.cos(R(a)), r * math.sin(R(a)))
+    # apron: square concrete mass (top z=0, bottom -1.5) with the circular gun pit (r 4.25) and the trench gap
     apron = Part(top, "B17_Apron_Concrete", C, rt)
     bm = apron.bm; rin, half, z0, z1 = 4.25, (10.0, 8.0), -1.5, 0.0
-    gap = (169.0, 191.0)
+    gap = (GAP_C - 11.0, GAP_C + 11.0)
     angs = sorted(set([i * 360 / 96 for i in range(96)] + [math.degrees(math.atan2(sy * half[1], sx * half[0])) % 360 for sx in (-1, 1) for sy in (-1, 1)] + list(gap)))
     angs = [a for a in angs if not (gap[0] < a < gap[1])]
     i0 = angs.index(gap[1]); angs = angs[i0:] + angs[:i0]          # start right after the gap, end at its start
@@ -67,14 +75,13 @@ def gun_emplacement():
         bm.faces.new((IB[k], IB[k + 1], IT[k + 1], IT[k])); bm.faces.new((OT[k], OT[k + 1], OB[k + 1], OB[k]))
     for k in (0, len(angs) - 1):
         bm.faces.new((IT[k], OT[k], OB[k], IB[k]))
-    # trench side walls + fill between the walls and the gap wedge (trench floor at -1.1)
-    for sy in (-1, 1):
-        apron.box((5.75, 1.2, 1.5), (-7.125, sy * 1.4, -0.75))
+    apron.box((1.2, 5.75, 1.5), (-1.4, 7.125, -0.75))     # east trench wall (the shelters form the west side)
     ap = apron.done()
-    # parapet (about 300 deg, open to the rear trench)
+    # parapet (about 310 deg, open to the trench) with a thick rounded coping (P17: a rounded, stained lip)
     par = Part(top, "B17_Parapet", C, rt, smooth=True)
-    par.ring(4.25, 4.85, 0.0, 0.85, 205, 515, seg=96)
-    par.ring(4.32, 4.78, 0.85, 0.98, 205, 515, seg=96)       # rounded-ish coping
+    par.ring(4.25, 4.85, 0.0, 0.85, GAP_C + 25, GAP_C + 335, seg=96)
+    par.ring(4.3, 4.8, 0.85, 0.95, GAP_C + 25, GAP_C + 335, seg=96)
+    par.ring(4.38, 4.72, 0.95, 1.02, GAP_C + 25, GAP_C + 335, seg=96)
     par.done()
     # pit floor, pivot plinth, racer ring, holdfast bolts
     fl = Part(top, "B17_PitFloor", pal["concrete_dark"], rt); fl.cyl(4.25, 0.05, (0, 0, -1.125), seg=64); fl.done()
@@ -86,10 +93,10 @@ def gun_emplacement():
         st.cyl(0.04, 0.14, (1.02 * math.cos(a), 1.02 * math.sin(a), -0.63), seg=8)
     st.done()
     cap = Part(top, "B17_CentralPivotCap", M("RustRed", (0.35, 0.12, 0.06), 0.6, 0.3), rt); cap.cyl(0.28, 0.22, (0, 0, -0.6)); cap.done()
-    # ammunition recesses in the pit wall + steel grilles
+    # ammunition recesses in the pit wall + steel grilles (none in the trench mouth, none behind the plate)
     rec = Part(top, "B17_AmmoRecesses_dark", pal["dark"], rt)
     gr = Part(top, "B17_AmmoRecess_Grilles", pal["grille"], rt)
-    for ang in (35, 80, 125, 280, 325):
+    for ang in (20, 145, 240, 285, 330):
         a = R(ang); cx, cy = 4.2 * math.cos(a), 4.2 * math.sin(a)
         rec.box((0.35, 0.9, 0.8), (cx, cy, -0.55), (0, 0, a))
         for k in range(5):
@@ -97,64 +104,98 @@ def gun_emplacement():
             gr.box((0.03, 0.025, 0.8), (cx - 0.19 * math.cos(a) - off * math.sin(a), cy - 0.19 * math.sin(a) + off * math.cos(a), -0.55), (0, 0, a))
         gr.box((0.03, 0.9, 0.03), (cx - 0.19 * math.cos(a), cy - 0.19 * math.sin(a), -0.2), (0, 0, a))
     rec.done(); gr.done()
-    # rear sunken trench floor + ready-use magazine / shelter block with grilled openings
-    tr = Part(top, "B17_RearTrench_Floor", pal["concrete_dark"], rt); tr.box((5.9, 1.7, 0.05), (-7.1, 0, -1.125)); tr.done()
+    # rear (south) sunken trench + the row of grilled ready-use shelters along its west side under a planted earth roof (P17c)
+    tr = Part(top, "B17_RearTrench_Floor", pal["concrete_dark"], rt); tr.box((1.7, 5.9, 0.05), (0, 7.1, -1.125)); tr.done()
     mag = Part(top, "B17_ReadyMagazine_Block", C, rt)
-    mag.box((5.0, 6.0, 2.7), (-12.4, 0, 0.2))
+    mag.box((3.2, 6.4, 2.6), (2.4, 7.4, 0.15))
     mag.done()
     mo = Part(top, "B17_ReadyMagazine_Openings", pal["dark"], rt)
     mg = Part(top, "B17_ReadyMagazine_Grilles", pal["grille"], rt)
-    for yy in (-1.8, 0, 1.8):
-        mo.box((0.1, 1.0, 1.3), (-9.88, yy, -0.25))
+    for yy in (5.4, 7.4, 9.4):
+        mo.box((0.1, 1.0, 1.3), (0.78, yy, -0.45))
         for k in range(6):
-            mg.box((0.03, 0.025, 1.3), (-9.82, yy - 0.42 + k * 0.17, -0.25))
+            mg.box((0.03, 0.025, 1.3), (0.72, yy - 0.42 + k * 0.17, -0.45))
     mo.done(); mg.done()
-    mound = Part(top, "B17_EarthCover", pal["earth"], rt, smooth=True); mound.sphere(1, (-12.4, 0, 1.4), (2.8, 3.4, 0.9)); mound.done()
-    # steps up to the upper terrace, terrace, retaining wall
+    mound = Part(top, "B17_EarthCover", pal["earth"], rt, smooth=True); mound.sphere(1, (2.6, 7.4, 1.35), (2.0, 3.6, 0.75)); mound.done()
+    pl_ = Part(top, "B17_EarthCover_Planting", pal["leaves"], rt, smooth=True)       # ferns and shrubs on the shelter roof
+    for k, (dx, dy) in enumerate(((1.8, 5.2), (3.2, 6.3), (2.2, 7.6), (3.4, 8.8), (2.0, 9.6), (2.9, 4.6))):
+        pl_.sphere(0.45 + 0.1 * (k % 3), (dx, dy, 1.8), (1.2, 1.0, 0.7), 1)
+    pl_.done()
+    # west-north-west group (P17d): steps up from the apron, the terrace with its cracked retaining wall and railing and the
+    # 2026 lean-to; built in the old frame and turned as one piece so the steps start beside the parapet
+    GRP = R(-112.0)
     stp = Part(top, "B17_Steps", C, rt)
     for i in range(6):                                   # start outside the parapet ring (r 4.85), climb to the terrace edge
         stp.boxz((1.4, 0.25, 0.3 * (i + 1)), (-2.3, 5.1 + i * 0.25, 0))
-    stp.done()
-    ter = Part(top, "B17_UpperTerrace", C, rt); ter.boxz((15, 6, 1.8), (-8.5, 9.5, 0)); ter.done()
-    rw = Part(top, "B17_RetainingWall_Cracked", C, rt); rw.boxz((10, 0.5, 2.6), (-11, 6.6, 0)); rw.done()
-    rail = Part(top, "B17_TerraceRailing", pal["steel"], rt)
+    ter = Part(top, "B17_UpperTerrace", C, rt); ter.boxz((15, 6, 1.8), (-8.5, 9.5, 0))
+    rw = Part(top, "B17_RetainingWall_Cracked", C, rt); rw.boxz((10, 0.5, 2.6), (-11, 6.6, 0))
+    rail = Part(top, "B17_TerraceRailing", M("RailingGreen", (0.05, 0.22, 0.1), 0.5, 0.4), rt)     # P17d: green-painted iron
     for i in range(9):
         rail.rod((-15 + i * 1.1, 6.6, 1.8), (-15 + i * 1.1, 6.6, 2.8), 0.025)
-    rail.rod((-15, 6.6, 2.8), (-6.2, 6.6, 2.8), 0.025); rail.done()
-    # timber lookout hut on the terrace
+    rail.rod((-15, 6.6, 2.8), (-6.2, 6.6, 2.8), 0.025)
+    lt = Part(top, "B17_2026_TerraceLeanToShed", pal["timber"], rt)
+    for dx in (-15.2, -12.6):
+        for dy in (7.2, 11.8): lt.boxz((0.12, 0.12, 2.6 if dy > 9 else 2.2), (dx, dy, 1.8))
+    lr = Part(top, "B17_2026_LeanToRoof", pal["zinc"], rt); lr.quad([(-15.6, 6.8, 4.0), (-12.2, 6.8, 4.0), (-12.2, 12.2, 4.5), (-15.6, 12.2, 4.5)])
+    from mathutils import Matrix as _Mx
+    for prt in (stp, ter, rw, rail, lt, lr):
+        bmesh.ops.rotate(prt.bm, verts=prt.bm.verts, cent=(0, 0, 0), matrix=_Mx.Rotation(GRP, 3, 'Z'))
+        prt.done()
+    # magazine block with the red lattice window and the tall cracked back wall, 8 m to the WNW (P17, P17d)
+    lbx, lby = L_(-30.0, 8.0); lrot = R(-30.0)
+    lb = Part(top, "B17_LatticeMagazine_Block", C, rt)
+    lb.boxz((2.6, 3.2, 2.5), (lbx, lby, -0.05), (0, 0, lrot))
+    bw = (lbx + 1.9 * math.cos(lrot), lby + 1.9 * math.sin(lrot))
+    lb.boxz((0.4, 5.5, 3.6), (bw[0], bw[1], -0.05), (0, 0, lrot))      # tall back wall
+    lb.done()
+    lw = Part(top, "B17_LatticeMagazine_WindowBars", M("LatticeRed", (0.45, 0.07, 0.05), 0.6), rt)
+    fx, fy = lbx - 1.31 * math.cos(lrot), lby - 1.31 * math.sin(lrot)  # the face towards the pit
+    tx_, ty_ = -math.sin(lrot), math.cos(lrot)
+    for k in range(7):
+        o_ = -0.36 + k * 0.12
+        lw.box((0.03, 0.03, 0.9), (fx + tx_ * o_, fy + ty_ * o_, 1.3), (0, 0, lrot))
+        lw.box((0.03, 0.75, 0.03), (fx, fy, 0.9 + k * 0.13), (0, 0, lrot))
+    lw.done()
+    lwd = Part(top, "B17_LatticeMagazine_WindowDark", pal["dark"], rt); lwd.box((0.02, 0.75, 0.9), (fx + 0.02 * math.cos(lrot), fy + 0.02 * math.sin(lrot), 1.3), (0, 0, lrot)); lwd.done()
+    # timber lookout hut up the slope in the trees, 11 m to the west (P17d), standing on the ground (no terrace under it)
+    hx, hy = L_(-10.0, 11.0)
+    from terrain import z_model as _zm
+    hz = _zm(x + hx, y + hy) - rt.location.z
     hut = Part(top, "B17_LookoutHut_Frame", pal["timber"], rt)
     for dx in (-1.4, 1.4):
         for dy in (-1.4, 1.4):
-            hut.boxz((0.15, 0.15, 2.4), (-11 + dx, 10 + dy, 1.8))
-    hut.box((3.0, 3.0, 0.08), (-11, 10, 1.84)); hut.box((3.0, 0.06, 1.0), (-11, 8.6, 2.3)); hut.box((0.06, 3.0, 1.0), (-12.5, 10, 2.3))
+            hut.boxz((0.15, 0.15, 2.4 + 0.6), (hx + dx, hy + dy, hz - 0.6))
+    hut.box((3.0, 3.0, 0.08), (hx, hy, hz + 0.04)); hut.box((3.0, 0.06, 1.0), (hx, hy - 1.4, hz + 0.5)); hut.box((0.06, 3.0, 1.0), (hx + 1.5, hy, hz + 0.5))
     hut.done()
     hr = Part(top, "B17_LookoutHut_Roof", pal["roof_brown"], rt)
-    gable_roof(hr, 3.0, 3.0, 4.2, 5.2, 0.35)
-    for o_ in hr.bm.verts: o_.co.x += -11; o_.co.y += 10
+    gable_roof(hr, 3.0, 3.0, 2.4, 3.4, 0.35)
+    for o_ in hr.bm.verts: o_.co.x += hx; o_.co.y += hy; o_.co.z += hz
     hr.done()
-    # inert artillery shell on the parapet + interpretation plate
-    sh = Part(top, "B17_DisplayShell_Body", pal["shell_black"], rt, smooth=True); sh.cyl(0.17, 0.8, (2.9, -3.7, 1.35)); sh.done()
-    sn = Part(top, "B17_DisplayShell_Nose", pal["shell_red"], rt, smooth=True); sn.cyl(0.17, 0.4, (2.9, -3.7, 1.95), r2=0.03); sn.done()
-    pl = Part(top, "B17_InterpretationPlate", pal["sign_yellow"], rt); pl.box((0.6, 0.04, 0.45), (4.88 * math.cos(R(40)), 4.88 * math.sin(R(40)), 0.45), (0, 0, R(40 + 90))); pl.done()
+    # inert artillery shell on the parapet beside the Photo Sphere camera (bottom of P17 and P17d), just west of the trench
+    sx_, sy_ = L_(GAP_C - 28.0, 4.55)
+    sh = Part(top, "B17_DisplayShell_Body", pal["shell_black"], rt, smooth=True); sh.cyl(0.17, 0.8, (sx_, sy_, 1.42)); sh.done()
+    sn = Part(top, "B17_DisplayShell_Nose", pal["shell_red"], rt, smooth=True); sn.cyl(0.17, 0.4, (sx_, sy_, 2.02), r2=0.03); sn.done()
+    # yellow interpretation plate on the INNER pit wall, east side (P17b)
+    pa = 195.0; px_, py_ = L_(pa, 4.22)
+    pl = Part(top, "B17_InterpretationPlate", pal["sign_yellow"], rt); pl.box((0.6, 0.04, 0.45), (px_, py_, -0.35), (0, 0, R(pa + 90))); pl.done()
     face_text(top, rt, "B17_InterpretationPlate_Text",          # the museum's name for it (survey section 10)
-              Matrix.Translation((4.88 * math.cos(R(40)), 4.88 * math.sin(R(40)), 0.45)) @ Matrix.Rotation(R(130), 4, 'Z') @ Matrix.Translation((0, -0.02, 0)),
+              Matrix.Translation((px_, py_, -0.35)) @ Matrix.Rotation(R(pa - 90), 4, 'Z') @ Matrix.Translation((0, -0.025, 0)),
               [("THE", 0.07, (0, 0.1), 'CENTER', load_font("Arial Bold.ttf"), 0.52),
                ("PENANG", 0.1, (0, -0.02), 'CENTER', load_font("Arial Bold.ttf"), 0.52),
-               ("BATTERY", 0.1, (0, -0.15), 'CENTER', load_font("Arial Bold.ttf"), 0.52)], pal["dark"])
-    # 2026 state (Google Maps photo G001): ring railing round the pivot, display props, terrace lean-to
+               ("BATTERY", 0.1, (0, -0.15), 'CENTER', load_font("Arial Bold.ttf"), 0.52)], pal["dark"], res=4)
+    # lamp post with a brass lantern on the rock east of the parapet (P17b)
+    lx_, ly_ = L_(185.0, 6.2)
+    lp = Part(top, "B17_LampPost", pal["steel"], rt); lp.cyl(0.07, 3.2, (lx_, ly_, 1.6), seg=10); lp.cyl(0.16, 0.12, (lx_, ly_, 0.06), seg=12); lp.done()
+    ll = Part(top, "B17_LampPost_Lantern", pal["brass"], rt, smooth=True); ll.cyl(0.13, 0.36, (lx_, ly_, 3.38), seg=10); ll.cyl(0.18, 0.05, (lx_, ly_, 3.58), seg=12); ll.done()
+    # 2026 state (Google Maps photo G001): ring railing round the pivot, blue gas cylinders on the west rim
     rr = Part(top, "B17_2026_PivotRingRailing", pal["steel"], rt)
     for i in range(16):
         a = 2 * math.pi * i / 16; rr.rod((1.7 * math.cos(a), 1.7 * math.sin(a), -1.1), (1.7 * math.cos(a), 1.7 * math.sin(a), -0.35), 0.025)
     rr.ring(1.66, 1.74, -0.38, -0.32, 0, 360, 48); rr.ring(1.66, 1.74, -0.75, -0.7, 0, 360, 48); rr.done()
     gc = Part(top, "B17_2026_BlueGasCylinders_Display", M("CylinderBlue", (0.1, 0.25, 0.55), 0.4, 0.3), rt, smooth=True)
-    for k, a in enumerate((60, 66)):
-        gc.cyl(0.16, 1.1, (4.55 * math.cos(R(a)), 4.55 * math.sin(R(a)), 1.5), seg=16)
+    for k, a in enumerate((8, 14)):
+        gc.cyl(0.16, 1.1, (4.55 * math.cos(R(a)), 4.55 * math.sin(R(a)), 1.57), seg=16)
     gc.done()
-    lt = Part(top, "B17_2026_TerraceLeanToShed", pal["timber"], rt)
-    for dx in (-15.2, -12.6):
-        for dy in (7.2, 11.8): lt.boxz((0.12, 0.12, 2.6 if dy > 9 else 2.2), (dx, dy, 1.8))
-    lt.done()
-    lr = Part(top, "B17_2026_LeanToRoof", pal["zinc"], rt); lr.quad([(-15.6, 6.8, 4.0), (-12.2, 6.8, 4.0), (-12.2, 12.2, 4.5), (-15.6, 12.2, 4.5)]); lr.done()
     interp_board(top, rt, "B17_PenangBattery", (6.0, -6.5, 0), 25, "Canon firing bay")
     rd.sign_board(top, rt, pal, "B17_Sign_PenangFortressBattery", (3.9, -6.6), 0.0, 1.3, 0.55, "Penang Fortress Battery",
                   panel_mat=M("SignBoardGreen", (0.08, 0.2, 0.12), 0.6), text_mat=pal["white"], panel_z=1.0, title_size=0.11)   # videos sample4, sample6
@@ -197,6 +238,13 @@ def watchtower():
     LD = Part(top, "B05_TurnLandings", pal["timber"], rt)          # landing platforms at the two turns
     LD.box((0.47, 1.5, 0.06), (1.12, -0.575, 2.55 - 0.03)); LD.box((0.47, 1.5, 0.06), (-1.12, -0.575, 4.55 - 0.03))
     LD.box((0.47, 0.5, 0.06), (-1.12, -0.95, 0.4 - 0.03 + 0.02)); LD.done()
+    # P18b (2016): the top is an enclosed timber cabin under the gable roof: plank walls to sill height, corner posts, a
+    # window band all round and a head rail. The hatch side (y < -0.55) keeps its opening onto the last flight.
+    cb = Part(top, "B05_LookoutCabin", pal["timber_light"], rt)
+    for s in (-1, 1):
+        cb.box((3.0, 0.05, 0.75), (0, s * 1.5, 6.58 + 0.375)); cb.box((0.05, 3.0, 0.75), (s * 1.5, 0, 6.58 + 0.375))
+        cb.box((3.0, 0.05, 0.3), (0, s * 1.5, 8.05)); cb.box((0.05, 3.0, 0.3), (s * 1.5, 0, 8.05))
+    cb.done()
     rf = Part(top, "B05_GableRoof", pal["timber_light"], rt)
     gable_roof(rf, 3.0, 3.0, 8.2, 9.2, 0.45, 0.08); rf.done()
     ge = Part(top, "B05_GableEnds", pal["timber"], rt); gable_ends(ge, 3.0, 8.2, 9.15, (-1.5, 1.5), 0.06); ge.done()
@@ -274,17 +322,27 @@ def bunker():
     rock = NM("MossyRockCutting", (0.2, 0.22, 0.16), (0.42, 0.42, 0.36), 7, 1.0, 0.95, extra=[(0.7, (0.16, 0.26, 0.09))])
     chequer = NM("ChequerPlateConcrete", (0.45, 0.45, 0.43), (0.62, 0.62, 0.6), 60, 0.5, 0.6)
     # ---------------- facade (photo-confirmed) ----------------
+    # P11, P11b (2013): the entrance is the end of a half-round concrete vault (a barrel shell springing at about 1.1 m, 5.6 m
+    # span) with the camouflaged steel door in its end wall; it was a flat 3.2 m wall with a square top
     fw = Part(top, "R29_FrontFacade", C, rt)
-    for u0, u1, z0, z1 in _wall_run(5.6, [(0.0, 1.0, 2.0, 0.0)], 3.2):
-        fw.box((u1 - u0, 0.35, z1 - z0), ((u0 + u1) / 2, -2.95, (z0 + z1) / 2))
+    end_wall(fw, 5.6, 1.1, 0.35, -2.95, [(0.0, 1.0, 2.0)])
+    # (the vault shell behind it is inside the earth mound; building it widened the R29 footprint and let the terrain into
+    #  the passage, so only the half-round end wall is modelled)
     fw.done()
     d = Part(top, "R29_CamouflageSteelDoor_Open", pal["camo"], rt); door_leaf(d, (-0.5, -2.74), 1.0, 2.0, 0, 85, 0.06); d.done()
     th = Part(top, "R29_Threshold_OpenCut", C, rt); th.box((1.1, 0.6, 0.12), (0, -2.9, -0.04)); th.done()   # threshold; terrain cut through the doorway
     s = Part(top, "R29_Sign_AmmunitionStorage", pal["sign_yellow"], rt); s.box((0.8, 0.04, 0.6), (1.6, -3.15, 1.6)); s.done()
     text(top, "R29_SignText", "AMMUNITION\nSTORAGE", 0.09, (1.6, -3.18, 1.62), (R(90), 0, 0), pal["dark"], rt)
-    pl = Part(top, "R29_NumberPlate_29", pal["white"], rt); pl.box((0.5, 0.03, 0.3), (-1.2, -3.15, 1.9)); pl.done()
-    text(top, "R29_NumberPlate_Text", "29", 0.22, (-1.2, -3.17, 1.9), (R(90), 0, 0), pal["dark"], rt, 0.003)
-    dp = Part(top, "R29_DedicationPlaque_2002", pal["sign_paper"], rt); dp.box((0.7, 0.04, 0.5), (1.6, -3.15, 2.5)); dp.done()
+    # (the white "29" plate and the pale dedication panel are not in P11/P11b; the sketch-map number stays in the board text)
+    # bamboo-framed site map standing in front of the retained hillside, right of the entrance (P11b)
+    bmx, bmy = 3.9, -3.35                # between the deck edge and the retaining wall, facing the walkway
+    bf = Part(top, "R29_Sign_BambooMapFrame", pal["bamboo"], rt)
+    for dx in (-0.95, 0.95): bf.cyl(0.05, 2.2, (bmx + dx, bmy, 1.1), seg=8)
+    for zz in (0.75, 2.15): bf.cyl(0.04, 2.0, (bmx, bmy, zz), (0, R(90), 0), seg=8)
+    for k in range(9): bf.cyl(0.025, 0.7, (bmx - 0.8 + k * 0.2, bmy + 0.02, 0.38), seg=6)       # split-bamboo skirt
+    bf.done()
+    bp = Part(top, "R29_Sign_BambooMapBack", M("MapBoardBack", (0.05, 0.25, 0.28), 0.6), rt); bp.box((1.8, 0.03, 1.35), (bmx, bmy + 0.02, 1.45)); bp.done()
+    site_map_panel(top, rt, "R29_Sign_BambooMap", Matrix.Translation((bmx, bmy, 1.45)), 1.75, 1.3)
     # ---------------- entrance passage 1.2 x 2.2 m (survey), facade -> chamber ----------------
     PY0, PY1 = -2.775, 7.0; SHY0, SHY1 = 4.6, 5.8          # hill-road shaft opening in the passage roof
     shell(top, rt, "R29_UG_Passage", 1.6, PY1 - PY0, 2.2, CD, {"S": [(0.0, 1.0, 2.0, 0.0)], "N": [(0.0, 1.2, 2.2, 0.0)]},
@@ -447,8 +505,9 @@ def amenities():
     top = collection("PWM_B07_B08_Amenities")
     # --- B07 cafe / souvenir + rest area
     x, y, rot = loc_of("B07")
-    y -= 2.5         # surveyed +-4 m; at the CSV point the cafe intersected the toilet block (B08). Smallest shift that clears
-                     # B08 by 0.8 m and keeps off the walkway (found by search; see the gap checklist)
+    # 3 Dec 2026: the CSV point used to be the P05 Street View camera spot itself (the photographer stood on the plaza
+    # looking south at the cafe). It is now the cafe as P05 shows it: the pergola front 2-3 m south of that camera, the teal
+    # cafe ahead and to the right (west), the covered walkway on the left. The old 2.5 m nudge off B08 is no longer needed.
     from terrain import z_model as _zm
     rt = root(top, "B07_Cafe_Souvenir_Root", x, y, rot, z=round(_zm(-2.0, 18.0), 3) + 0.1)   # one 10 cm step above the plaza paving
     shell(top, rt, "B07_Cafe", 10, 5, 2.7, pal["teal"], {"S": [(-2.5, 1.0, 2.1, 0.0), (2.0, 2.6, 1.2, 0.9)],
@@ -472,8 +531,8 @@ def amenities():
     rk = Part(top, "B07_BookRack", pal["steel"], rt); rk.boxz((0.6, 0.35, 1.6), (4.4, -1.4, 0)); rk.done()
     tb = Part(top, "B07_PicnicTables", pal["timber_light"], rt)
     lg = Part(top, "B07_LogBenches", NM("LogBark", (0.16, 0.1, 0.06), (0.4, 0.3, 0.22), 14, 0.7, 0.9, stretch=(1, 1, 4)), rt, smooth=True)
-    for k, (tx, ty) in enumerate(((-3.0, -7.0), (0.5, -7.3), (3.8, -6.8))):
-        PZ = -0.1                                           # out on the plaza paving, one step below the cafe floor
+    for k, (tx, ty) in enumerate(((0.3, -2.9), (3.2, -2.7))):     # P05: under the pergola, clear of the door at x -2.5
+        PZ = -0.1                                           # on the plaza paving, one step below the cafe floor
         tb.box((1.6, 0.8, 0.06), (tx, ty, 0.75 + PZ)); tb.boxz((0.12, 0.6, 0.72), (tx - 0.6, ty, PZ)); tb.boxz((0.12, 0.6, 0.72), (tx + 0.6, ty, PZ))
         for s in (-1, 1): lg.cyl(0.18, 1.6, (tx, ty + s * 0.75, 0.2 + PZ), (0, R(90), 0), seg=12)
     for o_ in (tb.done(), lg.done()): o_["no_footprint"] = 1      # they stand on the plaza's ground, they don't set it
@@ -677,11 +736,12 @@ def walkway():
     lan = Part(top, "B09_HangingLanterns", pal["brass"], rt, smooth=True)
     wall = Part(top, "B11_RubbleRetainingWall", pal["rubble"], rt)
     total = 0.0; bay = 0; pil_t = {}
+    B11_ALONG = 5.0          # P12: the hillside steps start about 5 m past the P12 camera (vertex 6), not at it
     for si in range(len(pts) - 1):
         a, b = pts[si], pts[si + 1]; d = b - a; Ls = d.length; u = d.normalized(); n = Vector((-u.y, u.x, 0))
         ang = math.atan2(u.y, u.x); mid = (a + b) / 2
         deck.box((Ls + 0.3, 2 * half + 0.2, 0.15), (mid.x, mid.y, 0.075), (0, 0, ang))
-        par.box((Ls, 0.2, 0.6), (mid.x + n.x * (half + 0.1), mid.y + n.y * (half + 0.1), 0.3), (0, 0, ang))
+        par.box((Ls, 0.2, 0.25), (mid.x + n.x * (half + 0.1), mid.y + n.y * (half + 0.1), 0.125), (0, 0, ang))   # low kerb (P10)
         for s in (-1, 1):  # eave beams + roof sheets
             e = Vector((n.x * s * half, n.y * s * half, 0))
             post.beam((a.x + e.x, a.y + e.y, eave), (b.x + e.x, b.y + e.y, eave), 0.12, 0.18)
@@ -695,18 +755,17 @@ def walkway():
             if abs((fc - wl_a).dot(n)) < 1.5:
                 ts = sorted(((e - a).dot(u)) for e in r29_ends)
                 if ts[1] > -0.5 and ts[0] < Ls + 0.5: gaps = [(ts[0] - 0.1, ts[1] + 0.1)]
-            if si == 6: gaps.append((-0.9, 0.9))              # B11 hillside steps pass through the wall here
-            if si == 5: gaps.append((Ls - 0.9, Ls + 0.9))
+            if si == 6: gaps.append((B11_ALONG - 0.9, B11_ALONG + 0.9))   # B11 hillside steps pass through the wall here
             for g0, g1 in [(lo_, hi_) for lo_, hi_ in _wall_spans(-0.2, Ls + 0.2, gaps)]:
                 cpos = a + u * ((g0 + g1) / 2)
-                wall.box((g1 - g0, 0.6, 2.2), (cpos.x + n.x * off, cpos.y + n.y * off, 1.1), (0, 0, ang))
+                wall.box((g1 - g0, 0.6, 1.8), (cpos.x + n.x * off, cpos.y + n.y * off, 0.9), (0, 0, ang))
         t = (2.4 - total % 2.4) % 2.4
         while t <= Ls:
             p = a + u * t; pil_t.setdefault(si, []).append(t)
             for s in (-1, 1):
                 q = p + n * s * half
-                pil.boxz((0.45, 0.45, 1.0), (q.x, q.y, 0.15), (0, 0, ang))
-                post.boxz((0.18, 0.18, eave - 1.15), (q.x, q.y, 1.15), (0, 0, ang))
+                pil.boxz((0.3, 0.3, 0.15), (q.x, q.y, 0.15), (0, 0, ang))         # low plinth (P07-P13: no tall pillars)
+                post.boxz((0.18, 0.18, eave - 0.3), (q.x, q.y, 0.3), (0, 0, ang))
                 post.beam((q.x, q.y, eave), (p.x, p.y, ridge), 0.08, 0.14)
             post.beam((p.x + n.x * half, p.y + n.y * half, eave), (p.x - n.x * half, p.y - n.y * half, eave), 0.08, 0.14)
             if bay % 3 == 1:
@@ -717,9 +776,10 @@ def walkway():
     for prt in (deck, pil, post, roof, par, lan, wall): prt.done()
     # B11 steps up through the wall near P12 (vertex 6)
     a, b = pts[6], pts[7]; u = (b - a).normalized(); n = Vector((-u.y, u.x, 0)); ang = math.atan2(u.y, u.x)
-    st = Part(top, "B11_StepsUpHillside", pal["concrete"], rt)
+    a = a + u * B11_ALONG
+    st = Part(top, "B11_StepsUpHillside", NM("GraniteStepStone", (0.34, 0.33, 0.31), (0.52, 0.5, 0.47), 6, 0.6, 0.9), rt)
     ztop = ground_z(a.x, a.y) + 0.15                     # walkway deck level at the vertex
-    for k in range(20):                                  # 0.2 m risers, 0.3 m treads, until the step reaches the ground
+    for k in range(40):                                  # 0.2 m risers, 0.3 m treads, until the step reaches the ground
         q = a + n * -(half + 0.25 + k * 0.3); g = ground_z(q.x, q.y)
         zt = ztop + 0.2 * (k + 1)
         if k > 0 and zt - 0.2 >= g + 0.05: break
@@ -740,8 +800,13 @@ def walkway():
     cut.box((1.5, ln_, 0.05), (cc.x, cc.y, ztop - 0.5), (0, 0, math.atan2(n.y, n.x) - math.pi / 2)); cut.done()
     # B10 site-map board
     x, y, rot = loc_of("B10")
-    r10 = root(top, "B10_SiteMapBoard_Root", x, y, rot)
-    info_board(top, r10, "B10_SiteMapBoard", (0, 0, 0.9), 0.0, 2.5, 1.8, NM("PaintedMap", (0.15, 0.4, 0.65), (0.25, 0.5, 0.2), 3, 0.0, 0.5))
+    from ground import site_height as _sh10        # the final ground (pads, cuts) under the lower leg, not the raw SRTM height
+    _c10, _s10 = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+    z10 = min(_sh10(x + dx * _c10, y + dx * _s10) for dx in (-1.3, 1.3))
+    r10 = root(top, "B10_SiteMapBoard_Root", x, y, rot, z=z10)
+    info_board(top, r10, "B10_SiteMapBoard", (0, 0, 0.9), 0.0, 2.5, 1.8, M("MapBoardBack", (0.05, 0.25, 0.28), 0.6))
+    site_map_panel(top, r10, "B10_SiteMapBoard", Matrix.Translation((0, -0.02, 1.8)), 2.4, 1.7)
+    site_map_panel(top, r10, "B10_SiteMapBoardBack", Matrix.Translation((0, 0.02, 1.8)) @ Matrix.Rotation(math.pi, 4, 'Z'), 2.4, 1.7)
     # B13 garden huts (attap) on the garden side
     x, y, rot = loc_of("B13")
     for k, (dx, dy) in enumerate(((0, 0), (-3.5, 2.5))):
@@ -751,36 +816,81 @@ def walkway():
             for sy in (-0.65, 0.65): h.boxz((0.08, 0.08, 1.3), (sx, sy, 0))
         h.box((1.9, 1.4, 0.06), (0, 0, 0.4)); h.done()
         rf = Part(top, f"B13_GardenHut_{k + 1}_AttapRoof", pal["attap"], r13); gable_roof(rf, 1.9, 1.4, 1.3, 2.0, 0.25, 0.08); rf.done()
-    # exhibits along the first segments (Google Maps 2019 photo G009): hanging flags, uniform mannequins, notice boards
+    # exhibits along the first segments: hanging flags (G009, 2019) and, on the hill side, one continuous glazed display
+    # cabinet per segment (P07, P07b, P08: a long glass-fronted case, not separate boards on legs). The uniform mannequins
+    # that stood along the garden edge are gone: Street View (2013) shows none there, and G009's uniforms are in the cases.
     fl_r = Part(top, "B09_Exhibit_HangingFlags_Red", M("FlagRedWhite", (0.7, 0.08, 0.06), 0.7), rt)
     fl_b = Part(top, "B09_Exhibit_HangingFlags_Blue", M("FlagBlue", (0.08, 0.15, 0.45), 0.7), rt)
-    mq = Part(top, "B09_Exhibit_UniformMannequins", M("UniformKhakiGreen", (0.25, 0.3, 0.2), 0.8), rt, smooth=True)
-    nb = Part(top, "B09_Exhibit_NoticeBoards", pal["sign_paper"], rt); nb_frames = []
-    nl = Part(top, "B09_Exhibit_NoticeBoardLegs", pal["timber"], rt)
-    ex_anchor = []          # (x, y) of each flag, mannequin and board: every exhibit is lifted as one rigid piece (see below)
+    cab = Part(top, "B09_DisplayCabinet_Timber", pal["timber"], rt)
+    cgl = Part(top, "B09_DisplayCabinet_Glass", M("DisplayGlass", (0.6, 0.7, 0.72), 0.05, 0.0, 0.3), rt)
+    cbk = Part(top, "B09_DisplayCabinet_BackPanel", pal["sign_paper"], rt)
+    ex_anchor = []          # (x, y) of each flag and print: every exhibit is lifted as one rigid piece (see below)
+    nb_frames = []
+    CI, CO = 0.95, 1.33     # cabinet front (glass) and back, measured from the centre line towards the hill side
     for si in range(0, 3):
         a, b = pts[si], pts[si + 1]; u = (b - a).normalized(); n = Vector((-u.y, u.x, 0)); ang = math.atan2(u.y, u.x); Ls = (b - a).length
         t = 1.2
         while t < Ls - 0.5:
             p = a + u * t
             (fl_r if int(t) % 2 == 0 else fl_b).box((0.9, 0.02, 0.6), (p.x, p.y, 2.7), (0, 0, ang)); ex_anchor.append(p.xy)
-            q = p + n * 1.15
-            mq.cyl(0.16, 1.1, (q.x, q.y, 0.7)); mq.sphere(0.13, (q.x, q.y, 1.4)); mq.cyl(0.2, 0.1, (q.x, q.y, 1.52), seg=12, r2=0.1)
-            ex_anchor.append(q.xy)
             t += 3.6
-        # notice boards (P07: framed boards between the posts on the hill side): one in the middle of every other bay, just
-        # inside the post line, on two legs. They used to hang in the air 1.5 m off the centre line, every 3.6 m, so several
-        # cut through the posts and pillars.
+        c0, c1 = 0.8, Ls - 0.8
+        if c1 - c0 > 1.5:
+            cm = a + u * ((c0 + c1) / 2); Lc = c1 - c0
+            for dd_, ww_, z0_, hh_ in ((-(CI + CO) / 2, CO - CI, 0.1, 0.75), (-(CI + CO) / 2, CO - CI, 1.95, 0.08)):
+                q_ = cm + n * dd_; cab.boxz((Lc, ww_, hh_), (q_.x, q_.y, z0_), (0, 0, ang))           # base and top cap
+            for e_ in (c0, c1):                                                                       # end posts
+                q_ = a + u * e_ - n * ((CI + CO) / 2); cab.boxz((0.06, CO - CI, 1.95), (q_.x, q_.y, 0.1), (0, 0, ang))
+            q_ = cm - n * CI; cgl.boxz((Lc, 0.01, 1.1), (q_.x, q_.y, 0.85), (0, 0, ang))
+            q_ = cm - n * (CO - 0.02); cbk.boxz((Lc, 0.02, 1.1), (q_.x, q_.y, 0.85), (0, 0, ang))
+            pt_ = pil_t.get(si, [])
+            mids = [(t0 + t1) / 2 for t0, t1 in zip(pt_, pt_[1:]) if c0 + 0.8 <= (t0 + t1) / 2 <= c1 - 0.8]
+            for tm in mids:
+                r_ = a + u * tm - n * (CO - 0.035)
+                nb_frames.append(Matrix.Translation((r_.x, r_.y, 1.4)) @ Matrix.Rotation(ang + math.pi, 4, 'Z') @ Matrix.Translation((0, -0.0, 0)))
+                ex_anchor.append(r_.xy)
+    for prt in (fl_r, fl_b, cab, cgl, cbk): prt.done()
+    # P07: "Welcome to MALAYA - You Are Back" board hung under the ridge, a teal-painted post, red banners on the garden
+    # eave, timber benches on the garden side, red arrows painted on the deck
+    a, b = pts[1], pts[2]; u = (b - a).normalized(); n = Vector((-u.y, u.x, 0)); ang = math.atan2(u.y, u.x)
+    wp = a + u * 2.0
+    ws = Part(top, "B09_Exhibit_WelcomeMalayaSign", M("WelcomeSignCream", (0.85, 0.8, 0.62), 0.6), rt); ws.box((1.8, 0.04, 0.42), (wp.x, wp.y, 2.62), (0, 0, ang + math.pi / 2)); ws.done()
+    ex_anchor.append(wp.xy)
+    for sd_ in (-0.023, 0.023):
+        fm_ = Matrix.Translation((wp.x, wp.y, 2.62)) @ Matrix.Rotation(ang + math.pi / 2 + (math.pi if sd_ > 0 else 0), 4, 'Z') @ Matrix.Translation((0, -0.023, 0))
+        face_text(top, rt, f"B09_Exhibit_WelcomeMalayaSign_Text{'B' if sd_ > 0 else 'A'}", fm_,
+                  [("WELCOME TO MALAYA", 0.11, (0, 0.07), 'CENTER', load_font("Arial Bold.ttf"), 1.7),
+                   ("YOU ARE BACK", 0.08, (0, -0.1), 'CENTER', load_font("Arial Bold.ttf"), 1.7)], pal["sign_red"], res=4)
+    tp = Part(top, "B09_Exhibit_TealPillar", pal["teal"], rt)
+    q_ = a - n * half; tp.boxz((0.3, 0.3, 2.3), (q_.x, q_.y, 0.15), (0, 0, ang)); tp.done(); ex_anchor.append(q_.xy)
+    bnr = Part(top, "B09_Exhibit_RedBanners", M("BannerRed", (0.55, 0.04, 0.04), 0.7), rt)
+    bch = Part(top, "B09_Exhibit_TimberBenches", pal["timber_light"], rt)
+    for si in range(0, 4):
+        a, b = pts[si], pts[si + 1]; u = (b - a).normalized(); n = Vector((-u.y, u.x, 0)); ang = math.atan2(u.y, u.x)
         pt_ = pil_t.get(si, [])
-        mids = [(t0 + t1) / 2 for t0, t1 in zip(pt_, pt_[1:]) if 1.0 <= (t0 + t1) / 2 <= Ls - 1.0]
-        for tm in mids[0::2]:
-            r_ = a + u * tm - n * 1.30
-            nb.box((1.4, 0.05, 1.0), (r_.x, r_.y, 1.5), (0, 0, ang))
-            for s_ in (-0.735, 0.735):
-                lg_ = r_ + u * s_; nl.box((0.06, 0.06, 1.9), (lg_.x, lg_.y, 0.10 + 0.95), (0, 0, ang))
-            nb_frames.append(Matrix.Translation((r_.x, r_.y, 1.5)) @ Matrix.Rotation(ang + math.pi, 4, 'Z') @ Matrix.Translation((0, -0.025, 0)))
-            ex_anchor.append(r_.xy)
-    for prt in (fl_r, fl_b, mq, nb, nl): prt.done()
+        for k_, (t0, t1) in enumerate(zip(pt_, pt_[1:])):
+            tm = (t0 + t1) / 2
+            if si < 2 and k_ % 2 == 0:
+                q_ = a + u * tm + n * (half - 0.05); bnr.box((0.5, 0.02, 1.1), (q_.x, q_.y, 1.75), (0, 0, ang)); ex_anchor.append(q_.xy)
+            if k_ % 3 == 1:
+                q_ = a + u * tm + n * (half - 0.35)
+                bch.box((1.5, 0.36, 0.05), (q_.x, q_.y, 0.47), (0, 0, ang))
+                for e_ in (-0.6, 0.6):
+                    w_ = q_ + u * e_; bch.boxz((0.07, 0.3, 0.45), (w_.x, w_.y, 0.0), (0, 0, ang))
+                ex_anchor.append(q_.xy)
+    bnr.done(); bch.done()
+    arr = Part(top, "B09_DeckArrows_Paint", M("ArrowRedPaint", (0.55, 0.06, 0.05), 0.8), rt)
+    for si in range(len(pts) - 1):
+        a, b = pts[si], pts[si + 1]; u = (b - a).normalized(); n = Vector((-u.y, u.x, 0)); Ls = (b - a).length
+        t = 2.0
+        while t < Ls - 1.0:
+            c_ = a + u * t
+            tip, l_, r_, tl = c_ + u * 0.35, c_ - u * 0.1 + n * 0.28, c_ - u * 0.1 - n * 0.28, c_ - u * 0.45
+            arr.quad([(l_.x, l_.y, 0.152), (tip.x, tip.y, 0.152), (r_.x, r_.y, 0.152), (c_.x, c_.y, 0.152)])
+            s0, s1 = c_ - u * 0.02 + n * 0.07, c_ - u * 0.02 - n * 0.07
+            arr.quad([(s0.x, s0.y, 0.152), (s1.x, s1.y, 0.152), (tl.x - n.x * 0.07, tl.y - n.y * 0.07, 0.152), (tl.x + n.x * 0.07, tl.y + n.y * 0.07, 0.152)])
+            t += 7.0
+    arr.done()
     # titles of the walkway's timeline / exhibit boards, as read in the reference videos (VIDEO_NOTES.md); body text unknown
     NB_TITLES = ["Bombing of Singapore", "The Fall of Malaya", "Siam-Burma Death Railway", "Fat Man and Little Boy"]
     _bold = load_font("Arial Bold.ttf")
@@ -788,9 +898,9 @@ def walkway():
     _ph = Part(top, "B09_Exhibit_NoticeBoards_Photos", M("PrintedPhotoSepia", (0.36, 0.31, 0.24), 0.8), rt)
     for k_, fr_nb in enumerate(nb_frames):
         t_ = NB_TITLES[k_ % len(NB_TITLES)].upper()
-        face_text(top, rt, f"B09_Exhibit_NoticeBoard_{k_}_Text", fr_nb, [(t_, 0.075, (0, 0.38), 'CENTER', _bold, 1.3)], pal["dark"])
-        for c_ in range(3): rd._face_box(_ph, fr_nb, 0.38, 0.28, -0.44 + c_ * 0.44, 0.12)
-        rd.print_lines(_pr, fr_nb, -0.63, 0.63, -0.1, 8, gap=0.045, h=0.014)
+        face_text(top, rt, f"B09_Exhibit_NoticeBoard_{k_}_Text", fr_nb, [(t_, 0.07, (0, 0.42), 'CENTER', _bold, 1.3)], pal["dark"], res=4)
+        for c_ in range(3): rd._face_box(_ph, fr_nb, 0.36, 0.32, -0.44 + c_ * 0.44, 0.12)
+        rd.print_lines(_pr, fr_nb, -0.63, 0.63, -0.12, 7, gap=0.045, h=0.014)
     _pr.done(); _ph.done()
     # bamboo clumps and gravel beds round the attap huts (Tye 2013 photo)
     x13, y13, _ = loc_of("B13")
@@ -811,8 +921,48 @@ def walkway():
             if dd < 0.4: p = p + fd * (0.4 - dd)
             return _sh(p.x, p.y) if _pads else hf(p.x, p.y)
         return hf(x, y)
+    # P13: the last segment (vertex 7 -> 8, into the B14 courtyard) followed a dip that the courtyard's ground pad cuts,
+    # so the deck fell 2.4 m in 2 m and the roof came down to eye level; Street View shows a level path into the court.
+    # That segment now runs at an even slope from the deck height at vertex 7 to the courtyard asphalt.
+    _walk_h_terrain = _walk_h
+    _b14 = [q for q in (_pads or []) if q[6].startswith("B14_Courtyard_Root")]
+    _a7, _b8 = pts[-2], pts[-1]; _h7 = _walk_h_terrain(_a7.x, _a7.y)
+    _h8 = (_b14[0][5] - 0.1) if _b14 else _walk_h_terrain(_b8.x, _b8.y)
+    def _walk_h(x, y):
+        d_ = _b8 - _a7; t_ = ((x - _a7.x) * d_.x + (y - _a7.y) * d_.y) / d_.length_squared
+        if t_ > 0.0:
+            f_ = _a7 + d_ * min(1.0, t_); off_ = math.hypot(x - f_.x, y - f_.y)
+            # only near the last segment (its own deck, roof and kerb), and not back along segment 6
+            if off_ < half + 2.0 and ((x - _a7.x) * d_.x + (y - _a7.y) * d_.y) > -0.01:
+                return _h7 + (_h8 - _h7) * min(1.0, t_)
+        return _walk_h_terrain(x, y)
+    sk = Part(top, "B09_EndSkirt", pal["concrete"], rt)       # closes the gap under the sloped deck over the dip
+    _u8 = (_b8 - _a7).normalized(); _n8 = Vector((-_u8.y, _u8.x, 0))
+    for k in range(int((_b8 - _a7).length)):           # 1 m pieces, so each follows the slope when draped
+        c_ = _a7 + _u8 * (0.5 + k)
+        for s_ in (-1, 1):
+            q_ = c_ + _n8 * s_ * (half + 0.12); sk.box((1.0, 0.1, 1.6), (q_.x, q_.y, -0.8), (0, 0, math.atan2(_u8.y, _u8.x)))
+    sk.done()
+    # the natural hump between vertex 7 and the courtyard rose through the levelled deck: open the terrain under this
+    # segment (ground_pads.py turns *_OpenCut parts of draped groups into terrain cuts); the plane sits inside the deck slab
+    oc8 = Part(top, "B09_EndDeck_OpenCut", pal["paving"], rt)
+    _c0, _c1 = _a7 + _u8 * 0.4, _b8
+    oc8.quad([(q_.x, q_.y, 0.12) for q_ in (_c0 + _n8 * (half + 0.15), _c0 - _n8 * (half + 0.15), _c1 - _n8 * (half + 0.15), _c1 + _n8 * (half + 0.15))])
+    oc8.done()
     drape([o for o in top.objects if o.parent == rt and not o.name.startswith("B13_") and not o.name.startswith("B09_Exhibit_")
-           and o.name not in ("B11_StepsUpHillside", "B11_HillsideCheekWalls", "B11_StepsCut_OpenCut")], height=_walk_h)
+           and o.name not in ("B11_StepsUpHillside", "B11_HillsideCheekWalls", "B11_StepsCut_OpenCut", "B11_RubbleRetainingWall")], height=_walk_h)
+    # the retaining wall stands on the walkway's level (P10: 1.5-2 m of coursed rubble with the slope above it). Draping it on
+    # the hillside under its own line lifted it with the slope into a mossy cliff above the eaves. Each vertex now rises by
+    # the deck height at the nearest point of the centre line.
+    def _centre_h(wx, wy):
+        best_ = None
+        for a_, b_ in zip(pts, pts[1:]):
+            d_ = b_ - a_; tt_ = max(0.0, min(1.0, ((wx - a_.x) * d_.x + (wy - a_.y) * d_.y) / d_.length_squared))
+            f_ = a_ + d_ * tt_; dist_ = (f_.x - wx) ** 2 + (f_.y - wy) ** 2
+            if best_ is None or dist_ < best_[0]: best_ = (dist_, f_)
+        return _walk_h(best_[1].x, best_[1].y)
+    wo = bpy.data.objects.get("B11_RubbleRetainingWall")
+    if wo: drape([wo], height=_centre_h)
     # exhibits are rigid: each piece rises by the deck height at its own anchor (nearest flag / mannequin / board point), so a
     # board on the slope stays flat and upright. Draping them vertex by vertex, like the deck, bent the boards and their
     # lettering over the hillside. Board legs: the feet follow the deck under each foot, the tops stay with the board.
@@ -840,35 +990,60 @@ def courtyard():
     for yy in (-5, 0, 5): pg.box((15.2, 0.1, 0.12), (0, yy, 3.6))
     for xx in (-7.5, -2.5, 2.5, 7.5): pg.box((0.1, 10.2, 0.12), (xx, 0, 3.6))
     pg.done()
-    bpy.ops.mesh.primitive_grid_add(x_subdivisions=60, y_subdivisions=45, size=1)
-    v = bpy.context.active_object; v.name = "B14_VineCanopy"
-    for c in v.users_collection: c.objects.unlink(v)
-    top.objects.link(v); v.parent = rt; v.scale = (17, 12.5, 1); v.location = (0, 0, 3.75)
-    v.data.materials.append(pal["vine"])
-    tex = bpy.data.textures.new("VineNoise", 'CLOUDS'); tex.noise_scale = 0.3
-    dm = v.modifiers.new("Displace", 'DISPLACE'); dm.texture = tex; dm.strength = 0.3
-    v.modifiers.new("Thick", 'SOLIDIFY').thickness = 0.15
+    # vine canopy (P13, P14): leafy clumps along the steel members with the sky showing between them, and trailing
+    # tendrils. It was one solid displaced sheet, which the app flattened into a flat green roof.
+    rv = random.Random(1414)
+    vn = Part(top, "B14_VineCanopy", pal["vine"], rt, smooth=True)
+    td = Part(top, "B14_VineTendrils_HangingRope", M("VineTendril", (0.07, 0.17, 0.04), 0.8), rt)
+    for k in range(170):
+        if rv.random() < 0.6:
+            xx = rv.choice((-7.5, -2.5, 2.5, 7.5)) + rv.uniform(-0.6, 0.6); yy = rv.uniform(-5.2, 5.2)
+        else:
+            yy = rv.choice((-5, 0, 5)) + rv.uniform(-0.6, 0.6); xx = rv.uniform(-7.7, 7.7)
+        r_ = rv.uniform(0.35, 0.8)
+        vn.sphere(r_, (xx, yy, 3.7 + rv.uniform(-0.05, 0.2)), (rv.uniform(1.0, 1.8), rv.uniform(1.0, 1.8), 0.45), 1)
+        if rv.random() < 0.25:
+            L_ = rv.uniform(0.4, 1.4); td.rod((xx, yy, 3.6), (xx + rv.uniform(-0.15, 0.15), yy + rv.uniform(-0.15, 0.15), 3.6 - L_), 0.02, 4)
+    vn.done(); td.done()
+    # replica of the senior British Army residence: the dark timber tiered model at the courtyard entry, left of the path
+    # (P13: about 8 m ahead-left of the walkway end; P14: about 3 m left). It was 2.3 x 2 m on the far side; now 1.6x larger.
+    RC, RK = (4.1, -4.0), 1.6
+    def rp(lx, ly, lz=0.0): return (RC[0] + (lx - 6) * RK, RC[1] + (ly - 5.5) * RK, lz * RK)
+    def rs(sx, sy, sz): return (sx * RK, sy * RK, sz * RK)
     fm = Part(top, "B14_Replica_SeniorBritishArmyResidence", pal["timber"], rt)
-    fm.boxz((1.8, 0.9, 0.85), (6, 5.5, 0.1)); fm.boxz((1.6, 0.8, 0.7), (6, 5.5, 0.95)); fm.boxz((1.1, 0.7, 0.55), (6, 5.5, 1.65))
-    fm.boxz((0.45, 0.45, 0.6), (6, 5.5, 2.2)); fm.box((1.9, 1.0, 0.06), (6, 5.5, 0.95)); fm.box((1.7, 0.9, 0.06), (6, 5.5, 1.65))
-    for dx in (-0.85, 0.85): fm.boxz((0.25, 0.25, 1.7), (6 + dx, 5.05, 0.1))
+    fm.boxz(rs(1.8, 0.9, 0.85), rp(6, 5.5, 0.1)); fm.boxz(rs(1.6, 0.8, 0.7), rp(6, 5.5, 0.95)); fm.boxz(rs(1.1, 0.7, 0.55), rp(6, 5.5, 1.65))
+    fm.boxz(rs(0.45, 0.45, 0.6), rp(6, 5.5, 2.2)); fm.box(rs(1.9, 1.0, 0.06), rp(6, 5.5, 0.95)); fm.box(rs(1.7, 0.9, 0.06), rp(6, 5.5, 1.65))
+    for dx in (-0.85, 0.85): fm.boxz(rs(0.25, 0.25, 1.7), rp(6 + dx, 5.05, 0.1))
+    fm.boxz(rs(2.2, 1.3, 0.1), rp(6, 5.5, 0.0))                  # timber base the model stands on
     fm.done()
     fw = Part(top, "B14_Replica_Windows", pal["dark"], rt)
     for lvl, (z, n_) in enumerate(((0.45, 4), (1.25, 4), (1.9, 2))):
-        for i in range(n_): fw.box((0.14, 0.03, 0.22), (6 - 0.6 + i * (1.2 / max(1, n_ - 1)), 5.04, z + 0.1))
-    fw.box((0.3, 0.03, 0.4), (6, 5.04, 0.3)); fw.done()
-    ff = Part(top, "B14_Replica_Flag", M("FlagUnion", (0.1, 0.15, 0.5), 0.6), rt); ff.rod((6, 5.5, 2.8), (6, 5.5, 3.6), 0.015); ff.box((0.35, 0.01, 0.22), (6.18, 5.5, 3.45)); ff.done()
+        for i in range(n_): fw.box(rs(0.14, 0.03, 0.22), rp(6 - 0.6 + i * (1.2 / max(1, n_ - 1)), 5.04, z + 0.1))
+    fw.box(rs(0.3, 0.03, 0.4), rp(6, 5.04, 0.3)); fw.done()
+    ff = Part(top, "B14_Replica_Flag", M("FlagUnion", (0.1, 0.15, 0.5), 0.6), rt); ff.rod(rp(6, 5.5, 2.8), rp(6, 5.5, 3.6), 0.015); ff.box(rs(0.35, 0.01, 0.22), rp(6.18, 5.5, 3.45)); ff.done()
     ch = Part(top, "B14_Replica_ChainFence", pal["steel"], rt)
     for xx in (4.6, 7.4):
-        for yy in (4.4, 6.6): ch.rod((xx, yy, 0), (xx, yy, 0.6), 0.03)
-    ch.rod((4.6, 4.4, 0.5), (7.4, 4.4, 0.5), 0.01); ch.rod((4.6, 6.6, 0.5), (7.4, 6.6, 0.5), 0.01); ch.done()
-    sgn = Part(top, "B14_Replica_NameSign_Blue", M("SignBlue", (0.1, 0.25, 0.6), 0.5), rt); sgn.box((0.56, 0.03, 0.24), (6.6, 4.35, 0.45), (R(-10), 0, 0)); sgn.done()
+        for yy in (4.4, 6.6): ch.rod(rp(xx, yy, 0), (rp(xx, yy)[0], rp(xx, yy)[1], 0.6), 0.03)
+    for yy in (4.4, 6.6): ch.rod((rp(4.6, yy)[0], rp(4.6, yy)[1], 0.5), (rp(7.4, yy)[0], rp(7.4, yy)[1], 0.5), 0.01)
+    ch.done()
+    sgp = rp(6.6, 4.25); sgp = (sgp[0], sgp[1], 0.45)
+    sgn = Part(top, "B14_Replica_NameSign_Blue", M("SignBlue", (0.1, 0.25, 0.6), 0.5), rt); sgn.box((0.56, 0.03, 0.24), sgp, (R(-10), 0, 0)); sgn.done()
     face_text(top, rt, "B14_Replica_NameSign_Text",              # wording from Penang Travel Tips 2013 (survey B14)
-              Matrix.Translation((6.6, 4.35, 0.45)) @ Matrix.Rotation(R(-10), 4, 'X') @ Matrix.Translation((0, -0.015, 0)),
+              Matrix.Translation(sgp) @ Matrix.Rotation(R(-10), 4, 'X') @ Matrix.Translation((0, -0.015, 0)),
               [("REPLICA OF ABANDONED", 0.042, (0, 0.06), 'CENTER', load_font("Arial Bold.ttf"), 0.52),
                ("SENIOR BRITISH ARMY", 0.042, (0, -0.002), 'CENTER', load_font("Arial Bold.ttf"), 0.52),
                ("RESIDENCE", 0.042, (0, -0.064), 'CENTER', load_font("Arial Bold.ttf"), 0.52)],
-              M("SignWhiteLettering", (0.95, 0.95, 0.92), 0.5))
+              M("SignWhiteLettering", (0.95, 0.95, 0.92), 0.5), res=4)
+    # pink arrows painted on the court (P13) and a strip of white pebbles along its north-east edge
+    pa_ = Part(top, "B14_CourtArrows_Paint", M("PinkPaint", (0.75, 0.3, 0.4), 0.8), rt)
+    for (cx, cy, dr) in ((-6.0, -1.5, 0), (-1.0, -1.5, 0), (3.5, 1.5, math.pi), (-3.5, 2.0, math.pi)):
+        c_, s_ = math.cos(dr), math.sin(dr)
+        def P2(u_, v_): return (cx + u_ * c_ - v_ * s_, cy + u_ * s_ + v_ * c_, 0.065)
+        pa_.quad([P2(-0.1, 0.35), P2(0.35, 0.0), P2(-0.1, -0.35), P2(0.0, 0.0)])
+        pa_.quad([P2(0.0, 0.07), P2(0.0, -0.07), P2(-0.5, -0.07), P2(-0.5, 0.07)])
+    pa_.done()
+    pb_ = Part(top, "B14_WhitePebbleStrip", NM("WhitePebbles", (0.7, 0.7, 0.67), (0.9, 0.9, 0.87), 60, 0.5, 0.9), rt)
+    pb_.box((8.5, 1.0, 0.05), (2.75, -6.9, 0.07)); pb_.done()
     interp_board(top, rt, "B14", (2.0, 6.2, 0), None, "Senior British Army Residence (replica)")
     fe = Part(top, "B14_FencedExhibit", pal["grille"], rt)
     for xx in (-6.5, -4.5, -2.5):
@@ -892,7 +1067,9 @@ def barrack_blue():
     top = collection("PWM_B15_B16_BlueBarrack_Trail")
     x, y, rot = loc_of("B15")
     rt = root(top, "B15_BlueBarrack_Root", x, y, rot)
-    shell(top, rt, "B15_Barrack", 12, 7, 2.65, pal["blue"],
+    # P15 (2013): a pale, weathered teal-blue render stained near the top (it was a saturated dark blue)
+    weathered_blue = NM("BarrackBlueWeathered", (0.2, 0.33, 0.36), (0.32, 0.45, 0.47), 4, 0.25, 0.9, extra=[(0.85, (0.24, 0.27, 0.22))])
+    shell(top, rt, "B15_Barrack", 12, 7, 2.65, weathered_blue,
           {"S": [(xx, 1.0, 1.0, 0.75) for xx in (-4.5, -1.5, 3.0, 5.0)] + [(1.0, 1.0, 2.1, 0.0)],
            "N": [(xx, 1.0, 1.0, 0.75) for xx in (-4.0, 0.0, 4.0)]}, floor_z=0.35, floor_mat=pal["timber_light"])
     bk = Part(top, "B15_Interior_Bunks", pal["timber"], rt)
@@ -901,9 +1078,10 @@ def barrack_blue():
         for dx in (-0.42, 0.42):
             for dy in (-0.95, 0.95): bk.boxz((0.06, 0.06, 1.95), (xx + dx, 2.2 + dy, 0.35))
     bk.boxz((2.0, 0.9, 0.75), (-1.5, -1.2, 0.35)); bk.done()
-    rs = Part(top, "B15_RoofSlab_Overhang", pal["concrete"], rt); rs.box((13.2, 8.2, 0.25), (0, 0, 3.12)); rs.done()
-    rr = Part(top, "B15_CorrugatedRoof", pal["roof_brown"], rt)
-    rr.quad([(-6.6, -4.1, 3.3), (6.6, -4.1, 3.3), (6.6, 4.1, 3.75), (-6.6, 4.1, 3.75)]); rr.done()
+    # P15: a thick flat concrete roof slab with a mossy eave and a tube light under it; no sloping roof is seen
+    rs = Part(top, "B15_RoofSlab_Overhang", NM("MossyConcreteSlab", (0.3, 0.31, 0.27), (0.5, 0.5, 0.45), 4, 0.35, 0.9, extra=[(0.7, (0.2, 0.27, 0.12))]), rt)
+    rs.box((13.6, 9.0, 0.3), (0, -0.4, 3.1)); rs.done()
+    tl = Part(top, "B15_TubeLight", EM("TubeLightGlow", (0.9, 0.95, 1.0), 3.0), rt); tl.box((1.2, 0.05, 0.05), (-2.5, -4.3, 2.9)); tl.done()
     fr = Part(top, "B15_WindowFrames_White", pal["white"], rt)
     bb = Part(top, "B15_BambooScreens", pal["bamboo"], rt)
     for xx in (-4.5, -1.5, 3.0, 5.0):
@@ -912,10 +1090,9 @@ def barrack_blue():
         for k in range(9): bb.box((0.07, 0.05, 1.0), (xx - 0.44 + k * 0.11, -3.52, 1.6))
     fr.done(); bb.done()
     dr = Part(top, "B15_TimberDoor_Open", pal["timber"], rt); door_leaf(dr, (0.5, -3.28), 1.0, 2.1, 0, 80, 0.05, 0.35); dr.done()
-    wk = Part(top, "B15_FrontWalkway", pal["timber_light"], rt); wk.box((12.5, 1.3, 0.1), (0, -4.25, 0.35)); wk.done()
-    hr = Part(top, "B15_BlackHandrail", pal["steel"], rt)
-    for k in range(9): hr.rod((-6 + k * 1.5, -4.85, 0.4), (-6 + k * 1.5, -4.85, 1.3), 0.025)
-    hr.rod((-6, -4.85, 1.3), (6, -4.85, 1.3), 0.025); hr.done()
+    # P15: a concrete path with a low kerb and gutter along the wall, no railing (was a timber deck with a black handrail)
+    wk = Part(top, "B15_FrontWalkway", pal["paving"], rt); wk.box((12.5, 1.3, 0.1), (0, -4.25, 0.35)); wk.done()
+    kb = Part(top, "B15_FrontKerb", pal["concrete"], rt); kb.box((12.5, 0.15, 0.18), (0, -4.92, 0.39)); kb.done()
     # B16 jungle trail
     r16 = root(top, "B16_JungleTrail_Root", 8.5, 76.0, -45)   # P16 Street View point (model 6.9, 74.7), trail climbs SW (model +x,+y)
     from ground import site_height as _sh
@@ -923,9 +1100,17 @@ def barrack_blue():
     def g16(lx, ly):                                       # final ground height in the trail's local frame
         w = M16 @ Vector((lx, ly, 0)); return _sh(w.x, w.y) - z16
     stp = Part(top, "B16_LogSteps", NM("LogBark", (0.16, 0.1, 0.06), (0.4, 0.3, 0.22), 14, 0.7, 0.9), r16, smooth=True)
-    for k in range(8): stp.cyl(0.1, 1.4, (0, k * 0.9, max(g16(-0.6, k * 0.9), g16(0.6, k * 0.9)) + 0.06), (0, R(90), 0), seg=8)   # logs lie on the slope
+    rl = random.Random(16); tops16 = []
+    for k in range(8):                                     # P16: irregular logs laid across the trail, not even treads
+        L_, r_, yy = rl.uniform(1.1, 1.6), rl.uniform(0.08, 0.13), k * 0.9 + rl.uniform(-0.15, 0.15)
+        zc_ = max(g16(-0.6, yy), g16(0.6, yy)) + r_ * 0.6; tops16.append((zc_ + r_, yy))
+        stp.cyl(r_, L_, (rl.uniform(-0.15, 0.15), yy, zc_), (0, R(90), R(rl.uniform(-12, 12))), seg=8)
     stp.done()
-    tr = Part(top, "B16_TrailEarth", pal["earth"], r16)
+    # a level earth landing below the lowest log, so the run has something to step onto at its foot (check 10)
+    (z0_, y0_), (z1_, y1_) = sorted(tops16)[:2]; sg_ = 1 if y0_ > y1_ else -1; yl_ = y0_ + sg_ * 0.75
+    ld_ = Part(top, "B16_TrailLanding", NM("TrailLateriteSoil", (0.28, 0.12, 0.06), (0.45, 0.22, 0.11), 6, 0.4, 1.0), r16)
+    gl_ = min(g16(-0.7, yl_), g16(0.7, yl_)) - 0.3; ld_.boxz((1.5, 0.9, max(0.05, z0_ - 0.1 - gl_)), (0, yl_, gl_)); ld_.done()
+    tr = Part(top, "B16_TrailEarth", NM("TrailLateriteSoil", (0.28, 0.12, 0.06), (0.45, 0.22, 0.11), 6, 0.4, 1.0), r16)
     for k in range(8):                                      # trail strip follows the ground in 1 m pieces
         y0_, y1_ = -0.5 + k, 0.5 + k
         tr.quad([(-0.8, y0_, g16(-0.8, y0_) + 0.03), (0.8, y0_, g16(0.8, y0_) + 0.03), (0.8, y1_, g16(0.8, y1_) + 0.03), (-0.8, y1_, g16(-0.8, y1_) + 0.03)])
@@ -938,13 +1123,29 @@ def barrack_blue():
         for k in range(4): rp.rod((s, k * 1.8, g16(s, k * 1.8) + 0.8), (s, (k + 1) * 1.8, g16(s, (k + 1) * 1.8) + 0.8), 0.015)
     rp.done(); pp.done()
     tk = Part(top, "B16_NooseTree", NM("LogBark", (0.16, 0.1, 0.06), (0.4, 0.3, 0.22), 14, 0.7, 0.9), r16, smooth=True)
-    tk.cyl(0.35, 9, (-2.4, 2, 4.5), seg=12); tk.rod((-2.4, 2, 4.0), (0.2, 2, 4.6), 0.12)
+    # P16: the nooses hang from a short branch beside the trunk, off the trail (the branch used to span the trail and hang a
+    # thick rope band over it, read as a block on a pole)
+    gt_ = g16(-2.4, 2) - 0.3; tk.cyl(0.35, 9, (-2.4, 2, gt_ + 4.5), seg=12); tk.rod((-2.4, 2, 4.0), (-1.2, 2.1, 4.3), 0.09)
     tk.done()
     ns = Part(top, "B16_NooseDisplay_Rope", pal["rope"], r16, smooth=True)
-    ns.rod((-0.4, 2, 4.5), (-0.4, 2, 2.6), 0.02); ns.ring(0.14, 0.16, 2.3, 2.6, 0, 360, 24, (-0.4, 2, 0)); ns.done()
-    pl = Part(top, "B16_InfoPillar_Concrete", pal["concrete"], r16); pl.boxz((0.5, 0.5, 1.6), (1.7, 3.0, 0)); pl.done()
-    sg = Part(top, "B16_InfoPillar_Sign", pal["sign_yellow"], r16); sg.box((0.45, 0.04, 0.35), (1.7, 2.73, 1.3)); sg.done()
-    bd = Part(top, "B16_Boulder", pal["rubble"], r16, smooth=True); bd.sphere(1, (-2.6, -1.0, 0.6), (1.6, 1.3, 1.1)); bd.done()
+    for nx_, top_ in ((-1.55, 4.15), (-1.85, 4.05)):
+        ns.rod((nx_, 2.05, top_), (nx_, 2.05, 3.0), 0.018)
+        for i in range(12):                                  # a vertical loop of rope, 0.15 m radius
+            a0, a1 = 2 * math.pi * i / 12, 2 * math.pi * (i + 1) / 12
+            ns.rod((nx_ + 0.15 * math.sin(a0), 2.05, 2.85 + 0.15 * math.cos(a0)), (nx_ + 0.15 * math.sin(a1), 2.05, 2.85 + 0.15 * math.cos(a1)), 0.016, 6)
+    ns.done()
+    # yellow-capped sign on a timber post, left of the trail about 8 m on (P16; it was a concrete pillar on the right)
+    pl = Part(top, "B16_InfoPost_Timber", pal["timber"], r16); pl.boxz((0.12, 0.12, 1.35), (-1.3, 6.0, g16(-1.3, 6.0) - 0.05)); pl.done()
+    sg = Part(top, "B16_InfoPost_Sign", pal["sign_yellow"], r16); sg.box((0.45, 0.06, 0.35), (-1.3, 5.95, g16(-1.3, 6.0) + 1.1)); sg.done()
+    sl = Part(top, "B16_TimberStool", pal["timber_light"], r16)       # small stool/table at the left of the trail (P16)
+    gz_ = g16(-1.7, -2.4); sl.box((0.6, 0.6, 0.05), (-1.7, -2.4, gz_ + 0.5))
+    for dx, dy in ((-0.25, -0.25), (0.25, -0.25), (-0.25, 0.25), (0.25, 0.25)): sl.boxz((0.05, 0.05, 0.5), (-1.7 + dx, -2.4 + dy, g16(-1.7 + dx, -2.4 + dy)))
+    sl.done()
+    nt = Part(top, "B16_TealNetting", M("NetTeal", (0.05, 0.35, 0.35), 0.8, 0.0, 0.6), r16)       # far left of P16
+    for k in range(4):
+        y0_ = -1.5 + k * 1.5; nt.quad([(-4.2, y0_, g16(-4.2, y0_)), (-4.2, y0_ + 1.5, g16(-4.2, y0_ + 1.5)), (-4.2, y0_ + 1.5, g16(-4.2, y0_ + 1.5) + 1.6), (-4.2, y0_, g16(-4.2, y0_) + 1.6)])
+    nt.done()
+    bd = Part(top, "B16_Boulder", pal["rubble"], r16, smooth=True); bd.sphere(1, (-2.6, -1.0, g16(-2.6, -1.0) + 0.6), (1.6, 1.3, 1.1)); bd.done()
     finish(top, os.path.join(OUT, "penang_war_museum_B15_B16_barrack_trail.blend"), "B15 blue barrack + B16 jungle trail (survey-based)")
 
 
@@ -985,18 +1186,21 @@ def satellite():
     from ground import site_height                                          # the FINAL ground (pads around neighbours included)
     from ground import mesh_height as mesh_z                                 # follow the terrain MESH (2 m grid), not just site_height
     for v in go.data.vertices: v.co.z = mesh_z(v.co.x, v.co.y) + 0.07
+    # walls: a weathered, stained render instead of the bright placeholder white (P17: S2 stood out as a white gabled block
+    # where Street View shows trees and a dark timber roof); still placeholders in form
+    wr = NM("SatWeatheredRender", (0.3, 0.29, 0.25), (0.46, 0.44, 0.38), 4, 0.25, 0.9, extra=[(0.8, (0.22, 0.25, 0.16))])
     x, y, rot = loc_of("S2"); r = root(top, "S2_SmallBuilding_Root (placeholder)", x, y, rot)
-    block_building(top, r, "S2_SmallBuilding", 8, 10, 3.0, pal["roof_brown"], pal["placeholder"], 1.3)
+    block_building(top, r, "S2_SmallBuilding", 8, 10, 3.0, pal["roof_brown"], wr, 1.3)
     x, y, rot = loc_of("S3"); r = root(top, "S3_SmallWhiteHut_Root (placeholder)", x, y, rot)
-    block_building(top, r, "S3_SmallWhiteHut", 3, 3, 2.6, pal["white"], pal["placeholder"], 0.8)
+    block_building(top, r, "S3_SmallWhiteHut", 3, 3, 2.6, pal["white"], wr, 0.8)
     x, y, rot = loc_of("S4"); r = root(top, "S4_ForestHut_Root (placeholder)", x, y, rot)
-    block_building(top, r, "S4_ForestHut", 4, 4, 2.6, pal["roof_brown"], pal["placeholder"], 1.0)
+    block_building(top, r, "S4_ForestHut", 4, 4, 2.6, pal["roof_brown"], wr, 1.0)
     x, y, rot = loc_of("S5"); r = root(top, "S5_ExhibitionHall_Cafeteria_Root (placeholder)", x, y, rot)
-    block_building(top, r, "S5_ExhibitionHall", 12, 13, 4.0, M("DarkBrownRoof", (0.18, 0.08, 0.05), 0.7), pal["placeholder"], 2.0)
+    block_building(top, r, "S5_ExhibitionHall", 12, 13, 4.0, M("DarkBrownRoof", (0.18, 0.08, 0.05), 0.7), wr, 2.0)
     ra = root(top, "S5b_GreyAnnex_Root (placeholder)", x - 12.5, y - 5, rot, z=r.location.z); ra.parent = None   # beside the hall, on its floor level
-    block_building(top, ra, "S5b_GreyAnnex", 12, 11, 3.5, pal["zinc"], pal["placeholder"], 1.2)
+    block_building(top, ra, "S5b_GreyAnnex", 12, 11, 3.5, pal["zinc"], wr, 1.2)
     x, y, rot = loc_of("S6"); r = root(top, "S6_BrownRoofBuilding_Root (placeholder)", x, y, rot)
-    block_building(top, r, "S6_BrownRoofBuilding", 15, 9, 3.2, pal["roof_brown"], pal["placeholder"], 1.6)
+    block_building(top, r, "S6_BrownRoofBuilding", 15, 9, 3.2, pal["roof_brown"], wr, 1.6)
     finish(top, os.path.join(OUT, "penang_war_museum_S_satellite_placeholders.blend"), "S1-S6 satellite-only structures (massing placeholders)")
 
 
@@ -1385,7 +1589,7 @@ def sketch_relics():
                 for k in range(3): instance(top, nm + f"_PH_AmmoBox_{k}", ammo, (0.6 + k * 0.3, -3.3, 0), 0.0, 1.0, rt)
         elif no == 36:
             bl_gun_6inch(top, rt, nm)
-        elif "car park" in L:
+        elif "car park" in L and "vip" not in L:
             p = Part(top, nm + "_AsphaltPad", pal["asphalt"], rt); p.box((18, 12, 0.05), (0, 0, 0.025)); p.done()
         elif "water tank" in L:
             t = Part(top, nm + "_WaterTank", M("TankSteel", (0.55, 0.56, 0.55), 0.5, 0.6), rt, smooth=True); t.cyl(2.0, 3.0, (0, 0, 3.5)); t.done()
@@ -1402,7 +1606,83 @@ def sketch_relics():
         elif "submarine" in L:
             s = Part(top, nm + "_Slipway", pal["concrete"], rt); s.quad([(-3, -5, 0.6), (3, -5, 0.6), (3, 5, -0.8), (-3, 5, -0.8)]); s.done()
         elif "vip" in L:
-            p = Part(top, nm + "_AsphaltPad", pal["asphalt"], rt); p.box((12, 8, 0.05), (0, 0, 0.025)); p.done()
+            # P02, P02b (2024): the car park in front of the gate is flat asphalt LEVEL with the gate, with white arrows and
+            # "DROP ZONE" painted on it. At the sketch position (+-30 m) and the terrain height there it sat 1.74 m below the
+            # gate behind a bank of leaf litter. It now fills the strip in front of the gate, at the gate's level.
+            rt.location = (0.0, -7.6, 0.0); rt.rotation_euler = (0, 0, 0)
+            p = Part(top, nm + "_AsphaltPad", pal["asphalt"], rt); p.box((22, 12.6, 0.05), (0, 0, -0.005)); p.done()
+            wp_ = Part(top, nm + "_RoadPaint_White", M("RoadPaintWhite", (0.85, 0.85, 0.82), 0.7), rt)
+            for (cx, cy, dr) in ((-4.0, 1.5, -math.pi / 2), (4.0, -1.5, math.pi / 2), (0.0, 3.8, -math.pi / 2)):
+                c_, s_ = math.cos(dr), math.sin(dr)
+                def P2(u_, v_, cx=cx, cy=cy, c_=c_, s_=s_): return (cx + u_ * c_ - v_ * s_, cy + u_ * s_ + v_ * c_, 0.025)
+                wp_.quad([P2(0.3, 0.45), P2(0.9, 0.0), P2(0.3, -0.45), P2(0.45, 0.0)]); wp_.quad([P2(0.45, 0.12), P2(0.45, -0.12), P2(-0.9, -0.12), P2(-0.9, 0.12)])
+            wp_.done()
+            face_text(top, rt, nm + "_DropZoneText", Matrix.Translation((0.0, 1.0, 0.026)) @ Matrix.Rotation(R(-90), 4, 'X'),   # lies flat, reads from the north
+                      [("DROP ZONE", 0.55, (0, 0), 'CENTER', load_font("Arial Bold.ttf"), 4.5)], M("RoadPaintWhite", (0.85, 0.85, 0.82), 0.7), res=4)
+            # P02b (2024), left of the gate seen from the drop-off: an oval "WAR MUSEUM PAINTBALL PARK" sign on two posts with a
+            # grey cut-out soldier behind it, a red-and-white "AWAS" (caution) sign, flag poles along the east edge, a low timber
+            # picket fence and pink bougainvillea. Positions read from the photo (+-2 m); local frame: x = -E, y = 7.6 - N.
+            def L_(E_, N_): return (-E_, 7.6 - N_)
+            TH = R(78)                                     # board faces west-north-west, towards the drop-off and the road
+            Fr = lambda E_, N_, z_: Matrix.Translation((*L_(E_, N_), z_)) @ Matrix.Rotation(TH, 4, 'Z')
+            po = Part(top, nm + "_SignPosts", pal["timber"], rt)
+            for du in (-0.75, 0.75):
+                q_ = Fr(9.6, 2.6, 0) @ Vector((du, 0.05, 0)); po.boxz((0.12, 0.12, 2.3), (q_.x, q_.y, 0.0), (0, 0, TH))
+            q_ = Fr(8.2, 2.0, 0) @ Vector((0, 0.03, 0)); po.boxz((0.07, 0.07, 1.5), (q_.x, q_.y, 0.0), (0, 0, TH))
+            po.done()
+            ov = Part(top, nm + "_PaintballOvalSign", M("PaintballSignGreen", (0.08, 0.22, 0.1), 0.6), rt)
+            f0 = Fr(9.6, 2.6, 1.7); seg_ = 28
+            for dy_ in (0.0, 0.04):                        # two faces of a 4 cm board
+                vs_ = [ov.bm.verts.new(f0 @ Vector((1.05 * math.cos(2 * math.pi * i / seg_), dy_, 0.55 * math.sin(2 * math.pi * i / seg_)))) for i in range(seg_)]
+                ov.bm.faces.new(vs_ if dy_ else list(reversed(vs_)))
+            ov.done(recalc=False)
+            rim = Part(top, nm + "_PaintballOvalRim", pal["sign_yellow"], rt)
+            for i in range(seg_):
+                a0_, a1_ = 2 * math.pi * i / seg_, 2 * math.pi * (i + 1) / seg_
+                p0_ = f0 @ Vector((1.05 * math.cos(a0_), -0.005, 0.55 * math.sin(a0_))); p1_ = f0 @ Vector((1.05 * math.cos(a1_), -0.005, 0.55 * math.sin(a1_)))
+                rim.beam(p0_, p1_, 0.05, 0.05)
+            rim.done()
+            face_text(top, rt, nm + "_PaintballText", f0 @ Matrix.Translation((0, -0.01, 0)),
+                      [("WAR MUSEUM", 0.2, (0, 0.15), 'CENTER', load_font("Arial Bold.ttf"), 1.6),
+                       ("PAINTBALL PARK", 0.15, (0, -0.15), 'CENTER', load_font("Arial Bold.ttf"), 1.6)], pal["sign_yellow"], res=4)
+            # cut-out soldier (flat grey silhouette, rifle at the shoulder), 1 m behind the sign
+            sil = [(-0.22, 0), (-0.08, 0), (-0.05, 0.8), (0.05, 0.8), (0.08, 0), (0.22, 0), (0.18, 0.95), (0.28, 1.45), (0.4, 1.2),
+                   (0.46, 1.25), (0.3, 1.62), (0.12, 1.6), (0.12, 1.66), (0.18, 1.72), (0.12, 1.86), (-0.12, 1.86), (-0.18, 1.72),
+                   (-0.12, 1.66), (-0.12, 1.6), (-0.3, 1.5), (-0.2, 0.95)]
+            so = Part(top, nm + "_CutoutSoldier", M("CutoutGrey", (0.42, 0.43, 0.42), 0.7), rt)
+            q_ = Fr(10.4, 2.0, 0) @ Vector((0.3, 0, 0)); so.prism(sil, 0.03, (q_.x, q_.y, 0.0), (0, 0, TH)); so.done()
+            aw = Part(top, nm + "_AwasBoard", pal["white"], rt); f1 = Fr(8.2, 2.0, 1.25)
+            _wb = f1 @ Vector((0, 0.0, 0)); aw.box((0.62, 0.02, 0.42), (_wb.x, _wb.y, _wb.z), (0, 0, TH)); aw.done()
+            ab = Part(top, nm + "_AwasBand", pal["sign_red"], rt)
+            for dz_ in (0.15, -0.15):
+                _wb = f1 @ Vector((0, -0.012, dz_)); ab.box((0.62, 0.004, 0.09), (_wb.x, _wb.y, _wb.z), (0, 0, TH))
+            ab.done()
+            face_text(top, rt, nm + "_AwasText", f1 @ Matrix.Translation((0, -0.012, 0)),
+                      [("AWAS", 0.14, (0, 0), 'CENTER', load_font("Arial Bold.ttf"), 0.55)], pal["sign_red"], res=4)
+            # picket fence along the east edge, flag poles and bougainvillea inside it
+            fe = Part(top, nm + "_PicketFence", pal["timber_light"], rt)
+            fx_ = L_(11.1, 0)[0]
+            for k in range(int((13.5 - 1.4) / 0.16)):
+                fe.boxz((0.03, 0.09, 0.85), (fx_, L_(0, 1.4 + k * 0.16)[1], 0.0))
+            for zr in (0.25, 0.65): fe.box((0.03, 13.5 - 1.4, 0.07), (fx_ + 0.03, L_(0, 7.45)[1], zr))
+            fe.done()
+            fp = Part(top, nm + "_FlagPoles", M("FlagPoleWhite", (0.8, 0.8, 0.78), 0.4, 0.5), rt)
+            fparts = flag_parts(top, rt, nm + "_Flags")
+            for k, N_ in enumerate((4.2, 6.4, 8.6, 10.8, 13.0)):
+                x_, y_ = L_(10.7, N_); fp.cyl(0.04, 6.0, (x_, y_, 3.0), seg=8)
+                for th_ in (R(90), R(-90)):              # both faces, the flag streams north from the pole
+                    fl_ = Matrix.Translation((x_, y_ - 0.62, 5.35)) @ Matrix.Rotation(th_, 4, 'Z')
+                    flag_faces(fparts, fl_, 1.2, 0.8, FLAG_KINDS[k], d=0.002)
+            fp.done(); done_parts(fparts)
+            bg_ = Part(top, nm + "_Bougainvillea", M("BougainvilleaPink", (0.75, 0.1, 0.45), 0.8), rt)
+            bl_ = Part(top, nm + "_BougainvilleaLeaves", pal["leaves"], rt)
+            rnd_ = random.Random(31)
+            for N_ in (5.3, 7.5, 9.7, 11.9):
+                x_, y_ = L_(10.3, N_)
+                for j in range(5):
+                    (bg_ if j % 2 == 0 else bl_).sphere(rnd_.uniform(0.35, 0.55), (x_ + rnd_.uniform(-0.4, 0.4), y_ + rnd_.uniform(-0.5, 0.5),
+                                                       rnd_.uniform(0.4, 1.2)), (1, 1, 0.8), 1)
+            bg_.done(); bl_.done()
         else:
             block_building(top, rt, nm, 8, 6, 3.0, rf, ph, 1.2)
         if r["type"] == "sketch_relic":

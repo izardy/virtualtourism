@@ -124,25 +124,30 @@ def astar(start, target, ring=(1.8, 6.0) if TWIN else (1.8, 4.6), margin=70, lim
     sx, sy, sz = start
     # the grid is anchored at the start point: a 1-2 m wide tunnel or doorway is found from where the walker stands,
     # while a grid anchored at the map corner can put every cell of a narrow passage on its walls
-    def cell_xy(i, j): return sx + i * STEP, sy + j * STEP
+    def cell_xy(i, j, k=None): return sx + i * STEP, sy + j * STEP
+    # cells are (i, j, height band): a tunnel and the hillside above it are different cells. With (i, j) alone the walk
+    # over the hill reached the cells above the #29 passage first and closed them for the passage underneath (Dec 2026)
+    def band(z): return int(math.floor(z / 2.0))
     si, sj = 0, 0
     lo_x, hi_x = min(sx, target[0]) - margin, max(sx, target[0]) + margin
     lo_y, hi_y = min(sy, target[1]) - margin, max(sy, target[1]) + margin
     def h(x, y): return max(0.0, math.hypot(x - target[0], y - target[1]) - ring[0])
-    openq = [(h(sx, sy), 0.0, si, sj)]
-    came, gcost, zs = {(si, sj): None}, {(si, sj): 0.0}, {(si, sj): sz}
+    s0 = (si, sj, band(sz))
+    openq = [(h(sx, sy), 0.0, s0)]
+    came, gcost, zs = {s0: None}, {s0: 0.0}, {s0: sz}
     clear = {}
-    best, best_d = (si, sj), 1e9
+    best, best_d = s0, 1e9
     n = 0
     goal = None
     ring_first, ring_n = None, 0
     while openq and n < limit:
-        f, g, i, j = heapq.heappop(openq)
-        if g > gcost.get((i, j), 1e9) + 1e-9:
+        f, g, key = heapq.heappop(openq)
+        if g > gcost.get(key, 1e9) + 1e-9:
             continue
         n += 1
+        i, j, _b = key
         x, y = cell_xy(i, j)
-        z = zs[(i, j)]
+        z = zs[key]
         dt = math.hypot(x - target[0], y - target[1])
         dz = abs(z - target[2])
         if ring[0] <= dt <= ring[1] and dz < 3.0:
@@ -151,13 +156,13 @@ def astar(start, target, ring=(1.8, 6.0) if TWIN else (1.8, 4.6), margin=70, lim
             # face: the side to stand on (a plaque's front), within 60 degrees of it
             front = face is None or (x - target[0]) * face[0] + (y - target[1]) * face[1] > 0.5 * dt
             if front and (ring[0] == 0.0 or sees(x, y, z, target)):
-                goal = (i, j); break
-            if front and ring_first is None: ring_first, ring_n = (i, j), n
+                goal = key; break
+            if front and ring_first is None: ring_first, ring_n = key, n
         if ring_first is not None and n - ring_n > 40000:
             goal = ring_first; break
         d3 = math.hypot(dt, dz * 2.0)
         if d3 < best_d:
-            best_d, best = d3, (i, j)
+            best_d, best = d3, key
         for di, dj in NEI:
             ni, nj = i + di, j + dj
             nx, ny = cell_xy(ni, nj)
@@ -166,19 +171,20 @@ def astar(start, target, ring=(1.8, 6.0) if TWIN else (1.8, 4.6), margin=70, lim
             gz = step_ok(x, y, z, nx, ny)
             if gz is None:
                 continue
-            if (ni, nj) not in clear:
-                clear[(ni, nj)] = clearance_cost(nx, ny, gz)
+            nk = (ni, nj, band(gz))
+            if nk not in clear:
+                clear[nk] = clearance_cost(nx, ny, gz)
             d = math.hypot(nx - x, ny - y)
-            ng = g + d * (1 + 0.5 * abs(gz - z) / d) + clear[(ni, nj)]
-            if ng < gcost.get((ni, nj), 1e9):
-                gcost[(ni, nj)] = ng; came[(ni, nj)] = (i, j); zs[(ni, nj)] = gz
-                heapq.heappush(openq, (ng + h(nx, ny), ng, ni, nj))
+            ng = g + d * (1 + 0.5 * abs(gz - z) / d) + clear[nk]
+            if ng < gcost.get(nk, 1e9):
+                gcost[nk] = ng; came[nk] = key; zs[nk] = gz
+                heapq.heappush(openq, (ng + h(nx, ny), ng, nk))
     if goal is None and ring_first is not None: goal = ring_first
     end = goal or best
     path = []
     c = end
     while c is not None:
-        path.append((*cell_xy(*c), zs[c])); c = came[c]
+        path.append((*cell_xy(c[0], c[1]), zs[c])); c = came[c]
     path.reverse()
     return path, goal is not None, n
 

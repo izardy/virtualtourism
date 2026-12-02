@@ -77,6 +77,11 @@ penang_war_museum/
         │                           board, default) or night (2013 Night Tour poster); --save writes the file (back it up first),
         │                           then re-run assemble_sitemap.py
         ├── patch_gun_shelves.py    one-off (superseded): octagonal pillbox gun ledges 0.5 → 1.2 m in a pre-PB3/PB4 sketch-relics file
+        ├── sv_props.py             shared Street View parts: site_map_panel, flag_faces/flag_parts, poster, small lettering (res=4)
+        ├── gate_streetview.py      re-runnable: Street View fixes inside the gate file (GateSV_*: site-map board, timber posts, flags,
+        │                           NIGHT TOUR poster + Malaysia map, carved stumps, red valance); --save, then ground_pads onwards
+        ├── plaza_streetview.py     re-runnable: Street View fixes inside the plaza file (PlazaSV_*: moved statue/signs, camo pavilion,
+        │                           gazebo, gravel bed, booth, brick kiosk + annex); restores moved pivots from sv_orig; --save
         ├── ground_pads.py       7. measures every model's real footprint → ground_pads.json
         ├── separate_relics.py      spaces apart overlapping ±30 m placeholders → relic_offsets.json
         ├── ground.py               final ground height site_height(x, y) shared by terrain + vegetation
@@ -602,6 +607,9 @@ for t in gun_emplacement watchtower bunker amenities walkway courtyard barrack_b
 done
 "$BLENDER" -b --factory-startup --python $T/build_structures.py -- sketch_relics "$PWD/site_structures" "$PWD/museum_survey/assets_baked"
 # hand-modelled entrances: already patched (patch_entrances.py writes a new file; run it only on an unpatched original)
+# Street View patches (3 Dec 2026): re-runnable, each removes its own GateSV_* / PlazaSV_* parts first; run after the builders, before ground_pads
+"$BLENDER" -b --factory-startup site_structures/penang_war_museum_B01_B02_entrance_gate.blend --python $T/gate_streetview.py -- --save
+"$BLENDER" -b --factory-startup site_structures/penang_war_museum_B03_B04_B06_entrance_plaza.blend --python $T/plaza_streetview.py -- --save
 # pillboxes come from tools/pillboxes.py (PB3 hill, PB4 coastal); patch_gun_shelves.py only applies to an old octagonal-pillbox file
 "$BLENDER" -b --factory-startup --python $T/build_structures.py -- pillbox_types    # stand-alone PB3, PB3 ruin, PB4 files (not linked)
 "$BLENDER" -b --factory-startup --python $T/ground_pads.py                    # step 6b
@@ -609,7 +617,7 @@ python3 $T/separate_relics.py                                                 # 
 "$BLENDER" -b --factory-startup --python $T/build_interiors.py -- site_structures/penang_war_museum_I_interiors.blend   # after any structure change
 "$BLENDER" -b --factory-startup --python $T/build_vegetation.py -- site_structures/penang_war_museum_V_vegetation.blend
 "$BLENDER" -b --factory-startup --python $T/assemble_sitemap.py -- penang_war_museum_sitemap.blend
-"$BLENDER" -b penang_war_museum_sitemap.blend --python $T/check_sitemap.py   # all fourteen checks must pass
+"$BLENDER" -b penang_war_museum_sitemap.blend --python $T/check_sitemap.py   # all sixteen checks must pass
 ```
 (Only targets whose output file has been moved away are actually rebuilt; the rest stop with "REFUSING to overwrite".)
 
