@@ -60,7 +60,7 @@ The viewer finds the model, the phone model, the tour and the labels from the mo
    desktop and phone emulation (`?quality=lite`), the guided tour end to end, every hotspot's audio and image, VR
    button. Penang must still work.
 8. **Record.** Add the destination to `README.md`, a section in `.kiro/steering/process-log.md`, credits, and tick the
-   tasks. Commit only when the user asks (branch first if on `main`).
+   tasks. Commit only when the user asks, always on a branch with a pull request (see the Git workflow rule in `project.md`), never straight to `main`.
 
 ## Rules
 - Keep everything site-specific in the site file and the destination module. If a build script needs an `if site ==`,
