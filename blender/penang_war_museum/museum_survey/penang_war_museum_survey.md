@@ -44,10 +44,10 @@ barrack building and a jungle trail. The coastal gun battery is about 110 m sout
 | B04 | Camouflage kiosk ("WAR MUSEUM" plaque) | ≈5.281228 | ≈100.288908 | ≈ 12 | ≈ −19 | ≈ −12 | ≈ 19 | 5.4 × 3.6 m, rotated ≈ 40° | SV 2013, PS 2016 |
 | B05 | Timber watchtower | ≈5.281287 | ≈100.288935 | ≈ 15 | ≈ −12.5 | ≈ −15 | ≈ 12.5 | ≈ 3 × 3 m, ≈ 8–9 m tall | PS 2016 |
 | B06 | Big "WAR MUSEUM" signboard + soldier statue + "MALAYA Border Check Point" sign | ≈5.281201 | ≈100.288926 | ≈ 14 | ≈ −22 | ≈ −14 | ≈ 22 | — | SV 2013, PS 2016 |
-| B07 | Rest area + souvenir/café building (teal wall, "TIPPNA") | 5.281180 | 100.288841 | 4.6 | −24.3 | −4.6 | 24.3 | ≈ 10 × 5 m | SV 2013 |
-| B08 | Toilet block (blue-grey, camouflage doors) | 5.281138 | 100.288876 | 8.4 | −29.0 | −8.4 | 29.0 | ≈ 8 × 4 m | SV 2013 |
+| B07 | Rest area + souvenir/café building (teal wall, "TIPPNA") | 5.281131 | 100.288818 | 2.0 | −29.7 | −2.0 | 29.7 | ≈ 10 × 5 m | SV 2013 (P05 view; first placed at the P05 camera spot, moved 3 Dec 2026) |
+| B08 | Toilet block (blue-grey, camouflage doors) | 5.281054 | 100.288859 | 6.5 | −38.3 | −6.5 | 38.3 | ≈ 8 × 4 m | SV 2013 (P06: front 6–8 m ahead of the camera; moved 3 Dec 2026) |
 | B09 | Covered walkway (timber gable roof) | 5.281058 → 5.280653 | 100.288962 → 100.289582 | 18 → 87 | −38 → −83 | — | — | ≈ 3.2 m wide × ≈ 140 m long, polyline | SV 2013 |
-| B10 | Site-map board on walkway | 5.280915 | 100.289113 | 34.7 | −53.6 | −34.7 | 53.6 | 2.5 × 1.8 m board | SV 2013 |
+| B10 | Site-map board on walkway | 5.280895 | 100.289120 | 35.5 | −55.8 | −35.5 | 55.8 | 2.5 × 1.8 m board | SV 2013 (P09: 2 m ahead of the camera, garden side) |
 | B11 | Rubble-stone retaining wall + steps up the hill | 5.280734 | 100.289438 | 70.7 | −73.6 | −70.7 | 73.6 | wall ≈ 60 m long, 1.5–2.5 m high | SV 2013 |
 | B12 | Vaulted concrete bunker (ammunition store) | 5.280781 | 100.289335 | 59.3 | −68.5 | −59.3 | 68.5 | ≈ 5 × 6 m, ≈ 3 m high | SV 2013 |
 | B13 | Garden display huts / miniature models | 5.28085 | 100.28915 | ≈ 40 | ≈ −61 | ≈ −40 | ≈ 61 | small, < 2 m | SV 2013 |

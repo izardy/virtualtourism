@@ -168,6 +168,32 @@ Six things the user found while walking the tour (`~/Desktop/flaws`). Fixed in t
 | "what is this round stuff" (B03 door) | The "arched door" was a full 1 m timber disc centred on the door head, so it read as a ball hanging in the doorway. | A half-round timber arch round a dark glazed fanlight with two glazing bars, and timber jambs. |
 Also: three baked Poly Haven props (ammo box, cannon, crate) and most other baked assets pointed at textures in a deleted temporary folder, so rebuilding `sketch_relics` or the interiors failed while packing. Their textures were recovered from the old packed files and are now packed inside every `assets_baked/*.blend` (except `PH_Grass02_c/_d`, which crash background Blender when opened and are not used by any builder).
 
+## 3o. Street View comparison (3 Dec 2026) ✅ (limits listed at the end)
+Every capture in `screenshots/` (P01 to P18c, 2013 to 2024) was rendered from the same spot and heading in the app and compared side by side. Main cause: some CSV rows had been placed at the Street View camera spot instead of at the building the camera looks at (B07 = the P05 camera, B08 2.6 m from P06, B10 2.6 m from P09). Fixed in the builders, the CSV and two new re-runnable patch scripts for the hand-made gate and plaza files. Shared parts are in the new `tools/sv_props.py` (`site_map_panel`, flags, posters, `face_text` at `res=4` to stay inside the 20 MB phone budget). All 16 checks pass. Backup: `penang_war_museum_backups/2026-12-03_streetview_fixes/`.
+
+| Where (capture) | Fix |
+|---|---|
+| Gate (P01, P02, P02b) | `tools/gate_streetview.py` (parts `GateSV_*`, removed and rebuilt on every run): the "WAR MUSEUM RELICS" site-map board in place of the blank teal panel, timber posts instead of teal, 8 roof flag poles and the row of national flags on the left wing, NIGHT TOUR poster and Malaysia map on the right pier, carved timber stumps with the yellow sign and painted shells, the red fabric valance and a rear tie beam. |
+| VIP car park (P02, P02b) | A builder bug: the generic "car park" branch caught the VIP car park first, so it was built 1.74 m below the gate. Now `elif "car park" in L and "vip" not in L`; the pad is at gate level (z 0.0). Added the oval paintball sign, the cut-out soldier, the AWAS sign, a picket fence, 5 flag poles, bougainvillea and the DROP ZONE marking. |
+| Plaza (P03, P04, P04b, P18, P18b, P18c) | `tools/plaza_streetview.py` (parts `PlazaSV_*`; moved pivots keep their original in `sv_orig`, hidden plants go to the `PlazaSV_Hidden` collection, so it can be run again). The soldier statue (now camouflage), the MALAYA board and the big sign moved about 7 m south-east to the spot P04b and P18c agree on. Camouflage pavilion (2016 scheme, not the 2013 songket fascia) with tables and pots, shingle-roof gazebo, white gravel bed with a sculpture, ticket booth with a translucent canopy, red floor, posters and a mannequin, a brick kiosk with bins and a potted palm, and a brick annex beside the passage (P03). Two plaza trees moved clear of the moved café. |
+| B07 café (P05) | Moved off the P05 camera spot, 5.4 m south and 2.6 m west (E 2.0, N −29.7). |
+| B08 toilets (P06) | Moved 7.3 m south to E 6.5, N −38.3 (±4 m). The P06 camera now stands in the open with the camouflage doors ahead. |
+| B09 walkway (P07 to P13) | Glazed display cabinets, red path arrows, lanterns, benches, the WELCOME TO MALAYA sign and the teal pillar; low brick parapets instead of the beige blocks. The last segment (vertex 7 → 8) now slopes evenly down to the B14 courtyard pad, with a concrete skirt and an open cut in the terrain, so the mound through the path and the roof at eye level are gone (P13). |
+| B10 site-map board (P09) | Moved 3 m east along the walkway (E 35.5, N −55.8); legs grounded on the terrain. |
+| B13 garden huts (P09, P10) | 1.5 m nearer the walkway, on a gravel bed. |
+| R29 bunker (P11, P11b) | Half-round end wall with the camouflage door and the yellow board. A full vault shell was tried and removed: it widened the footprint and let terrain into the passage. Bamboo-framed tourist map board (`R29_Sign_*`, so `ground_pads.py` ignores it). B12 stays where it was (moving it broke the R29 checks). |
+| B14 courtyard (P13, P14) | Vine-covered open pergola instead of the solid green sheet, larger wooden fort model at the entry, pebble edging, a trail landing below the lowest log. |
+| B15 barrack, B16 trail (P15, P16) | Weathered teal-blue walls, a flat concrete roof slab overhang with a tube light, a front kerb. Rope nooses hang from a tree beside the trail (`B16_NooseTree`) instead of a gallows frame over it; irregular log steps, a timber stool and teal netting. |
+| B17 gun pit (P17 to P17d) | Pivot plinth with the racer ring and holdfast bolts, a concrete apron, ammunition recesses with grilles, the ready-room magazines along a rear trench, the lattice-window magazine, steps, the cracked retaining wall, a lookout hut, the lamp post and the yellow plate on the inner wall. |
+| B05 watchtower (P18b) | Enclosed timber lookout cabin with a gable roof on top (`B05_LookoutCabin`); the corner posts that went through it were removed. |
+
+Not changed, and why:
+- **B05 tower position** (P18b suggests about 5 m off) and **B04 kiosk vs the P18 camera**: P18 is a user photo sphere from 2016 whose GPS can be 5 to 10 m off, and P04 (Google car) puts the kiosk about right. Left as is until a site visit.
+- **B17 pit centre** (about 5 m north of the P17 camera, which stands on the rim): the 2017 photo sphere has the same GPS doubt; the pit's form was fixed, not its position.
+- **Blue cylinders at P17c**: these are `B17_2026_BlueGasCylinders_Display`, part of the 2026 layout of the pit; the 2017 photo sphere predates them. Kept.
+- **Jungle density**: the app replaces the twin's vegetation with its own sparser trees to stay inside 40 MB / 20 MB, so "jungle in Street View, open in the model" is a budget choice in the app, not a twin error.
+- **Grey wedge** at P15, P16, P17b: not in the scene. The HDR has no bad values, raycasts hit nothing and a GPU render of the background is clean; it appears only in the SwiftShader software renderer used for automated tests.
+
 ## 4. What only an on-site visit can provide (biggest remaining gaps)
 | Need | Why | How (suggested) |
 |---|---|---|
