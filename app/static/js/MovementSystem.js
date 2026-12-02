@@ -23,8 +23,15 @@ export class MovementSystem {
     this.crawls = world.crawls || []; this.ladders = world.ladders || [];
     this.ladder = null; this.mode = 'walk'; this.onMode = null;     // onMode('walk' | 'crawl' | 'ladder')
     this.standEye = cam.eye; this.crawlEye = 0.55;
+    // jump (Space, or the Jump button on a touch screen): about 1 m up and 0.85 s in the air. While airborne the wall rays
+    // ride higher, so a kerb, a rail or a wall up to about 1.3 m can be vaulted and a ledge up to about 1.2 m climbed;
+    // taller walls still block.
+    this.jumpV = 4.7; this.gravity = 11; this.vy = 0; this.air = false; this.wantJump = false; this._jumpBuf = 0;
+    this.ceilings = [];                                              // what a head can hit indoors (set by viewer.js)
+    this.onJump = null; this.onLand = null; this.onBlocked = null;   // onBlocked: pushing into something for a while
+    this._blockedT = 0; this._hints = 0; this._hintAt = -1e9; this._jumped = false;
 
-    window.addEventListener('keydown', (e) => { if (!e.repeat) this.keys.add(e.code); if (['ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault(); });
+    window.addEventListener('keydown', (e) => { if (!e.repeat) { this.keys.add(e.code); if (e.code === 'Space') this.wantJump = true; } if (['ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault(); });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => this.keys.clear());
   }
@@ -51,6 +58,7 @@ export class MovementSystem {
 
   /** Put the visitor on the ground at (x, z); y is found by ray casting from high above. */
   placeAt(x, z, hintY = 30) {
+    this.air = false; this.vy = 0;
     const y = this.groundAt(x, z, hintY + 60, 140);              // the ray starts 60 m up, so it must reach further than 40 m
     this.pos.set(x, y ?? hintY, z); this._targetY = this.pos.y;
     this.sm.rig.position.copy(this.pos);
@@ -97,13 +105,14 @@ export class MovementSystem {
 
   /** Put the visitor at an exact position (used by the guided tour). */
   setPose(x, y, z) {
-    this.ladder = null;
+    this.ladder = null; this.air = false; this.vy = 0;
     this.pos.set(x, y, z); this._tween = null; this._targetY = y;
     this.sm.rig.position.copy(this.pos);
   }
 
   /** Smooth teleport to a point on the model (a ray-cast hit point or any x/z). */
-  teleportTo(point, { yaw, above = 3 } = {}) {      // above: how far over point.y the ground ray starts (small for rooms under earth)
+  teleportTo(point, { yaw, above = 3 } = {}) {
+    this.air = false; this.vy = 0;      // above: how far over point.y the ground ray starts (small for rooms under earth)
     const y = this.groundAt(point.x, point.z, point.y + above) ?? point.y;
     this._tween = { from: this.pos.clone(), to: new THREE.Vector3(point.x, y, point.z), t: 0, yaw };
     if (this.onTeleport) this.onTeleport();
@@ -143,6 +152,7 @@ export class MovementSystem {
 
   update(dt) {
     const { rig } = this.sm;
+    if (!this.enabled || this._tween) { this.wantJump = false; this._jumpBuf = 0; }
     if (this._tween) {
       const tw = this._tween; tw.t = Math.min(1, tw.t + dt / 0.35);
       const e = tw.t * tw.t * (3 - 2 * tw.t);
@@ -160,6 +170,13 @@ export class MovementSystem {
       f += this.joy.y; s += this.joy.x;
       if (this.autoWalk) f = 1;
       if (this.ladder) { this._climb(Math.max(-1, Math.min(1, f)), dt); rig.position.copy(this.pos); this._eye(dt); return; }
+      if (this.wantJump) { this._jumpBuf = 0.12; this.wantJump = false; }                 // a press just before landing still counts
+      if (this._jumpBuf > 0) {
+        this._jumpBuf -= dt;
+        if (!this.air && this.mode === 'walk' && this._targetY !== undefined && Math.abs(this.pos.y - this._targetY) < 0.25) {
+          this.air = true; this.vy = this.jumpV; this._jumpBuf = 0; this._jumped = true; if (this.onJump) this.onJump();
+        }
+      }
       const mag = Math.hypot(f, s);
       if (mag > 0.05) {
         if (mag > 1) { f /= mag; s /= mag; }
@@ -169,19 +186,55 @@ export class MovementSystem {
         if (this.mode === 'crawl') v *= 0.4;
         const dx = (fwd.x * f + right.x * s) * v * dt, dz = (fwd.z * f + right.z * s) * v * dt;
         this._ladderCool = Math.max(0, (this._ladderCool || 0) - dt);
-        const lad = this.ladders.length && !this._ladderCool ? this._ladderStart(dx, dz) : null;
+        const lad = this.ladders.length && !this._ladderCool && !this.air ? this._ladderStart(dx, dz) : null;
         if (lad) {
           this.ladder = lad; this._setMode('ladder');
           if (!lad.up) { this.pos.set(lad.L.top.x, lad.L.top.y, lad.L.top.z); this._targetY = this.pos.y; }
-        // slide along walls: try the full move, then each axis on its own
-        } else if (!this._tryMove(dx, dz, dt)) { if (!this._tryMove(dx, 0, dt)) this._tryMove(0, dz, dt); }
-      }
-      if (!this.ladder && this.crawls.length) this._setMode(this.inCrawl(this.pos.x, this.pos.y, this.pos.z) ? 'crawl' : 'walk');
-      if (this._targetY !== undefined) this.pos.y += (this._targetY - this.pos.y) * Math.min(1, dt * 14);
+        } else {
+          // slide along walls: try the full move, then each axis on its own
+          const px = this.pos.x, pz = this.pos.z;
+          this._tryMove(dx, dz, dt) || this._tryMove(dx, 0, dt) || this._tryMove(0, dz, dt);
+          // blocked: less than a third of the step made it (a slow slide along a wall counts too)
+          const stuck = Math.hypot(this.pos.x - px, this.pos.z - pz) < Math.hypot(dx, dz) * 0.33;
+          this._blockedT = stuck ? this._blockedT + dt : 0;
+          this._blockedHint();
+        }
+      } else this._blockedT = 0;
+      if (!this.ladder && !this.air && this.crawls.length) this._setMode(this.inCrawl(this.pos.x, this.pos.y, this.pos.z) ? 'crawl' : 'walk');
+      if (this.air) this._fly(dt);
+      else if (this._targetY !== undefined) this.pos.y += (this._targetY - this.pos.y) * Math.min(1, dt * 14);
       else { const gy = this.groundAt(this.pos.x, this.pos.z, this.pos.y + 1.5); if (gy !== null) this.pos.y = gy; }
     }
     rig.position.copy(this.pos);
     this._eye(dt);
+  }
+
+  /** Start a jump (the touch Jump button; Space calls it through the key handler). */
+  jump() { this.wantJump = true; }
+
+  /** One frame in the air: gravity, a head bump indoors, and landing on whatever walkable surface is below. */
+  _fly(dt) {
+    this.vy -= this.gravity * dt;
+    let ny = this.pos.y + this.vy * dt;
+    if (this.vy > 0 && this.ceilings.length && (this.sm._indoor || 0) > 0.3) {               // indoors: do not jump through the ceiling
+      this._ray.set(this._tmp.set(this.pos.x, this.pos.y + this.standEye, this.pos.z), this._up || (this._up = new THREE.Vector3(0, 1, 0)));
+      this._ray.far = this.vy * dt + 0.25;
+      if (this._ray.intersectObjects(this.ceilings, false).length) { this.vy = 0; ny = this.pos.y; }
+    }
+    const gy = this.groundAt(this.pos.x, this.pos.z, this.pos.y + 1.1);
+    if (gy !== null) this._lastGy = gy;
+    if (this.vy <= 0 && gy !== null && ny <= gy) { ny = gy; this._land(gy); }
+    else if (gy === null && this._lastGy !== undefined && ny < this._lastGy - 3) { ny = this._lastGy; this._land(ny); }   // nothing below: back to the last floor
+    this.pos.y = ny;
+  }
+
+  _land(gy) { this.air = false; this.vy = 0; this._targetY = gy; if (this.onLand) this.onLand(); }
+
+  /** Pushing into something for over a second: tell the visitor about the jump, twice at most, never after they have jumped. */
+  _blockedHint() {
+    if (this._blockedT < 1.2 || this.air || this.autoWalk || this._jumped || !this.onBlocked || this._hints >= 2) return;
+    const now = performance.now(); if (now - this._hintAt < 40000) return;
+    this._hints++; this._hintAt = now; this._blockedT = 0; this.onBlocked();
   }
 
   /** Eye height eases down when crawling and back up when standing. */

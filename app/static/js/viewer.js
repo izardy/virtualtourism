@@ -294,6 +294,13 @@ async function main() {
     joy.addEventListener('pointerup', (e) => { if (e.pointerId === id) reset(); });
     joy.addEventListener('pointercancel', reset);
   }
+  const jumpEl = $('btn-jump');
+  if (jumpEl && window.matchMedia('(pointer: coarse)').matches) {
+    jumpEl.classList.remove('hidden');
+    jumpEl.addEventListener('pointerdown', (e) => { e.preventDefault(); move.jump(); });
+  }
+  move.ceilings = coverAll;
+  move.onBlocked = () => toast(window.matchMedia('(pointer: coarse)').matches ? 'Blocked? Tap Jump' : 'Blocked? Press Space to jump', 2800);
 
   // ---------------------------------------------------------------- VR
   const vr = new VRController(sm, cam, move);
@@ -310,6 +317,7 @@ async function main() {
     btnExit.classList.toggle('hidden', !on); btnExit.classList.toggle('no-stereo', false);
     reticle.classList.toggle('hidden', mode !== 'stereo');
     $('hud').classList.toggle('no-stereo', true);
+    if (jumpEl && joyEl) jumpEl.classList.toggle('hidden', mode === 'stereo' || !!(tour && tour.active));
     if (mode === 'stereo') { closePanel(); closeDrawer(); hideHelp(); toast('Slide your phone into the headset. Tap the screen to walk or stop.', 5000); }
     if (mode === 'off') { move.autoWalk = false; reticle.classList.add('hidden'); }
   };
@@ -366,6 +374,7 @@ async function main() {
     onActive: (on) => {
       bar.classList.toggle('hidden', !on); bar.classList.toggle('flex', on);
       if (joyEl) joyEl.classList.toggle('hidden', on);
+      if (jumpEl && joyEl) jumpEl.classList.toggle('hidden', on);
       $('list-points').classList.toggle('hidden', on);
       btnMode.textContent = on ? 'Free walk' : 'Guided tour';
       // keep the tour controls reachable: lift the story panel above the bar while a tour is running
