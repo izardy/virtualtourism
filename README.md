@@ -31,7 +31,7 @@ Sign in: with no OAuth keys configured, use **Continue as demo visitor**. To ope
 |---|---|
 | Pages | Landing, explore with name search, destination details with gallery and VR badge, 3D viewer, profile, admin |
 | Two ways to explore | **Explore on your own** (full control) or the **Guided night tour** (about 8 minutes): a narrator walks a computed route through all ten stories and you only look around. Switch any time from the HUD. Best for VR |
-| 3D viewer | First-person walking (WASD or arrows, Shift to run), mouse look, touch joystick plus drag-look, double-click or double-tap teleport, wall collisions, ground following, crouching through crawl passages and climbing ladders; rooms and tunnels get darker inside, and the head lamp (L) lights what is ahead. Controls fit two rows on phones 375 px wide and up |
+| 3D viewer | First-person walking (WASD or arrows, Shift to run), mouse look, touch joystick plus drag-look, double-click or double-tap teleport, wall collisions, ground following, crouching through crawl passages and climbing ladders, jumping (Space or the touch Jump button) over low walls and up small ledges; rooms and tunnels get darker inside, and the head lamp (L) lights what is ahead. Controls fit two rows on phones 375 px wide and up |
 | Hotspots | 10 glowing markers with story, photo, facts and spoken narration; progress counter; "Places" drawer teleports to any hotspot or any of the 75 map locations |
 | VR | `Enter VR Experience`: WebXR immersive-vr (controllers: trigger to teleport or select, thumbsticks to move) or split-screen Cardboard mode with gyroscope head tracking, gaze selection and tap-to-walk |
 | Auth | Google, Microsoft, GitHub via Authlib (shown only when keys are set), plus demo login. Users auto-register |

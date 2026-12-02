@@ -188,3 +188,8 @@ If no clear spot is found in 60 tries (about one second; the site is crowded), o
 
 **Night only, confirmed (2026-12-02).** Spooky mode needs `sm.night` (the Night/Day button; night is the default). By day: no effect starts, the cooldown is frozen (it does not count down while it is day), nothing is scheduled, and the figure and lamp dips are never created. If the visitor presses Day while an effect is running, it stops on the next frame, the crickets and lamp go back to normal, and every sound still ringing is cut: `_silence()` rebuilds the output chain (direct output and reverb, because the reverb tail otherwise kept sounding for over a second; measured offline: zero signal from 1.3 s after the cut). A forced `trigger()` by day is also stopped on the next frame. Pressing Night again resumes it. Checked through the real Night/Day button: 6 effects at night, none in 15 simulated minutes of day, and every effect started again only at night.
 
+
+## As built: Jump button (2026-12-02)
+- **Touch:** a round "Jump" button (`#btn-jump`, `joy-base` style, 80 px) bottom-right, opposite the joystick, on coarse pointers only. It is hidden in the guided tour and in Cardboard split-screen, and comes back in free walk. Desktop uses Space.
+- **Help overlay:** new line "Jump: Space, or the Jump button on a phone".
+- **Checked:** Pixel 7 emulation shows the button at the bottom right without covering the joystick; a tap starts a jump; hidden in the tour, back in free walk; not shown on desktop.
