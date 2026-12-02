@@ -53,7 +53,7 @@ HOTSPOTS = [
     dict(
         title='Underground Bunker', # provisional position: True
         description='Thick concrete rooms, half buried under earth, protected soldiers and equipment from air and naval attack. The museum map shows an underground communication centre, an underground water tank and an armoury close together. Heavy doors and grates still guard the openings.\n\nFacts:\n- Signs on hatches read Merbahaya, Malay for Dangerous.\n- Earth over the roof helped absorb the force of bombs and shells.\n- The exact function of each bunker needs confirming with museum signs.',
-        x_position=-19.13, y_position=4.41, z_position=71.57,
+        x_position=-18.47, y_position=4.6, z_position=72.05,
         image_path='images/hotspots/muzium_perang/underground-bunker.jpg', audio_path='audio/muzium_perang/underground-bunker.mp3',
     ),
     dict(

@@ -50,25 +50,25 @@
  "loc_b07_rest_area___souvenir_cafe__teal__tippna": {
   "label": "Rest area + souvenir/cafe (teal, TIPPNA)",
   "gltf_xyz": [
-   4.6,
+   2.0,
    1.28,
-   21.8
+   29.7
   ]
  },
  "loc_b08_toilet_block__camouflage_doors": {
   "label": "Toilet block (camouflage doors)",
   "gltf_xyz": [
-   10.0,
-   2.3,
-   31.0
+   6.5,
+   2.35,
+   38.3
   ]
  },
  "loc_b10_site_map_board_on_walkway": {
   "label": "Site-map board on walkway",
   "gltf_xyz": [
-   32.5,
-   1.97,
-   55.0
+   35.5,
+   1.69,
+   55.8
   ]
  },
  "loc_b12_29_entrance_to_the_ammunition_storage_tu": {
@@ -82,9 +82,9 @@
  "loc_b13_garden_huts___miniature_models": {
   "label": "Garden huts / miniature models",
   "gltf_xyz": [
-   47.0,
-   0.83,
-   56.0
+   46.0,
+   0.96,
+   57.5
   ]
  },
  "loc_b14_se_courtyard__vine_pergola__wooden_fort_": {
@@ -218,9 +218,9 @@
  "loc_r08_underground_communication_centre": {
   "label": "Underground communication centre",
   "gltf_xyz": [
-   -19.13,
-   2.81,
-   71.57
+   -18.47,
+   3.0,
+   72.05
   ]
  },
  "loc_r09_medical_infirmary__store__dressing": {
@@ -459,7 +459,7 @@
   "label": "Information & ticketing",
   "gltf_xyz": [
    -2.6,
-   1.16,
+   1.18,
    22.4
   ]
  },
@@ -467,7 +467,7 @@
   "label": "Souvenir",
   "gltf_xyz": [
    1.6,
-   2.43,
+   2.35,
    44.0
   ]
  },
@@ -490,9 +490,9 @@
  "loc_f_vip_car_park_vip_car_park": {
   "label": "VIP car park",
   "gltf_xyz": [
-   -0.8,
-   -1.74,
-   -12.87
+   0.0,
+   0.0,
+   -7.6
   ]
  },
  "loc_f_car_park_car_park": {
