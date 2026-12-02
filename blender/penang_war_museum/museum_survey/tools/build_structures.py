@@ -497,9 +497,24 @@ def amenities():
     d = Part(top, "B08_CamouflageDoors_Open", pal["camo"], r2)
     for xx in (-1.8, 1.8): door_leaf(d, (xx - 0.475, -1.78), 0.95, 2.05, 0, 75)
     d.done()
-    sg = Part(top, "B08_GenderSigns", pal["sign_red"], r2)
-    for xx in (-1.8, 1.8): sg.cyl(0.15, 0.03, (xx, -2.08, 1.7), (R(90), 0, 0))
-    sg.done()
+    # gender plaques above the doors and red no-entry discs on the door leaves (P06, 2013). The plaques' wording is not
+    # legible in the photo, so they carry the usual pictograms (typical, not surveyed). The discs were plain red circles
+    # floating in the open doorways; they now sit on the open leaves (75 deg) with their white bar.
+    sg = Part(top, "B08_GenderSigns", M("PlaqueBrown", (0.24, 0.13, 0.07), 0.6), r2)
+    sy = Part(top, "B08_GenderSigns_Symbol", M("PlaqueCream", (0.85, 0.8, 0.66), 0.6), r2)
+    for xx, woman in ((-1.8, False), (1.8, True)):
+        sg.box((0.55, 0.03, 0.2), (xx, -2.015, 2.33))
+        sy.cyl(0.026, 0.01, (xx, -2.035, 2.395), (R(90), 0, 0), seg=12)
+        if woman: sy.prism([(-0.048, 2.255), (0.048, 2.255), (0.017, 2.365), (-0.017, 2.365)], 0.01, (xx, -2.035, 0))
+        else: sy.box((0.05, 0.01, 0.075), (xx, -2.035, 2.325)); sy.box((0.042, 0.01, 0.06), (xx, -2.035, 2.258))
+    sg.done(); sy.done()
+    ne = Part(top, "B08_NoEntrySigns", pal["sign_red"], r2); nb_ = Part(top, "B08_NoEntrySigns_Bar", pal["white"], r2)
+    a_ = R(75); nx_, ny_ = math.sin(a_), -math.cos(a_)                  # the open leaf's outside face (it faced -y when shut)
+    for xx in (-1.8, 1.8):
+        cx_, cy_ = xx - 0.475 + math.cos(a_) * 0.475, -1.78 + math.sin(a_) * 0.475
+        ne.cyl(0.13, 0.016, (cx_ + nx_ * 0.036, cy_ + ny_ * 0.036, 1.55), (R(90), 0, a_), seg=24)
+        nb_.box((0.17, 0.008, 0.042), (cx_ + nx_ * 0.047, cy_ + ny_ * 0.047, 1.55), (0, 0, a_))
+    ne.done(); nb_.done()
     lv = Part(top, "B08_LouvreWindows", pal["timber"], r2)
     for xx in (-3.3, 0, 3.3):
         for k in range(5): lv.box((0.7, 0.05, 0.05), (xx, -2.03, 2.0 + k * 0.08), (R(-30), 0, 0))
@@ -508,9 +523,18 @@ def amenities():
     for xx in (-4, 4): fr.boxz((0.1, 0.1, 5.6), (xx, 1.9, 0))
     fr.done()
     pb = Part(top, "B08_PhotoBanner_POWs", pal["photo_banner"], r2); pb.box((8.2, 0.04, 2.5), (0, 1.85, 4.3)); pb.done()
-    pt = Part(top, "B08_PottedPlants", pal["leaves"], r2, smooth=True)
-    for xx in (-3.6, -0.6, 0.6, 3.6): pt.sphere(0.35, (xx, -2.5, 0.45), (1, 1, 1.2), 1)
-    pt.done()
+    # potted plants along the front (P06: snake plants in terracotta pots). Were 12-point green balls with no pot.
+    pp = Part(top, "B08_PottedPlants_Pots", M("Terracotta", (0.5, 0.26, 0.15), 0.8), r2, smooth=True)
+    ps = Part(top, "B08_PottedPlants_Soil", M("PotEarth", (0.1, 0.07, 0.05), 1.0), r2)
+    pt = Part(top, "B08_PottedPlants", pal["leaves"], r2)
+    for k, xx in enumerate((-3.6, -0.6, 0.6, 3.6)):
+        pp.lathe([(0.0, 0.0), (0.15, 0.0), (0.205, 0.29), (0.225, 0.3), (0.225, 0.34), (0.0, 0.34)], (xx, -2.5, 0), seg=20)
+        ps.cyl(0.19, 0.02, (xx, -2.5, 0.345), seg=20)
+        for b in range(9):                                  # upright, slightly splayed sword-shaped leaves
+            L_ = 0.6 * (0.55, 0.72, 0.62, 0.48, 0.68, 0.58, 0.75, 0.5, 0.64)[b]
+            pt.prism([(-0.032, 0.0), (0.032, 0.0), (0.0035, L_)], 0.008, (xx + 0.06 * math.cos(b * 0.7 + k), -2.5 + 0.06 * math.sin(b * 0.7 + k), 0.33),
+                     (R(8 + (b % 3) * 9), 0, R(b * 40 + k * 17)))
+    pp.done(); ps.done(); pt.done()
     finish(top, os.path.join(OUT, "penang_war_museum_B07_B08_amenities.blend"), "B07 cafe/souvenir + B08 toilet block (survey-based)")
 
 
@@ -652,7 +676,7 @@ def walkway():
     par = Part(top, "B09_GardenParapet", pal["concrete"], rt)
     lan = Part(top, "B09_HangingLanterns", pal["brass"], rt, smooth=True)
     wall = Part(top, "B11_RubbleRetainingWall", pal["rubble"], rt)
-    total = 0.0; bay = 0
+    total = 0.0; bay = 0; pil_t = {}
     for si in range(len(pts) - 1):
         a, b = pts[si], pts[si + 1]; d = b - a; Ls = d.length; u = d.normalized(); n = Vector((-u.y, u.x, 0))
         ang = math.atan2(u.y, u.x); mid = (a + b) / 2
@@ -678,7 +702,7 @@ def walkway():
                 wall.box((g1 - g0, 0.6, 2.2), (cpos.x + n.x * off, cpos.y + n.y * off, 1.1), (0, 0, ang))
         t = (2.4 - total % 2.4) % 2.4
         while t <= Ls:
-            p = a + u * t
+            p = a + u * t; pil_t.setdefault(si, []).append(t)
             for s in (-1, 1):
                 q = p + n * s * half
                 pil.boxz((0.45, 0.45, 1.0), (q.x, q.y, 0.15), (0, 0, ang))
@@ -732,19 +756,31 @@ def walkway():
     fl_b = Part(top, "B09_Exhibit_HangingFlags_Blue", M("FlagBlue", (0.08, 0.15, 0.45), 0.7), rt)
     mq = Part(top, "B09_Exhibit_UniformMannequins", M("UniformKhakiGreen", (0.25, 0.3, 0.2), 0.8), rt, smooth=True)
     nb = Part(top, "B09_Exhibit_NoticeBoards", pal["sign_paper"], rt); nb_frames = []
+    nl = Part(top, "B09_Exhibit_NoticeBoardLegs", pal["timber"], rt)
+    ex_anchor = []          # (x, y) of each flag, mannequin and board: every exhibit is lifted as one rigid piece (see below)
     for si in range(0, 3):
         a, b = pts[si], pts[si + 1]; u = (b - a).normalized(); n = Vector((-u.y, u.x, 0)); ang = math.atan2(u.y, u.x); Ls = (b - a).length
         t = 1.2
         while t < Ls - 0.5:
             p = a + u * t
-            (fl_r if int(t) % 2 == 0 else fl_b).box((0.9, 0.02, 0.6), (p.x, p.y, 2.7), (0, 0, ang))
+            (fl_r if int(t) % 2 == 0 else fl_b).box((0.9, 0.02, 0.6), (p.x, p.y, 2.7), (0, 0, ang)); ex_anchor.append(p.xy)
             q = p + n * 1.15
             mq.cyl(0.16, 1.1, (q.x, q.y, 0.7)); mq.sphere(0.13, (q.x, q.y, 1.4)); mq.cyl(0.2, 0.1, (q.x, q.y, 1.52), seg=12, r2=0.1)
-            r_ = p - n * 1.5
-            nb.box((1.4, 0.05, 1.0), (r_.x, r_.y, 1.5), (0, 0, ang))
-            nb_frames.append(Matrix.Translation((r_.x, r_.y, 1.5)) @ Matrix.Rotation(ang + math.pi, 4, 'Z') @ Matrix.Translation((0, -0.025, 0)))
+            ex_anchor.append(q.xy)
             t += 3.6
-    for prt in (fl_r, fl_b, mq, nb): prt.done()
+        # notice boards (P07: framed boards between the posts on the hill side): one in the middle of every other bay, just
+        # inside the post line, on two legs. They used to hang in the air 1.5 m off the centre line, every 3.6 m, so several
+        # cut through the posts and pillars.
+        pt_ = pil_t.get(si, [])
+        mids = [(t0 + t1) / 2 for t0, t1 in zip(pt_, pt_[1:]) if 1.0 <= (t0 + t1) / 2 <= Ls - 1.0]
+        for tm in mids[0::2]:
+            r_ = a + u * tm - n * 1.30
+            nb.box((1.4, 0.05, 1.0), (r_.x, r_.y, 1.5), (0, 0, ang))
+            for s_ in (-0.735, 0.735):
+                lg_ = r_ + u * s_; nl.box((0.06, 0.06, 1.9), (lg_.x, lg_.y, 0.10 + 0.95), (0, 0, ang))
+            nb_frames.append(Matrix.Translation((r_.x, r_.y, 1.5)) @ Matrix.Rotation(ang + math.pi, 4, 'Z') @ Matrix.Translation((0, -0.025, 0)))
+            ex_anchor.append(r_.xy)
+    for prt in (fl_r, fl_b, mq, nb, nl): prt.done()
     # titles of the walkway's timeline / exhibit boards, as read in the reference videos (VIDEO_NOTES.md); body text unknown
     NB_TITLES = ["Bombing of Singapore", "The Fall of Malaya", "Siam-Burma Death Railway", "Fat Man and Little Boy"]
     _bold = load_font("Arial Bold.ttf")
@@ -775,8 +811,20 @@ def walkway():
             if dd < 0.4: p = p + fd * (0.4 - dd)
             return _sh(p.x, p.y) if _pads else hf(p.x, p.y)
         return hf(x, y)
-    drape([o for o in top.objects if o.parent == rt and not o.name.startswith("B13_") and o.name not in ("B11_StepsUpHillside", "B11_HillsideCheekWalls", "B11_StepsCut_OpenCut")],
-          height=_walk_h)
+    drape([o for o in top.objects if o.parent == rt and not o.name.startswith("B13_") and not o.name.startswith("B09_Exhibit_")
+           and o.name not in ("B11_StepsUpHillside", "B11_HillsideCheekWalls", "B11_StepsCut_OpenCut")], height=_walk_h)
+    # exhibits are rigid: each piece rises by the deck height at its own anchor (nearest flag / mannequin / board point), so a
+    # board on the slope stays flat and upright. Draping them vertex by vertex, like the deck, bent the boards and their
+    # lettering over the hillside. Board legs: the feet follow the deck under each foot, the tops stay with the board.
+    def _rigid(o):
+        if o.type != 'MESH': return
+        mw = o.matrix_world; legs = o.name == "B09_Exhibit_NoticeBoardLegs"; cache = {}
+        for v in o.data.vertices:
+            w = mw @ v.co
+            k = min(range(len(ex_anchor)), key=lambda i: (ex_anchor[i] - w.xy).length_squared)
+            if k not in cache: cache[k] = _walk_h(ex_anchor[k].x, ex_anchor[k].y)
+            v.co.z += _walk_h(w.x, w.y) if (legs and v.co.z < 0.6) else cache[k]
+    for o in [o for o in top.objects if o.parent == rt and o.name.startswith("B09_Exhibit_")]: _rigid(o)
     finish(top, os.path.join(OUT, "penang_war_museum_B09_walkway.blend"), "B09 covered walkway + B10 board + B11 wall/steps + B13 huts")
 
 
@@ -1135,7 +1183,12 @@ def teal_shed(col, parent, name):
     mf.beam((-0.55, -2.7, 3.8), (0.0, -2.7, 4.1), 0.06); mf.beam((0.0, -2.7, 4.1), (0.55, -2.7, 3.8), 0.06); mf.box((0.5, 0.12, 0.2), (0.0, -2.72, 4.15)); mf.done()
     j = Part(col, name + "_EarthenJars", M("EarthenwareJar", (0.42, 0.33, 0.18), 0.7), parent, smooth=True)
     for k, (x, y, s_) in enumerate(((1.8, -1.6, 0.6), (2.3, 0.2, 0.45), (-2.2, 1.0, 0.4))):
-        j.sphere(s_, (x, y, s_ * 1.1), (1, 1, 1.3), 2)
+        # glazed storage jar (tempayan / Martaban type), same height as before (2.6 s): narrow foot, full belly, sloping
+        # shoulder, short neck and a rolled rim round an open mouth. Was a scaled icosphere, which read as an egg.
+        H = 2.6 * s_; Rb = 0.36 * H
+        j.lathe([(0.0, -0.02), (0.55 * Rb, -0.02), (0.78 * Rb, 0.12 * H), (0.97 * Rb, 0.35 * H), (Rb, 0.52 * H),
+                 (0.93 * Rb, 0.68 * H), (0.72 * Rb, 0.82 * H), (0.46 * Rb, 0.90 * H), (0.40 * Rb, 0.95 * H),
+                 (0.47 * Rb, 0.975 * H), (0.47 * Rb, H), (0.36 * Rb, H), (0.34 * Rb, 0.93 * H), (0.0, 0.93 * H)], (x, y, 0), seg=28)
     j.done()
     bd = Part(col, name + "_DisplayBed_Board", pal["timber"], parent); bd.boxz((2.0, 1.0, 0.5), (-0.5, 1.2, 0)); bd.box((1.0, 0.05, 0.7), (0, 2.4, 1.8)); bd.done()
 
@@ -1149,7 +1202,7 @@ def aa_pit(col, parent, name):
         z = -0.38 * (k + 1)
         p.ring(r - 0.7 if k < 3 else 0.0, r, z - 0.38, z, 0, 360, 48)
     p.ring(3.4, 3.9, -0.4, 0.1, 0, 360, 48)
-    p.done()
+    p.done(recalc=False)      # the stacked rings share their edge circles: a recalc flipped the step tops and the floor
     e = Part(col, name + "_EarthRim", pal["earth"], parent); e.ring(3.9, 5.2, -0.1, 0.05, 0, 360, 40); e.done()
     g = Part(col, name + "_TwinAAGun", pal["steel"], parent, smooth=True)
     g.cyl(0.08, 1.6, (0, 0, -1.52 + 0.8)); g.box((0.4, 0.5, 0.25), (0, 0, 0.35))
