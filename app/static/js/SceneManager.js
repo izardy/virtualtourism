@@ -104,14 +104,17 @@ export class SceneManager {
   /** The visitor's head lamp on or off (HUD button "Lamp", key L). */
   setLamp(on) { this.lampOn = on; this._applyLights(); }
 
+  /** Dim the lamp without switching it off (1 = full, 0 = dark): the flicker of Haunting.js. */
+  setLampFlicker(v) { this.lampFlicker = v; this._applyLights(); }
+
   _applyLights() {
     const b = this._base, c = this._indoor || 0;
     if (!b) return;
     this.sun.intensity = b.sun * (1 - 0.9 * c);
     this.hemi.intensity = b.hemi * (1 - 0.75 * c);
     this.scene.environmentIntensity = b.env * (1 - 0.7 * c);
-    this.torch.intensity = this.lampOn === false ? 0
-      : this.night ? b.torch * (1 + 0.25 * c) : 45 * Math.max(0, c - 0.75) / 0.25;  // by day only in closed rooms and tunnels
+    this.torch.intensity = (this.lampOn === false ? 0
+      : this.night ? b.torch * (1 + 0.25 * c) : 45 * Math.max(0, c - 0.75) / 0.25) * (this.lampFlicker ?? 1);  // by day only in closed rooms and tunnels
   }
 
   /** Load the night and day sky maps (equirectangular .hdr). Falls back to flat colours until they arrive. */

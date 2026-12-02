@@ -9,7 +9,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 export class Ambience {
   constructor(staticBase) {
     this.base = staticBase + 'audio/ambient/'; this.ctx = null; this.gains = {}; this.buffers = {}; this.master = null;
-    this.muted = false; this.night = true; this.duck = 1; this.coastX = null; this.started = false; this.x = 0;
+    this.muted = false; this.night = true; this.duck = 1; this.hush = 1;      // hush < 1: the night goes quiet (Haunting.js) this.coastX = null; this.started = false; this.x = 0;
     this.gate = { crickets_a: 1, crickets_b: 1 };              // 1 = singing, 0 = paused
     this._timers = [];
     try { this.muted = localStorage.getItem('vt_ambience_muted') === '1'; } catch (_) { /* private mode */ }
@@ -52,6 +52,7 @@ export class Ambience {
     if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 1, this.ctx.currentTime, 0.2);
   }
   setDuck(d) { this.duck = d; }                                // < 1 while narration plays
+  setHush(h) { this.hush = h; this.update(this.x); }          // the insects, waves and wind fall away, as when something is near
 
   // Each cricket sings for 4-18 s, then pauses for 1.5-9 s (sometimes both stop at once: a nearby step scared them).
   _gateLoop(k) {
@@ -68,7 +69,7 @@ export class Ambience {
   _every(pick, min, max, vol, extra = () => true) {
     const tick = () => {
       const name = extra() ? pick() : null;
-      if (name && !this.muted && this.buffers[name] && this.ctx.state === 'running') this._play(name, rnd(vol[0], vol[1]));
+      if (name && !this.muted && this.hush > 0.5 && this.buffers[name] && this.ctx.state === 'running') this._play(name, rnd(vol[0], vol[1]));
       this._timers.push(setTimeout(tick, rnd(min, max) * 1000));
     };
     this._timers.push(setTimeout(tick, rnd(min, max) * 1000));
@@ -88,7 +89,7 @@ export class Ambience {
     this.x = x;
     if (!this.ctx) return;
     const near = this.coastX == null ? 0.3 : Math.min(1, Math.max(0, 1 - (this.coastX - x) / 220));
-    const t = this.ctx.currentTime, d = this.duck, n = this.night;
+    const t = this.ctx.currentTime, d = this.duck * this.hush, n = this.night;
     const target = {
       crickets_a: n ? 0.5 * this.gate.crickets_a * d : 0,
       crickets_b: n ? 0.4 * this.gate.crickets_b * d : 0,

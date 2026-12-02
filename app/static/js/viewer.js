@@ -9,6 +9,7 @@ import { VRController } from './VRController.js';
 import { GuidedTour } from './GuidedTour.js';
 import { Ambience } from './Ambience.js';
 import { IntroFlight } from './IntroFlight.js';
+import { Haunting } from './Haunting.js';
 
 const $ = (id) => document.getElementById(id);
 const D = $('app').dataset;
@@ -273,7 +274,7 @@ async function main() {
   const help = $('help');
   const showHelp = () => { help.classList.remove('hidden'); help.classList.add('grid'); };
   const hideHelp = () => { help.classList.add('hidden'); help.classList.remove('grid'); try { localStorage.setItem('vt_help_seen', '1'); } catch (_) { /* private mode */ } };
-  $('btn-help').addEventListener('click', showHelp); $('help-close').addEventListener('click', hideHelp);
+  document.querySelectorAll('#btn-help, [data-help]').forEach((el) => el.addEventListener('click', showHelp)); $('help-close').addEventListener('click', hideHelp);
 
   // ---------------------------------------------------------------- touch joystick
   let joyEl = null;
@@ -386,6 +387,28 @@ async function main() {
   $('end-free').addEventListener('click', () => { endCard.classList.add('hidden'); endCard.classList.remove('grid'); tour.exit(); });
   $('end-again').addEventListener('click', () => { endCard.classList.add('hidden'); endCard.classList.remove('grid'); tour.start(0); });
 
+  // ---------------------------------------------------------------- night folklore: eerie sounds and sightings (Haunting.js)
+  // rare and only in free walks at night; ?haunt=0 turns it off, ?haunt=fast makes it happen within seconds (to try it)
+  const hq = new URLSearchParams(location.search).get('haunt');
+  const btnHaunt = $('btn-haunt');
+  let hauntOn = D.haunt !== 'off' && hq !== '0';
+  if (hauntOn) { try { hauntOn = localStorage.getItem('vt_haunt') !== '0'; } catch (_) { /* private mode */ } }
+  const haunt = new Haunting({
+    sm, move, cam, amb, world, mode: hq === 'fast' ? 'fast' : 'normal',
+    allowed: () => sm.night && !(intro && intro.active) && picker.classList.contains('hidden') && $('help').classList.contains('hidden') && openIdx < 0 && vr.mode === 'off'
+      && !((audio && !audio.paused) || (clip && !clip.paused)) && !(tour && tour.active && tour.state !== 'walking'),
+  });
+  sm.onUpdate((dt) => haunt.update(dt));
+  if (D.haunt === 'off' || hq === '0') btnHaunt.classList.add('hidden');
+  const setHaunt = (on, save = true) => {                              // only the visitor's own choice is remembered, not ?haunt=0 or a theme
+    hauntOn = on; haunt.setEnabled(on);
+    btnHaunt.textContent = on ? 'Spooky on' : 'Spooky off'; btnHaunt.setAttribute('aria-pressed', on);
+    if (save) { try { localStorage.setItem('vt_haunt', on ? '1' : '0'); } catch (_) { /* ignore */ } }
+  };
+  setHaunt(hauntOn, false);
+  btnHaunt.addEventListener('click', () => setHaunt(!hauntOn));
+  window.addEventListener('keydown', (e) => { if (e.code === 'KeyG' && !e.repeat && !btnHaunt.classList.contains('hidden') && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) setHaunt(!hauntOn); });
+
   // ---------------------------------------------------------------- go
   const hideLoading = () => { $('loading').style.transition = 'opacity .6s'; $('loading').style.opacity = 0; setTimeout(() => $('loading').classList.add('hidden'), 650); };
   let seen = false; try { seen = localStorage.getItem('vt_help_seen') === '1'; } catch (_) { /* ignore */ }
@@ -450,7 +473,7 @@ async function main() {
   setTimeout(() => {
     if (sm.averageFps() < 28) { sm.setQuality(1, false); toast('Performance mode on', 2500); }
   }, 7000);
-  window.__vt = { amb, sm, move, hs, cam, vr, world, openHotspot, tour, intro, coverAll };   // handy for debugging in the console
+  window.__vt = { amb, sm, move, hs, cam, vr, world, openHotspot, tour, intro, coverAll, haunt };   // handy for debugging in the console
 }
 
 main();

@@ -20,6 +20,7 @@ DEFAULT_THEME = dict(
                 "In a headset the guide moves with soft fades to keep you comfortable.",
     intro_label="Welcome",
     end_chip="The tour is over",
+    haunt="on",                      # "off" for a destination where eerie night effects would not suit
 )
 
 

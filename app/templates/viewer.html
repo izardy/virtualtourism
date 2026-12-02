@@ -25,7 +25,8 @@
      data-hdri="{{ url_for('static', filename='hdri/') }}"
      data-auto-vr="{{ '1' if vr_auto else '0' }}"
      data-mode="{{ mode }}"
-     data-intro-label="{{ theme.intro_label }}">
+     data-intro-label="{{ theme.intro_label }}"
+     data-haunt="{{ theme.haunt }}">
 
   <div id="stage" class="absolute inset-0"></div>
   <div id="night-vignette" class="vignette pointer-events-none"></div>
@@ -52,13 +53,15 @@
       <a class="hud-btn" href="{{ url_for('main.destination', dest_id=d.id) }}" aria-label="Back to destination page">&larr; <span class="hidden sm:inline">Back</span></a>
       <button id="btn-places" class="hud-btn" type="button" aria-expanded="false" aria-controls="drawer">Places</button>
       <button id="btn-mode" class="hud-btn hidden" type="button" title="Switch between guided tour and free walking">Guided tour</button>
+      <button class="hud-btn sm:hidden" data-help type="button" aria-label="Help">?</button>   <!-- phones: the help button sits in the top row to save a row -->
     </div>
     <div class="pointer-events-none hidden text-center lg:block"><p class="h-display glow-text text-lg">{{ d.name }}</p><p id="progress-text" class="text-xs text-white/60"></p></div>
-    <div class="pointer-events-auto ml-auto flex flex-wrap justify-end gap-2">
+    <div class="pointer-events-auto ml-auto flex flex-wrap justify-end gap-1.5 sm:gap-2">
       <button id="btn-sound" class="hud-btn" type="button" aria-pressed="true" title="Toggle night ambience: insects, waves, wind">Sound on</button>
       <button id="btn-night" class="hud-btn" type="button" aria-pressed="true" title="Toggle night and day">Night</button>
       <button id="btn-lamp" class="hud-btn" type="button" aria-pressed="true" title="Head lamp on or off (key L)">Lamp on</button>
-      <button id="btn-help" class="hud-btn" type="button" aria-label="Help">?</button>
+      <button id="btn-haunt" class="hud-btn" type="button" aria-pressed="true" title="Eerie night effects on or off (key G)">Spooky on</button>
+      <button id="btn-help" class="hud-btn hidden sm:inline-flex" type="button" aria-label="Help">?</button>
       <button id="btn-vr" class="hud-btn !bg-cyan !text-navy font-semibold" type="button" aria-label="Enter VR Experience"><span class="sm:hidden">VR</span><span class="hidden sm:inline">Enter VR Experience</span></button>
     </div>
   </div>
@@ -161,6 +164,7 @@
         <li><strong>Teleport:</strong> double-click or double-tap the ground.</li>
         <li><strong>Hotspots:</strong> tap a glowing marker to hear its story.</li>
         <li><strong>Head lamp:</strong> the Lamp button (or key L) turns your light on or off.</li>
+        <li><strong>Spooky mode:</strong> at night, now and then, you may hear footsteps behind you, whispers or knocking, or glimpse a pale figure far off. They are staged effects inspired by the local legend of Ghost Hill, not history. They never happen during the narration. The Spooky button (or key G) turns them off.</li>
         <li><strong>Tunnels:</strong> walk into a low passage to crawl, and walk into a ladder to climb it (forward climbs, back returns).</li>
         <li><strong>Cardboard VR:</strong> press Enter VR Experience, slide the phone into the headset. Tap the screen to walk forward or stop.</li>
       </ul>
