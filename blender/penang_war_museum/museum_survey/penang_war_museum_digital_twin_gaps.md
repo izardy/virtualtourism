@@ -156,6 +156,18 @@ Built by `tools/relic_details.py` (plus `memorial.py`, `bunker()` and the walkwa
 | Memorial surroundings | rope between two poles with a hanging St George's cross flag; mossy rubble-stone kerb |
 **Not modelled:** the stair with the green handrail beside the memorial (the twin's terrain has no bank there); the banyan tree engulfing a small green timber hut (location unknown); pink floor arrows (the walkway deck already has red arrow markings). Sign placement along the walkway and at #8, #33, #34 is estimated.
 
+## 3n. Screenshot flaws from the tour (2 Dec 2026) ✅
+Six things the user found while walking the tour (`~/Desktop/flaws`). Fixed in the builders, rebuilt (amenities, walkway, sketch_relics, the plaza patched in place by `tools/plaza_counter_arch.py`), then ground_pads, interiors (unchanged: the same 776 props), assemble; all 16 checks pass. Backup: `penang_war_museum_backups/2026-12-02_screenshot_flaws/`.
+| Flaw (user's words) | Cause | Fix |
+|---|---|---|
+| "bended notice board? no such things exist" | The walkway was draped vertex by vertex on the hillside (`pwm_lib.drape`), exhibits included, so the boards and their lettering bent over the slope. Some also cut through the posts. | Exhibits (`B09_Exhibit_*`) are now lifted as rigid pieces, each by the deck height at its own anchor. Boards stand in the middle of every other bay, just inside the post line, on two timber legs (`B09_Exhibit_NoticeBoardLegs`, feet on the deck). Five boards now (was eight), so the fourth title, "Fat Man and Little Boy", appears once. |
+| "main entrance but cannot enter" | The ticket booth's counter (a front run across the passage plus a side run) closed the 3.2 m passage between the café and the ticket building. | P04 shows a long counter parallel to the facade with a short return at the plaza end. Rebuilt like that, 1.25 m in front of the facade; the passage beside it is 1.7 m wide. Flags moved over the counter. |
+| "sky reflection" (#30 AA pit) | The stepped rings share their edge circles, so `recalc_face_normals` could not orient them and flipped every step top and the floor face down. The browser culls back faces, so the sky under the world showed through. | `Part.done(recalc=False)` keeps the winding the rings were built with; all step tops and the floor face up. |
+| "what is this 2 eggs" (#5 theatre jars) | Each jar was an icosphere stretched 1.3× upright. | `Part.lathe()`: a glazed storage jar (foot, full belly, shoulder, neck, rolled rim, open mouth), same heights. |
+| "what is this green and red things?" (B08) | Potted plants were 12-point green balls; the "gender signs" were plain red discs floating in the open doorways. | Terracotta pots with snake plants (P06). Brown plaques with pictograms above the doors (wording not legible in P06: typical), red no-entry discs with their white bar on the open door leaves (P06). |
+| "what is this round stuff" (B03 door) | The "arched door" was a full 1 m timber disc centred on the door head, so it read as a ball hanging in the doorway. | A half-round timber arch round a dark glazed fanlight with two glazing bars, and timber jambs. |
+Also: three baked Poly Haven props (ammo box, cannon, crate) and most other baked assets pointed at textures in a deleted temporary folder, so rebuilding `sketch_relics` or the interiors failed while packing. Their textures were recovered from the old packed files and are now packed inside every `assets_baked/*.blend` (except `PH_Grass02_c/_d`, which crash background Blender when opened and are not used by any builder).
+
 ## 4. What only an on-site visit can provide (biggest remaining gaps)
 | Need | Why | How (suggested) |
 |---|---|---|

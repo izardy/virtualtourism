@@ -798,6 +798,8 @@ All ten fixes from the gap checklist are built. Renders are in `renders/`.
 
 Sketch relics #7, #25 and #29 are no longer duplicated: they are the surveyed B15, B17 and B12/R29. The CSV `sketch_match` column records this.
 
+**Fixes from the tour, 2 Dec 2026** (details in the gap checklist, section 3n): walkway exhibit boards stand rigid on legs instead of bending over the slope; the B03 ticket counter runs along the facade (P04) so the passage past it is open; the #30 AA pit's steps and floor face up again; the #5 jars are jar-shaped; B08 has potted snake plants, door plaques and no-entry discs on the leaves (P06); the B03 door has a half-round arch with a fanlight instead of a timber disc.
+
 ### Gallery index (`screenshots/gallery/`, internal reference only)
 | File | Shows | Photo |
 |---|---|---|
