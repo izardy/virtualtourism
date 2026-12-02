@@ -98,3 +98,12 @@ The core spec covers the Flask application skeleton, public pages (landing, expl
 4. The visitor SHALL be able to pause, resume, skip to the previous or next stop, and switch to free exploration at any time; at the end an end card SHALL offer free exploration, a restart, or going back.
 5. WHEN a headset or Cardboard mode is active THEN the guide SHALL move between stops with fades instead of continuous walking (comfort).
 6. The routes SHALL NOT pass through walls, over steep slopes or into the sea.
+
+### Requirement 14: Night atmosphere, low passages and folklore effects (added 2026-12-02)
+#### Acceptance Criteria
+1. Night SHALL be the default. The visitor SHALL be able to switch the head lamp on or off (button, key L) and the choice SHALL be remembered.
+2. Rooms and tunnels SHALL be darker than the open ground, and the lamp SHALL light what is ahead.
+3. WHEN a crawl passage or a ladder exists in the model (nodes `crawl_<n>_a/_b`, `ladder_<n>_bottom/_top/_exit`) THEN the visitor SHALL be able to crouch through the passage and climb the ladder in both directions, and SHALL NOT be able to fall more than 2 m in one step.
+4. "Spooky mode" SHALL add rare, staged folklore effects (footsteps behind, whispers, knocks, a creaking door, the night falling quiet, lamp dips, a figure seen far off that vanishes when approached) at night only. It SHALL be switchable (button, key G, `?haunt=0`), SHALL be silent during narration, story panels, the help screen and the opening flight, SHALL be stopped at once with its sounds when day mode is chosen, and SHALL respect reduced motion (no lamp dips, no advancing figure).
+5. The effects SHALL use no third-party media, SHALL NOT name real people or imitate suffering, and the help text SHALL say they are staged.
+

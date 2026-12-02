@@ -146,3 +146,45 @@ Request: "i also need turn on turn off head light toggle button".
 - **HUD on narrow screens:** the HUD now wraps (`flex-wrap`; the right-hand group `ml-auto flex-wrap justify-end`). Below 640 px the VR button reads "VR" (aria-label "Enter VR Experience") and HUD buttons have 0.65 rem side padding. On a 390 px portrait phone the controls take two rows. Before this change they ran off the right edge (the VR button ended at x = 776), which was already true before the lamp button.
 - **Checked:** button and L key switch the torch 55 ↔ 0, the setting survives a reload, and the HUD fits at 1280, 844 (landscape phone) and 390 px wide. Desktop/phone loads and the full guided tour pass.
 
+## As built: night folklore effects, "Spooky mode" (2026-12-02)
+Request: "make ghost effect sight, ie from this blog (amyscrypt.com/haunted-penang-war-museum) … it would be suspense, not all the time visitor say ghost … weird sound, footstep following from behind, sighting from far, disappear after came close".
+
+**Source and tone.** The blog tells of shadow figures, apparitions in the dark tunnels, "trapped souls", and the locals renaming the hill Bukit Hantu. It gives no sounds or scenes, so the effects follow the classic pattern behind such stories. Nothing is copied from it. It names one individual as the executioner; we do not name or portray anyone, because the claim is unverified. The project rule holds: ghost stories are folklore, the prisoners' suffering was real. So there are no screams, no cries, no gore, and nothing that imitates suffering. The help text calls the effects "staged effects inspired by the local legend, not history".
+
+**Where it lives.** `app/static/js/Haunting.js` (one director plus seven effects), a HUD button "Spooky on / off" (key **G**, remembered in `localStorage` as `vt_haunt`, only when the visitor changes it), small hooks in `Ambience.js` (`setHush`) and `SceneManager.js` (`setLampFlicker`), and the theme key `haunt` ("off" hides it for a destination where it would not suit; `data-haunt` on `#app`). `?haunt=0` turns it off for a visit; `?haunt=fast` makes effects come within seconds (for trying it). In the console: `__vt.haunt.trigger('footsteps' | 'whisper' | 'knock' | 'creak' | 'hush' | 'sighting' | 'flicker')`.
+
+**No assets.** Every sound is synthesised with Web Audio in the browser (noise bursts, filters, oscillators, a small generated reverb, 3-D positioning with the listener on the camera), and the figure is a silhouette painted on a canvas. No audio files, images or licences. The sounds go through the ambience master gain, so the Sound button mutes them.
+
+**The effects**
+| Effect | What happens | Details |
+|---|---|---|
+| footsteps | steps follow you from behind | placed where you walked 6 m back, closing to 2.3 m. They stop 2–3 steps after you stop, and stop dead when you turn to look at them (the night goes quiet for a moment). Gravel outdoors, a hard tick on stone |
+| whisper | breath-like syllables close behind one ear | two gliding filters make vowel-like sounds, sometimes with a faint hum under them. 35% with a lamp dip |
+| knock | three knocks on a wall beside or behind you | sometimes the third comes late |
+| creak | a hinge creaking 4–9 m away | mostly indoors |
+| hush | the insects, waves and wind stop together for 6–9 s | half the time a soft knock or a whisper ends it, half the time nothing, which is worse |
+| flicker | the head lamp dims twice over about 2.7 s | smooth, under 1 Hz, never a strobe. Skipped when the lamp is off or reduced motion is set |
+| sighting | a figure stands 26–44 m away at the edge of the light, and the night goes quiet first | see below |
+
+**The sighting.** The ambience hushes, then a low swell starts and a figure fades in over 2.5 s. It is a 2.2 m silhouette with hollow eyes, a long coat and no feet (it thins into mist). It is **pale** against dark ground or buildings and a **dark shadow** when the sky is behind it (`_skyBehind`), so it is always readable. It stands outdoors (open sky above it), in view but off-centre, with a clear line of sight to its whole body (head, feet, both shoulders). That check includes the baked `deco_twin_*` walls and roofs, which hid it in testing. Then:
+- look away for 1.1 s and it is closer when you look back (22–24% nearer, at most twice);
+- walk towards it and it is gone before 16 m, with the crickets coming back, a breath behind you 60% of the time, and sometimes a lamp dip;
+- stare for 12 s and it dissolves like mist; look away for 8 s and it is gone quietly.
+If no clear spot is found in 60 tries (about one second; the site is crowded), only the quiet remains and another try follows in 12–25 s.
+
+**Rarity (the director).** A quiet start (60–100 s and 40 m walked before anything), then one effect about every 80–170 s (sightings add 60 s). That is 13 to 17 effects in a 30-minute walk in simulation. The same type never repeats back to back; sightings are held back until the third effect. Outdoors favours footsteps, whispers, sightings and the hush; inside rooms and tunnels favour knocks, creaks, whispers and lamp dips, and there are no sightings. With Sound off only the visible effects (sighting, lamp dip) are chosen.
+
+**It never plays over:** the narration (hotspot audio, tour clips), an open story panel, the help screen, the mode picker, the opening flight, the guided tour except while it is walking between stops, VR mode, or by day. If one of those starts while an effect runs, the effect stops and the crickets and lamp return to normal.
+
+**Phone HUD.** The Spooky button made the HUD three rows on phones, so the help "?" now also sits in the top row on screens under 640 px (a second button, `data-help`) and HUD buttons are slightly tighter there. The HUD is two rows from 375 px wide and up; narrower screens use three.
+
+**Checked** (headless Edge, `/tmp/pw/haunt_*.mjs`):
+- Each sound rendered offline and measured: peaks 0.14–0.4, no clipping, whispers sit on the correct side (+6.8 / −5.9 dB). Two defects were found and fixed: the creak was inaudible (peak 0.01) and the drone was four times too loud.
+- Footsteps stay behind (10 of 10), close from 5.9 m to 4.2 m, stop dead when looked at.
+- Sighting: all three outcomes (look away: 36 → 27 → 21 m; approach: gone at 14.9 m; stare: gone after 15 s). Two bugs found from screenshots: a figure standing inside a building seen through a window, and one half-hidden behind a pillar and a baked wall. Both fixed.
+- 30-minute pacing runs, every gate (day, help, picker, narration, disabled, sound off, indoors, reduced motion, lamp off), the guided tour (10 of 10, three effects, all while walking), the button, key G and its saved setting.
+
+**Not verified:** how it sounds and feels on real speakers, headphones and phones (the synthesis was measured, not listened to), and Cardboard VR. Worth a listening test on headphones. If a sound is too loud or too quiet, the levels are the `vol` and gain values in `Haunting.js`.
+
+**Night only, confirmed (2026-12-02).** Spooky mode needs `sm.night` (the Night/Day button; night is the default). By day: no effect starts, the cooldown is frozen (it does not count down while it is day), nothing is scheduled, and the figure and lamp dips are never created. If the visitor presses Day while an effect is running, it stops on the next frame, the crickets and lamp go back to normal, and every sound still ringing is cut: `_silence()` rebuilds the output chain (direct output and reverb, because the reverb tail otherwise kept sounding for over a second; measured offline: zero signal from 1.3 s after the cut). A forced `trigger()` by day is also stopped on the next frame. Pressing Night again resumes it. Checked through the real Night/Day button: 6 effects at night, none in 15 simulated minutes of day, and every effect started again only at night.
+

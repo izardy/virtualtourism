@@ -93,3 +93,6 @@ These come from `penang_war_museum_survey.md` (sections 1, 4 and 10) and the gap
 - **View east:** across the bay with fish farms to the Second Penang Bridge.
 - **Sources** (survey section 11): Google Street View and Photo Spheres; Bernama, "Penang War Museum structures"; The Star, "War museum that honours sacrifices" (12 Sep 2026); Time Out Penang; TracesOfWar; Lonely Planet; Timothy Tye, Penang Travel Tips (photos must not be copied).
 
+## Folklore effects (2026-12-02)
+The night effects of the viewer ("Spooky mode", see ui design) are staged folklore, not content claims. Rules: they come from the legend of Bukit Hantu (Ghost Hill): shadow figures, footsteps, whispers, an apparition in the dark tunnels. They never name a person; the unverified claim of a named executioner is left out. No screams, cries or gore. They never run over the narration, and the help text says they are staged. Sources of the legend, for context only (nothing copied): Amy's Crypt, "Penang War Museum Haunted" (amyscrypt.com/haunted-penang-war-museum). The museum's own stories and the stories in this app remain the factual layer. Narration that mentions ghosts keeps saying "folklore".
+

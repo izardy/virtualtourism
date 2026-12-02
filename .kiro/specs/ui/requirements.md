@@ -40,3 +40,7 @@ The interface is modern, premium and tourism-focused, inspired by Apple Vision P
 ## Additional requirements (added during the build)
 - The visual direction SHALL be "Ghost Hill after dark": navy and cyan, glass panels, drifting fog, wisps, a flickering headline, vignette and film grain, all disabled under `prefers-reduced-motion`.
 - The viewer HUD SHALL stay usable on a 360 px tall landscape phone (scrollable help dialog, 44 px targets, hidden in Cardboard mode except Exit VR).
+- The viewer HUD (Back, Places, Guided tour, Help, Sound, Night, Lamp, Spooky, VR) SHALL fit in two rows on phones 375 px wide and up (the help button moves to the top row and the VR button reads "VR" below 640 px), and SHALL wrap to a third row rather than overflow on narrower screens.
+- The header logo SHALL read "VirtualTourism · The Night Walk"; signed-out visitors SHALL see "Continue as demo visitor" in the header.
+- The landing hero SHALL be a generic Kiroween night skyline (no destination photo), with slow animation that stops under reduced motion and no flashing.
+

@@ -28,7 +28,7 @@ Process: `.kiro/steering/new-destination.md`. Twin method: `blender/reproduce.md
 - `seed.py`: `seed_if_empty()` adds shipped destinations missing by name (every start); `sync_destinations()` adds or
   updates destinations (by name) and hotspots (by title), never deletes. CLI: `flask --app app sync-destinations`.
 - Viewer: `main.viewer` passes `theme`; `viewer.html` uses `theme.loading_chip`, `begin_button`, `chapter_title`,
-  `guided_title`, `guided_length`, `guided_body`, `end_chip`; `viewer.js` reads `data-intro-label`.
+  `guided_title`, `guided_length`, `guided_body`, `end_chip`, `haunt` ("on" by default; "off" hides Spooky mode for a destination where eerie night effects would not suit); `viewer.js` reads `data-intro-label` and `data-haunt`.
 - Content folders: `app/static/audio/<site>/`, `app/static/images/hotspots/<site>/`, `content/narration/<site>/`
   (`make_narration.py --site`), `reference/<site>/`.
 

@@ -54,7 +54,7 @@ The viewer finds the model, the phone model, the tour and the labels from the mo
    `app/static/images/hotspots/<site>/` (licensed, credited), thumbnail and hero.
 6. **App rows.** Copy `app/destinations/muzium_perang.py` to `app/destinations/<site>.py`: `SITE`, `DESTINATION`
    (`model_path="models/<site>.glb"`), `HOTSPOTS` (positions = `gltf_xyz` from `blender/out/<site>/hotspots.json`, paths
-   under `audio/<site>/` and `images/hotspots/<site>/`), optional `THEME` (viewer wording; defaults are generic). Add the
+   under `audio/<site>/` and `images/hotspots/<site>/`), optional `THEME` (viewer wording; defaults are generic; `haunt="off"` hides the eerie night effects where they would not suit). Add the
    module to `ALL`, then `flask --app app sync-destinations` (adds or updates rows; never deletes).
 7. **Check.** Run the app (`python app.py`, `PORT=5055` if busy): explore page card, destination page, viewer on
    desktop and phone emulation (`?quality=lite`), the guided tour end to end, every hotspot's audio and image, VR

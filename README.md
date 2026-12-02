@@ -2,7 +2,7 @@
 
 Walk real heritage sites in 3D and VR. First destination: **Muzium Perang Penang** (the Penang War Museum), a 1930s British coastal fort that locals call *Bukit Hantu*, Ghost Hill. Built for **Kiroween 2026, Costume Contest** (a polished, haunting UI that supports the app), with Kiro.
 
-Explore on a phone, in a desktop browser, or through a Google Cardboard headset (WebXR where available). Night mode with a head lamp, fireflies, fog and night sounds is on by default; the HUD toggles day/night, the lamp (key L) and the sound. The visit opens with a flight from above the hill down to the gate, with a spoken welcome.
+Explore on a phone, in a desktop browser, or through a Google Cardboard headset (WebXR where available). Night mode with a head lamp, fireflies, fog and night sounds is on by default; the HUD toggles day/night, the lamp (key L), the sound and "Spooky mode" (key G). Spooky mode adds rare, staged folklore effects at night: footsteps that follow you and stop when you turn, whispers, knocking, the night falling quiet, and a pale or shadow figure seen far off that is gone when you come close. They are synthesised in the browser, never play over the narration, and use `?haunt=fast` to try them quickly. The visit opens with a flight from above the hill down to the gate, with a spoken welcome.
 
 The platform is multi-destination: each place is one site name, one build settings file and one app module (see [Adding a destination](#adding-a-destination)).
 
@@ -21,7 +21,7 @@ pip install -r requirements.txt
 python app.py                                          # http://localhost:5000  (PORT=5055 python app.py if 5000 is busy)
 ```
 
-On first start it creates `instance/virtualtourism.db` (SQLite) and seeds every destination in `app/destinations/` (today: Muzium Perang Penang with 10 hotspots). After changing a destination module, push it into the database with `flask --app app sync-destinations` (adds or updates, never deletes). No Node is needed to run; the compiled CSS and the vendored Three.js are committed.
+On first start it creates `instance/virtualtourism.db` (SQLite) and seeds every destination in `app/destinations/` (today: Muzium Perang Penang with 10 hotspots). A database made by an older version is upgraded automatically at start (`app/db_migrate.py` adds the newer columns and keeps the hotspot order). After changing a destination module, push it into the database with `flask --app app sync-destinations` (adds or updates, never deletes; an order set in the admin panel is kept). No Node is needed to run; the compiled CSS and the vendored Three.js are committed.
 
 Sign in: with no OAuth keys configured, use **Continue as demo visitor**. To open the admin panel as a judge, set `DEMO_ADMIN_KEY=<secret>` and visit `/login-demo-admin?key=<secret>`.
 
@@ -31,11 +31,11 @@ Sign in: with no OAuth keys configured, use **Continue as demo visitor**. To ope
 |---|---|
 | Pages | Landing, explore with name search, destination details with gallery and VR badge, 3D viewer, profile, admin |
 | Two ways to explore | **Explore on your own** (full control) or the **Guided night tour** (about 8 minutes): a narrator walks a computed route through all ten stories and you only look around. Switch any time from the HUD. Best for VR |
-| 3D viewer | First-person walking (WASD or arrows, Shift to run), mouse look, touch joystick plus drag-look, double-click or double-tap teleport, wall collisions, ground following, crouching through crawl passages and climbing ladders; rooms and tunnels get darker inside |
+| 3D viewer | First-person walking (WASD or arrows, Shift to run), mouse look, touch joystick plus drag-look, double-click or double-tap teleport, wall collisions, ground following, crouching through crawl passages and climbing ladders; rooms and tunnels get darker inside, and the head lamp (L) lights what is ahead. Controls fit two rows on phones 375 px wide and up |
 | Hotspots | 10 glowing markers with story, photo, facts and spoken narration; progress counter; "Places" drawer teleports to any hotspot or any of the 75 map locations |
 | VR | `Enter VR Experience`: WebXR immersive-vr (controllers: trigger to teleport or select, thumbsticks to move) or split-screen Cardboard mode with gyroscope head tracking, gaze selection and tap-to-walk |
 | Auth | Google, Microsoft, GitHub via Authlib (shown only when keys are set), plus demo login. Users auto-register |
-| Admin | Add or edit destinations, upload GLB models, images and audio, create hotspots, CSRF-protected |
+| Admin | `/admin`: add or edit destinations (new ones start as **drafts**; a Live/Draft button publishes them, drafts are hidden from the public pages and API but previewable by admins), pick the **featured** destination for the landing page, upload GLB models, images and audio with inline previews, create hotspots and reorder them (the tour follows the order), sync hotspot positions from the latest model build, read each story's narration script, see recent visitors, and delete a destination only by typing its name. CSRF-protected, admin-only |
 | Performance | 36.5 MB Draco+WebP desktop model (2K textures, 40 MB budget) and a 19.3 MB phone model (1K textures), sign lettering kept sharp, instanced interior props, distance culling, adaptive pixel ratio, lazy images |
 
 Guided tour: pick it on the start screen or open `/viewer/1?mode=guided` (free mode: `?mode=free`, VR: add `&vr=1`). Outside VR the guide walks at 2 m/s and turns the view toward the route unless you are looking around; in VR (WebXR or Cardboard) it hops between stops with soft fades for comfort. Prev, Pause and Next sit at the bottom; the story panel and narration open at every stop. Tap the screen in Cardboard to pause.
@@ -51,10 +51,11 @@ Create an OAuth app per provider and set the redirect URI to `https://<host>/aut
 ## Project layout
 ```
 app.py, requirements.txt, Procfile, .env.example
-app/            Flask package: models, routes (main, auth, user, admin, api), services/uploads.py, destinations/ (one module per destination), seed.py
+app/            Flask package: models, routes (main, auth, user, admin, api), services/uploads.py, destinations/ (one module per destination), seed.py, db_migrate.py (adds new columns to older databases)
 app/templates/  base, index, explore, destination, viewer, profile, admin, 404
 app/static/     css (Tailwind source + build), js (SceneManager, ModelLoader, CameraController, MovementSystem,
-                HotspotManager, VRController, GuidedTour, viewer.js; vendor/ = three.js r170 + Draco), models/, images/, audio/, data/
+                HotspotManager, VRController, GuidedTour, IntroFlight, Ambience, Haunting, viewer.js; vendor/ = three.js r170
+                + Draco), models/, images/, audio/, data/
 blender/        sites/<site>.py (one build settings file per destination), scripts/ (twin -> web model pipeline, see
                 blender/README.md), penang_war_museum/ (copy of the Penang digital twin; .blend files and imagery git-ignored),
                 reproduce.md (how the twin is made)

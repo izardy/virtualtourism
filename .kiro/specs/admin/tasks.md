@@ -35,3 +35,8 @@
 
 - [ ] 7. Upload a real GLB through the admin panel and open it in the viewer (end-to-end)
 - [ ] 8. (Optional) 3D coordinate picker using the viewer's raycasting
+- [x] Admin upgrade (2026-12-02): hotspot order, inline previews, Live/Draft, coordinate hints, sync positions from build, featured destination, visitors table, typed-name delete, narration script view; `ensure_schema()`; drafts hidden from public pages and API
+- [ ] Narration script editing in the panel (writes `content/narration/<site>/<slug>.txt`)
+- [ ] Admin roles in the database instead of `ADMIN_EMAILS`
+- [ ] Reuse demo users instead of creating a new "Demo Traveller" row on every demo login
+

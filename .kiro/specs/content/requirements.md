@@ -37,3 +37,10 @@ The MVP ships with one fully populated destination, Muzium Perang Penang (War Mu
 2. WHEN a story's structure changes THEN its description, facts, narration and image SHALL be updated together. An image showing a different place SHALL be removed.
 3. Facts SHALL come from the survey's recorded evidence or the cited sources (content design, "Site facts from the twin survey"), with the same hedging used in the seed.
 
+### Requirement 7: Folklore effects (added 2026-12-02)
+#### Acceptance Criteria
+1. Eerie night effects SHALL be staged and rare, labelled as folklore in the help text, and SHALL be switchable by the visitor (button, key G, `?haunt=0`).
+2. They SHALL NOT name real people, imitate suffering (no screams, cries or gore), or play over the narration, a story panel, the help screen or the opening flight.
+3. They SHALL use no third-party media: sounds are synthesised in the browser and the figure is drawn in code.
+4. Destinations where such effects do not suit SHALL be able to turn them off through the theme (`haunt="off"`).
+
