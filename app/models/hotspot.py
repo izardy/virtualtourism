@@ -7,6 +7,7 @@ class Hotspot(db.Model):
     destination_id = db.Column(db.Integer, db.ForeignKey("destinations.id", ondelete="CASCADE"), nullable=False)
     title = db.Column(db.String(200), nullable=False)
     description = db.Column(db.Text)          # paragraph(s), then an optional "Facts:" bullet list
+    sort_order = db.Column(db.Integer, nullable=False, default=0)
     x_position = db.Column(db.Float, default=0.0)
     y_position = db.Column(db.Float, default=0.0)
     z_position = db.Column(db.Float, default=0.0)

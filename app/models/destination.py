@@ -16,8 +16,10 @@ class Destination(db.Model):
     thumbnail = db.Column(db.String(300))     # path relative to static/
     hero_image = db.Column(db.String(300))
     model_path = db.Column(db.String(300))
+    is_published = db.Column(db.Integer, nullable=False, default=1)   # 1 = live, 0 = coming soon draft
+    is_featured = db.Column(db.Integer, nullable=False, default=0)    # 1 = shown in the landing hero
     hotspots = db.relationship("Hotspot", backref="destination", cascade="all, delete-orphan",
-                               order_by="Hotspot.id")
+                               order_by="Hotspot.sort_order")
 
     @property
     def slug(self):

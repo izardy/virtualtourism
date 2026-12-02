@@ -1,9 +1,15 @@
 import os
 from flask import Blueprint, abort, current_app, render_template, request, url_for
+from flask_login import current_user
 from ..extensions import db
 from ..models import Destination
 
 bp = Blueprint("main", __name__)
+
+
+def _visible(dest):
+    """A draft (unpublished) destination is only visible to admins, who can preview it."""
+    return dest is not None and (dest.is_published or (current_user.is_authenticated and current_user.is_admin))
 
 
 def gallery_images(dest):
@@ -34,15 +40,15 @@ def favicon():
 
 @bp.route("/")
 def index():
-    destinations = Destination.query.order_by(Destination.id).all()
-    featured = destinations[0] if destinations else None
+    destinations = Destination.query.filter_by(is_published=1).order_by(Destination.id).all()
+    featured = next((d for d in destinations if d.is_featured), destinations[0] if destinations else None)
     return render_template("index.html", featured=featured, destinations=destinations)
 
 
 @bp.route("/explore")
 def explore():
     q = (request.args.get("q") or "").strip()
-    query = Destination.query
+    query = Destination.query.filter_by(is_published=1)
     if q:
         query = query.filter(Destination.name.ilike(f"%{q}%"))
     return render_template("explore.html", destinations=query.order_by(Destination.name).all(), q=q)
@@ -50,14 +56,15 @@ def explore():
 
 @bp.route("/destination/<int:dest_id>")
 def destination(dest_id):
-    dest = db.session.get(Destination, dest_id) or abort(404)
+    dest = db.session.get(Destination, dest_id)
+    if not _visible(dest): abort(404)
     return render_template("destination.html", d=dest, gallery=gallery_images(dest), vr_ready=bool(dest.model_path))
 
 
 @bp.route("/viewer/<int:dest_id>")
 def viewer(dest_id):
-    dest = db.session.get(Destination, dest_id) or abort(404)
-    if not dest.model_path:
+    dest = db.session.get(Destination, dest_id)
+    if not _visible(dest) or not dest.model_path:
         abort(404)
     mode = request.args.get("mode")
     # lighter phone model next to the main one (<name>_mobile.glb: 1k textures, cheaper trees), if it exists

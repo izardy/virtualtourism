@@ -71,6 +71,8 @@ def create_app(config=None):
     with app.app_context():
         os.makedirs(app.instance_path, exist_ok=True)
         db.create_all()
+        from .db_migrate import ensure_schema
+        ensure_schema()
         from .seed import seed_if_empty
         seed_if_empty()
 

@@ -13,8 +13,8 @@ def seed_if_empty():
         dest = Destination(**mod.DESTINATION)
         db.session.add(dest)
         db.session.flush()
-        for h in mod.HOTSPOTS:
-            db.session.add(Hotspot(destination_id=dest.id, **h))
+        for i, h in enumerate(mod.HOTSPOTS):
+            db.session.add(Hotspot(destination_id=dest.id, sort_order=i, **h))
         added = True
     if added:
         try:
@@ -36,11 +36,11 @@ def sync_destinations():
             for k, v in mod.DESTINATION.items(): setattr(dest, k, v)
             report.append(f"updated {dest.name}")
         by_title = {h.title: h for h in dest.hotspots}
-        for h in mod.HOTSPOTS:
+        for i, h in enumerate(mod.HOTSPOTS):
             row = by_title.get(h["title"])
             if row is None:
-                db.session.add(Hotspot(destination_id=dest.id, **h)); report.append(f"  + {h['title']}")
+                db.session.add(Hotspot(destination_id=dest.id, sort_order=i, **h)); report.append(f"  + {h['title']}")
             else:
-                for k, v in h.items(): setattr(row, k, v)
+                for k, v in h.items(): setattr(row, k, v)           # the order an admin set by hand is kept
     db.session.commit()
     return report
