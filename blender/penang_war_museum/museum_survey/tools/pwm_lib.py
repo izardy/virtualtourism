@@ -238,9 +238,27 @@ class Part:
                 self.bm.faces.new([V[k][idx] for k in (range(4) if idx == n else reversed(range(4)))])
         return self
 
-    def done(self):
+    def lathe(self, profile, loc=(0, 0, 0), seg=24):
+        """Solid of revolution about the local z axis. profile = [(r, z), ...] from the bottom up; the first and last points
+        should have r = 0 (they close the solid on the axis). Used for jars and pots (a scaled sphere reads as an egg)."""
+        rings, poles = [], []
+        for r, z in profile:
+            if r < 1e-6: poles.append((len(rings), self.bm.verts.new((loc[0], loc[1], loc[2] + z)))); continue
+            rings.append([self.bm.verts.new((loc[0] + r * math.cos(2 * math.pi * i / seg), loc[1] + r * math.sin(2 * math.pi * i / seg),
+                                             loc[2] + z)) for i in range(seg)])
+        for a, b in zip(rings, rings[1:]):
+            for i in range(seg): self.bm.faces.new((a[i], a[(i + 1) % seg], b[(i + 1) % seg], b[i]))
+        for at, p in poles:
+            rg = rings[0] if at == 0 else rings[-1]
+            for i in range(seg): self.bm.faces.new((p, rg[(i + 1) % seg], rg[i]) if at == 0 else (p, rg[i], rg[(i + 1) % seg]))
+        return self
+
+    def done(self, recalc=True):
+        """recalc=False keeps the winding the primitives were built with. Use it when shapes share edges after the merge
+        below (stacked rings): recalc_face_normals cannot orient non-manifold geometry and flips whole steps, which the
+        browser then culls (the #30 pit showed the sky through its own steps)."""
         bmesh.ops.remove_doubles(self.bm, verts=self.bm.verts, dist=0.0005)
-        bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
+        if recalc: bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
         me = bpy.data.meshes.new(self.name); self.bm.to_mesh(me); self.bm.free()
         me.materials.append(self.mat)
         if self.smooth:
