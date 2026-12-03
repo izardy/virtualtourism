@@ -231,7 +231,7 @@ User: "i think we dont have that triangle flags in actual entrance ... just flag
 - **Roof poles:** 13 poles behind the letters carry the 13 state flags (Johor, Kedah, Kelantan, Melaka, Negeri Sembilan, Pahang, Penang, Perak, Perlis, Sabah, Sarawak, Selangor, Terengganu), flying west and away from the road as in the 2020 photo. The photos do not show which states fly there or in what order; the order is alphabetical.
 - **Wing line:** the six national flags under the left wing hang as cloth with soft folds (P02b 2024 shows China and Australia among them).
 - **Method (`sv_flags.py`):** Poly Haven has no flag models, so the designs are drawn by script into one 512 px atlas (simplified: colour fields, stripes, crescents, stars; no coats of arms; Penang's pinang palm as a trunk and crown). Each flag is a two-sided cloth grid shaped by a wind function (sag towards the fly, ripples that grow along it). Not a cloth simulation, so it is deterministic and fast.
-- **VIP car park:** its five national flags on 6 m poles (`F_VIP_car_park_Flags_Cloth`, `build_structures.py` sketch relics) are cloth too, flying north. Ground pads unchanged after the sketch-relics rebuild.
+- **VIP car park:** the user's own Street View check shows only two flags there today, Penang and Malaysia. The five national flags became two cloth flags on 6 m poles, flying north (`F_VIP_car_park_Flags_Cloth`, `build_structures.py` sketch relics). Which two of the earlier five pole spots they use is not known; the two nearest the gate are used. Ground pads unchanged after the sketch-relics rebuild.
 - **Not changed:** the B07 unit pennants and the ticket office flags (user: leave them).
 - Result: 16/16 checks; desktop 39.12 MB, phone 19.91 MB; tour 10/10.
 

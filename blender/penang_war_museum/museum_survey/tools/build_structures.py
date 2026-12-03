@@ -1773,9 +1773,11 @@ def sketch_relics():
             fp = Part(top, nm + "_FlagPoles", M("FlagPoleWhite", (0.8, 0.8, 0.78), 0.4, 0.5), rt)
             import sv_flags                              # cloth flags flying north (twin -y), painted atlas (Dec 2026)
             fc_ = Part(top, nm + "_Flags_Cloth", sv_flags.atlas_material(), rt, smooth=True)
-            for k, N_ in enumerate((4.2, 6.4, 8.6, 10.8, 13.0)):
+            # two poles today (user's Street View check, Dec 2026): Malaysia and Penang. Which two of the earlier five
+            # spots they stand on is not known; the two nearest the gate are used.
+            for k, (N_, kind_) in enumerate(((4.2, "malaysia"), (6.4, "penang"))):
                 x_, y_ = L_(10.7, N_); fp.cyl(0.04, 6.0, (x_, y_, 3.0), seg=8)
-                sv_flags.flying_flag(fc_, FLAG_KINDS[k], (x_, y_, 5.92), 1.2, 0.6, wind_deg=270 + (k % 3 - 1) * 7,
+                sv_flags.flying_flag(fc_, kind_, (x_, y_, 5.92), 1.2, 0.6, wind_deg=270 + (k % 3 - 1) * 7,
                                      droop_deg=22 + (k * 5) % 9, amp=0.08, waves=1.3 + 0.1 * (k % 2), phase=0.17 * k)
             fp.done(); fc_.done(recalc=False)
             bg_ = Part(top, nm + "_Bougainvillea", M("BougainvilleaPink", (0.75, 0.1, 0.45), 0.8), rt)
