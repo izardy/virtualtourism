@@ -67,6 +67,8 @@ penang_war_museum/
         │                           serif lettering + hibiscus converted to mesh, 8 posts + hanging chain (MEMORIAL_POS / _ROT in build_structures.py)
         ├── plaza_statue_sign.py    re-runnable: B06 soldier statue (via soldier.py) and the MALAYA Border Check Point sign inside the
         │                           plaza file; --save, then plaza_streetview.py and assemble_sitemap.py
+        ├── generated_mannequins.py re-runnable: puts the Hyper3D-generated soldiers (museum_survey/assets_generated/) in place of the
+        │                           scripted ones, cut at the neck into body + anim_ head; run after plaza_statue_sign and plaza_streetview
         ├── soldier.py              shared: soldier mannequins (body + a separate head object anim_mannequin_head_<n> with its origin
         │                           at the neck, so the tour app keeps it as its own node and Spooky mode can turn it)
         ├── plaza_counter_arch.py   re-runnable: B03 ticket counter along the facade (keeps the passage open) and the arched
@@ -620,6 +622,7 @@ done
 "$BLENDER" -b --factory-startup site_structures/penang_war_museum_B01_B02_entrance_gate.blend --python $T/gate_streetview.py -- --save
 "$BLENDER" -b --factory-startup site_structures/penang_war_museum_B03_B04_B06_entrance_plaza.blend --python $T/plaza_statue_sign.py -- --save
 "$BLENDER" -b --factory-startup site_structures/penang_war_museum_B03_B04_B06_entrance_plaza.blend --python $T/plaza_streetview.py -- --save
+"$BLENDER" -b --factory-startup site_structures/penang_war_museum_B03_B04_B06_entrance_plaza.blend --python $T/generated_mannequins.py -- --save
 # pillboxes come from tools/pillboxes.py (PB3 hill, PB4 coastal); patch_gun_shelves.py only applies to an old octagonal-pillbox file
 "$BLENDER" -b --factory-startup --python $T/build_structures.py -- pillbox_types    # stand-alone PB3, PB3 ruin, PB4 files (not linked)
 "$BLENDER" -b --factory-startup --python $T/ground_pads.py                    # step 6b

@@ -37,4 +37,6 @@ blender/penang_war_museum/museum_survey/*.png
 blender/penang_war_museum/museum_survey/*.svg
 blender/penang_war_museum/museum_survey/tools/sketch.jpg
 blender/penang_war_museum/museum_survey/tools/overlay.svg
+# generated 3D models as downloaded (Hyper3D Rodin, about 8 MB each); the plaza .blend packs the trimmed copies
+blender/penang_war_museum/museum_survey/assets_generated/
 blender/penang_war_museum/museum_survey/tools/__pycache__/

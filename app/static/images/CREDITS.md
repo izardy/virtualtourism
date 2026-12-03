@@ -47,3 +47,6 @@ Hotspot narration is synthetic speech generated offline with Kokoro-82M (Apache-
 # Opening flight map (`intro_map/<site>/`)
 - Satellite imagery: "Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)", CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ . WMS layer `s2cloudless` (2016). Cropped, resized and recompressed by `content/make_intro_map.py`; tinted at night in the browser. Later EOX years (2018 on) are CC BY-NC-SA and are not used. The credit line is shown on screen during the flight.
 - State borders: Natural Earth 1:10m admin-1 states and provinces, public domain (https://www.naturalearthdata.com).
+
+# Generated 3D models
+- The two soldier mannequins at the entrance plaza (the B06 statue and the camouflage mannequin at the ticket counter) are AI-generated with [Hyper3D Rodin](https://hyper3d.ai) Gen-2.5 from text prompts, on the project owner's Hyper3D account (3 Dec 2026; generation ids `bdee715e-be2b-4590-b6bd-96c74492f8c1`, `bed2b27c-3a31-44a2-ba6c-fec0642718be`). No photo was used as input. Decimated, re-textured with their base colour only and cut at the neck by the twin's `generated_mannequins.py`. Use is under Hyper3D's terms of service for that account.
