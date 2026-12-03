@@ -43,3 +43,7 @@ Hotspot narration is synthetic speech generated offline with Kokoro-82M (Apache-
 - Nature ambience (crickets, waves, wind, bird calls, gecko, owl): synthesised in this repo by `content/make_ambience.sh`.
 - Eerie night effects ("Spooky mode": footsteps, whispers, knocks, creaks, the low swell and the figure): no third-party media. All sounds are synthesised in the browser by `app/static/js/Haunting.js` and the figure is drawn on a canvas in code. The effects are inspired by the local legend of Bukit Hantu (Ghost Hill); the blog Amy's Crypt, "Penang War Museum Haunted", was read for the legend only and nothing was copied from it.
 
+
+# Opening flight map (`intro_map/<site>/`)
+- Satellite imagery: "Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)", CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ . WMS layer `s2cloudless` (2016). Cropped, resized and recompressed by `content/make_intro_map.py`; tinted at night in the browser. Later EOX years (2018 on) are CC BY-NC-SA and are not used. The credit line is shown on screen during the flight.
+- State borders: Natural Earth 1:10m admin-1 states and provinces, public domain (https://www.naturalearthdata.com).
