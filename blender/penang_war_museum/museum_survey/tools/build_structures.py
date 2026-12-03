@@ -1022,6 +1022,55 @@ def walkway():
             if k not in cache: cache[k] = _walk_h(ex_anchor[k].x, ex_anchor[k].y)
             v.co.z += _walk_h(w.x, w.y) if (legs and v.co.z < 0.6) else cache[k]
     for o in [o for o in top.objects if o.parent == rt and o.name.startswith("B09_Exhibit_")]: _rigid(o)
+    # ENTRY RAMP (4 Dec 2026; user flaw "create_slab_so_player dont_have_to_jump"): the deck's first slab, at the toilet-block
+    # end, stood 0.7-0.95 m above the ground in front of it, over a dark gap under the deck end; a visitor (who steps up at
+    # most about 0.35 m) had to jump. A concrete ramp the width of the deck now runs from the deck top down to the ground,
+    # with a rubble kerb holding the bank on the hill side and a skirt on the garden side, and an _OpenCut so the terrain
+    # never pokes through it. Built after the drape, in absolute heights.
+    a0_, a1_ = pts[0], pts[1]; u_ = (a1_ - a0_).normalized(); n_ = Vector((-u_.y, u_.x, 0)); ang_ = math.atan2(u_.y, u_.x)
+    z_top = _prof(0.0) + 0.15                                  # deck top at its start
+    e0 = a0_ - u_ * 0.15                                       # the deck's end face (the deck box overhangs by 0.15 m)
+    def _g(p): return _gh(p.x, p.y)
+    L_r = 2.0
+    while L_r < 8.0 and z_top - min(_g(e0 - u_ * L_r + n_ * w_) for w_ in (0, half)) > 0.22 * L_r: L_r += 0.25   # slope <= 1:4.5
+    L_r = min(L_r, 8.0)
+    e1 = e0 - u_ * L_r; z_end = min(_g(e1 + n_ * w_) for w_ in (0, half)) + 0.02   # centre and garden side: the hill side is the bank
+    if any(in_b08(*(e0 - u_ * t_ + n_ * w_)[:2], m=0.3) for t_ in (0.0, L_r / 2, L_r) for w_ in (-half - 0.2, 0, half + 0.2)):
+        print("WARNING: walkway entry ramp touches the B08 toilet block")
+    rp_ = Part(top, "B09_EntryRamp", pal["paving"], rt)
+    NR = max(2, int(L_r / 0.5))
+    W_r = half + 0.1
+    def _rz(t_): return z_top + (z_end - z_top) * (t_ / L_r)
+    base_ = min(_g(e0 - u_ * (L_r * k_ / NR) + n_ * w_) for k_ in range(NR + 1) for w_ in (-W_r, 0, W_r)) - 0.35
+    for k_ in range(NR):                                       # one solid slice per 0.5 m: top on the ramp line, foot below ground
+        t0_, t1_ = L_r * k_ / NR, L_r * (k_ + 1) / NR
+        c_ = e0 - u_ * ((t0_ + t1_) / 2); zt_ = (_rz(t0_) + _rz(t1_)) / 2
+        rp_.box((t1_ - t0_ + 0.02, 2 * W_r, zt_ - base_), (c_.x, c_.y, base_ + (zt_ - base_) / 2), (0, 0, ang_))
+    bmr = rp_.bm                                               # tilt each slice's top to the ramp line, so it is a smooth slope
+    for v_ in bmr.verts:
+        if v_.co.z > base_ + 0.01:
+            t_ = max(0.0, min(L_r, -(v_.co.xy - e0.xy).dot(u_.xy))); v_.co.z = _rz(t_)
+    rp_.done()
+    hk_ = Part(top, "B09_EntryRamp_HillKerb", pal["rubble"], rt)
+    gs_ = Part(top, "B09_EntryRamp_GardenSkirt", pal["concrete"], rt)
+    for k_ in range(NR):
+        t0_, t1_ = L_r * k_ / NR, L_r * (k_ + 1) / NR; tm_ = (t0_ + t1_) / 2
+        for s_, prt_ in ((-1, hk_), (1, gs_)):
+            q_ = e0 - u_ * tm_ + n_ * s_ * (W_r + 0.06)
+            gq = _g(q_); zr_ = _rz(tm_)
+            zt_ = max(zr_ + 0.08, gq + 0.05) if s_ < 0 else zr_ + 0.08
+            zb_ = min(gq, zr_) - 0.3
+            old_ = set(prt_.bm.verts)
+            prt_.box((t1_ - t0_ + 0.02, 0.12, zt_ - zb_), (q_.x, q_.y, (zb_ + zt_) / 2), (0, 0, ang_))
+            for v_ in prt_.bm.verts:                           # this piece's top follows the ramp's slope (no steps along the
+                if v_ in old_ or v_.co.z < (zb_ + zt_) / 2: continue   # kerb); chosen per piece, so no bottom corner is lifted
+                t_ = max(0.0, min(L_r, -(v_.co.xy - e0.xy).dot(u_.xy))); zr_ = _rz(t_)
+                v_.co.z = max(zr_ + 0.08, _g(e0 - u_ * t_ + n_ * s_ * (W_r + 0.06)) + 0.05) if s_ < 0 else zr_ + 0.08
+    hk_.done(); gs_.done()
+    oc_r = Part(top, "B09_EntryRamp_OpenCut", pal["paving"], rt)  # ground_pads.py: terrain cut under the ramp
+    oc_r.quad([(q_.x, q_.y, z_end - 0.05) for q_ in (e0 + n_ * (W_r + 0.12), e0 - n_ * (W_r + 0.12), e1 - n_ * (W_r + 0.12), e1 + n_ * (W_r + 0.12))])
+    oc_r.done()
+    print("walkway entry ramp: %.2f m long, %.2f -> %.2f m (drop %.2f m)" % (L_r, z_top, z_end, z_top - z_end))
     finish(top, os.path.join(OUT, "penang_war_museum_B09_walkway.blend"), "B09 covered walkway + B10 board + B11 wall/steps + B13 huts")
 
 
