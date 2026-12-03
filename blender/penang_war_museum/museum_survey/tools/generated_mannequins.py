@@ -133,8 +133,10 @@ for name, (body_n, head_n, piv_n, feet, height) in FIG.items():
     print(name, "height", round(height, 2), "neck at", round(nz - feet, 2), "tris", len(bme.polygons) + len(hme.polygons))
 
 for o in [o for o in bpy.data.objects if o.name.startswith("anim_mannequin_head_") and "_scripted." in o.name]:
-    me_ = o.data; bpy.data.objects.remove(o, do_unlink=True)            # strays of an earlier, unsafe run
+    me_ = o.data; bpy.data.objects.remove(o, do_unlink=True)            # duplicates (plaza_streetview.py rebuilds the scripted head)
     if me_ and me_.users == 0: bpy.data.meshes.remove(me_)
+for o in [o for o in bpy.data.objects if o.name.endswith("_scripted")]:
+    hide(o)                                                            # restored to the scene by plaza_streetview.py's re-run safety
 print("generated mannequins placed")
 if "--save" in sys.argv:
     bpy.ops.wm.save_mainfile(); print("SAVED", bpy.data.filepath)
