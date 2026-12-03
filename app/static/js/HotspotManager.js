@@ -43,7 +43,8 @@ export class HotspotManager {
         new THREE.MeshBasicMaterial({ color: 0x00d4ff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
       beam.position.y = 2.0;
       const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: numberTexture(i + 1), transparent: true, depthWrite: false, fog: false }));
-      label.scale.setScalar(0.7); label.position.y = 0.75;
+      // the number sits on top of the 4 m beam (user, Dec 2026), so it shows above roofs and crowds from a distance
+      label.scale.setScalar(0.8); label.position.y = 4.35;
       const hit = new THREE.Mesh(new THREE.SphereGeometry(1.2, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
       hit.userData.hotspotIndex = i;
       g.add(core, halo, beam, label, hit);

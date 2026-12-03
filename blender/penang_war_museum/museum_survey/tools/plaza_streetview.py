@@ -198,27 +198,46 @@ hd = Part(bk, "PlazaSV_BoothMannequin_Head", skin, BP, smooth=True); hd.sphere(0
 ph = Part(bk, "PlazaSV_BoothMannequin_PithHelmet", M("PithHelmetKhaki", (0.7, 0.63, 0.45), 0.7), BP, smooth=True)
 ph.sphere(0.14, (mx, my, 1.72), (1, 1.1, 0.75), 2); ph.cyl(0.21, 0.02, (mx, my, 1.69), seg=20); ph.done()
 
-# ---- 6. brick kiosk at the north-east corner, bins and a potted palm
-kz = col_("PlazaSV_BrickKiosk"); kE, kN = 11.0, -10.2
-hide_in(9.4, 12.6, -11.6, -8.8)
-kx, ky = L(kE, kN)
+# ---- 6. brick gatehouse east of the portico (2013 inside photo, user flaw "entrance_inside_view", Dec 2026): a red-brick
+#      room right against the passage, its front to the plaza with a dark timber window and a glass door, a red-painted
+#      plinth and a mono-pitch roof falling away from the portico. P18 (2016 photo sphere, GPS 5-10 m off) put it 3 m further
+#      east-south-east as a small kiosk; the bins, the concrete bin and the potted palm stay at its south-east corner.
+kz = col_("PlazaSV_BrickKiosk")
+hide_in(9.4, 12.6, -11.6, -8.8); hide_in(3.4, 9.2, -8.8, -3.0)
+gx0, gx1, gy0, gy1 = -9.0, -3.5, 3.1, 8.6                      # local x (= -E) and y (= -N)
+gcx, gcy, GW, GD = (gx0 + gx1) / 2, (gy0 + gy1) / 2, gx1 - gx0, gy1 - gy0
+GB, GE = -1.25, 2.8                                            # wall bases below the gate-level ground at the north end, eave
 br = Part(kz, "PlazaSV_BrickKiosk_Walls", pal["brick"], ROOT)
-W_, D_, H_ = 2.6, 2.2, 2.4
-br.boxz((W_, 0.2, H_), (kx, ky - D_ / 2 + 0.1, -0.3)); br.boxz((W_, 0.2, H_), (kx, ky + D_ / 2 - 0.1, -0.3))
-br.boxz((0.2, D_ - 0.4, H_), (kx - W_ / 2 + 0.1, ky, -0.3))      # east wall (local -x)
-br.boxz((0.2, D_ - 0.4, 0.9), (kx + W_ / 2 - 0.1, ky, -0.3)); br.boxz((0.2, D_ - 0.4, 0.5), (kx + W_ / 2 - 0.1, ky, 1.6))  # west wall (towards the drive): window band
+br.boxz((0.25, GD, GE - GB), (gx0 + 0.125, gcy, GB)); br.boxz((0.25, GD, GE - GB), (gx1 - 0.125, gcy, GB))
+br.boxz((GW, 0.25, GE - GB), (gcx, gy0 + 0.125, GB))           # north wall (towards the gate)
+for (u0, u1, z0, z1) in ((gx0, -8.3, GB, GE), (-7.2, -6.4, GB, GE), (-4.4, gx1, GB, GE),     # south wall round the openings
+                         (-6.4, -4.4, GB, 0.85), (-6.4, -4.4, 2.15, GE), (-8.3, -7.2, 2.2, GE)):
+    br.boxz((u1 - u0, 0.25, z1 - z0), ((u0 + u1) / 2, gy1 - 0.125, z0))
 br.done()
 wf = Part(kz, "PlazaSV_BrickKiosk_TimberWindow", bpy.data.materials["Timber2"], ROOT)
-xw = kx + W_ / 2 - 0.1
-for yy in (ky - (D_ - 0.4) / 2, ky, ky + (D_ - 0.4) / 2): wf.box((0.24, 0.08, 1.0), (xw, yy, 1.1))
-wf.box((0.3, D_ - 0.3, 0.08), (xw + 0.03, ky, 0.62)); wf.box((0.26, D_ - 0.4, 0.08), (xw, ky, 1.58))
+for xx in (-6.4, -5.4, -4.4): wf.box((0.08, 0.3, 1.3), (xx, gy1 - 0.05, 1.5))
+for zz in (0.85, 1.5, 2.15): wf.box((2.08, 0.3, 0.08), (-5.4, gy1 - 0.05, zz))
+for xx in (-8.3, -7.2): wf.box((0.08, 0.3, 2.2), (xx, gy1 - 0.05, 1.1))      # door frame
+wf.box((1.18, 0.3, 0.08), (-7.75, gy1 - 0.05, 2.2)); wf.box((0.06, 0.06, 2.1), (-7.75, gy1 - 0.02, 1.08))
 wf.done()
-gl = Part(kz, "PlazaSV_BrickKiosk_DarkGlass", M("DarkGlass", (0.02, 0.03, 0.035), 0.1), ROOT); gl.box((0.02, D_ - 0.45, 0.95), (xw, ky, 1.1)); gl.done()
+gl = Part(kz, "PlazaSV_BrickKiosk_DarkGlass", M("DarkGlass", (0.02, 0.03, 0.035), 0.1), ROOT)
+gl.box((1.95, 0.02, 1.25), (-5.4, gy1 - 0.12, 1.5)); gl.box((1.05, 0.02, 2.1), (-7.75, gy1 - 0.12, 1.08)); gl.done()
+pl = Part(kz, "PlazaSV_BrickKiosk_RedPlinth", M("PlinthRedPaint", (0.45, 0.07, 0.05), 0.8), ROOT)
+pl.box((GW + 0.04, 0.04, 0.3), (gcx, gy1 + 0.005, 0.15)); pl.box((0.04, GD, 0.3), (gx0 - 0.005, gcy, 0.15)); pl.done()
 ev = Part(kz, "PlazaSV_BrickKiosk_TimberEaves", pal["timber_light"], ROOT)
-ev.box((W_ + 0.8, D_ + 0.8, 0.06), (kx, ky, 2.16)); ev.done()
-kr = Part(kz, "PlazaSV_BrickKiosk_Roof", pal["zinc"], ROOT)
-kr.prism([(-(D_ / 2 + 0.45), 2.2), (D_ / 2 + 0.45, 2.2), (0, 2.85)], W_ + 0.9, (kx, ky, 0), (0, 0, R(90)))   # solid gable roof, ridge along x
+ev.box((0.08, GD + 0.8, 0.22), (gx0 - 0.45, gcy, GE - 0.05)); ev.box((GW + 0.6, 0.08, 0.22), (gcx, gy1 + 0.4, GE + 0.4)); ev.done()
+kr = Part(kz, "PlazaSV_BrickKiosk_Roof", pal["zinc"], ROOT)       # mono-pitch, high at the portico, falling to the east
+kr.prism([(gx0 - 0.5, GE), (gx1 + 0.15, GE + 0.9), (gx1 + 0.15, GE + 0.96), (gx0 - 0.5, GE + 0.06)], GD + 0.8, (0, gcy, 0))
 kr.done()
+kc = Part(kz, "PlazaSV_BrickKiosk_Ceiling", pal["concrete_dark"], ROOT); kc.boxz((GW - 0.1, GD - 0.1, 0.1), (gcx, gcy, GE - 0.1)); kc.done()
+
+# ---- 6b. painted concrete either side of the drive under the portico (2013 inside photo: red on the west, pale green on
+#      the east, with a kerb to the drive). Solid platforms, so the falling ground at the gate end never shows beneath them.
+pw = Part(kz, "PlazaSV_PaintedKerbPlatform_Red", bpy.data.materials.get("RedPaving") or M("RedPaving", (0.45, 0.12, 0.09), 0.85), ROOT)
+pw.boxz((1.5, 5.5, 1.27), (2.85, 5.75, -1.25)); pw.boxz((5.0, 2.6, 1.27), (6.1, 4.3, -1.25)); pw.done()
+pg = Part(kz, "PlazaSV_PaintedKerbPlatform_Green", M("PaleGreenPaintedConcrete", (0.42, 0.52, 0.44), 0.85), ROOT)
+pg.boxz((1.4, 5.5, 1.27), (-2.8, 5.75, -1.25)); pg.boxz((6.9, 1.4, 0.05), (-5.55, 9.3, 0.0)); pg.done()
+
 bins = Part(kz, "PlazaSV_WheelieBins", M("BinGreen", (0.05, 0.28, 0.1), 0.6), ROOT)
 for N_ in (-11.8, -12.5):
     bx, by = L(9.2, N_); bins.boxz((0.55, 0.6, 1.0), (bx, by, 0.0)); bins.box((0.62, 0.68, 0.05), (bx, by, 1.03))
@@ -258,6 +277,19 @@ ar = Part(ax_, "PlazaSV_BrickAnnex_Roof", pal["zinc"], ROOT)          # mono-pit
 ar.prism([(x0 - 0.4, ZE), (x1 + 0.3, ZE + 0.8), (x1 + 0.3, ZE + 0.86), (x0 - 0.4, ZE + 0.06)], Wy + 0.6, (0, cy, 0))
 ar.done()
 ac = Part(ax_, "PlazaSV_BrickAnnex_Ceiling", pal["concrete_dark"], ROOT); ac.boxz((Wx, Wy, 0.1), (cx, cy, ZE - 0.1)); ac.done()
+
+# ---- 7b. timber shopfront on the annex's drive face (2013 inside photo, left): a dark timber door under a sign board
+#      ("PACIFIC STYLE HOLIDAYS S/B", the tenant in 2013) and potted plants on the red platform
+sd = Part(ax_, "PlazaSV_BrickAnnex_ShopDoor", bpy.data.materials["Timber2"], ROOT)
+sd.box((0.06, 1.0, 2.15), (x0 - 0.03, cy, 1.08)); sd.box((0.1, 1.2, 0.1), (x0 - 0.05, cy, 2.2)); sd.done()
+sg = Part(ax_, "PlazaSV_BrickAnnex_Sign_Board", pal["timber"], ROOT); sg.box((0.05, 2.2, 0.32), (x0 - 0.06, cy, 2.5)); sg.done()
+face_text(ax_, ROOT, "PlazaSV_BrickAnnex_Sign_Text", Matrix.Translation((x0 - 0.09, cy, 2.5)) @ Matrix.Rotation(R(-90), 4, 'Z'),
+          [("PACIFIC STYLE HOLIDAYS S/B", 0.12, (0, 0), 'CENTER', BOLD, 2.0)], M("SignCreamLettering", (0.8, 0.72, 0.5), 0.6), res=4)
+_pp = bpy.data.objects.get("PottedPlant00")
+if _pp:
+    for k, yy in enumerate((cy - 0.85, cy + 0.85)):
+        o = _pp.copy(); o.name = f"PlazaSV_BrickAnnex_PottedPlant{k}"; ax_.objects.link(o)
+        o.parent = ROOT; o.matrix_parent_inverse.identity(); o.location = (x0 - 0.45, yy, 0.02)
 
 print("PLAZA STREETVIEW built")
 if "--save" in sys.argv:

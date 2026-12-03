@@ -194,6 +194,37 @@ Not changed, and why:
 - **Jungle density**: the app replaces the twin's vegetation with its own sparser trees to stay inside 40 MB / 20 MB, so "jungle in Street View, open in the model" is a budget choice in the app, not a twin error.
 - **Grey wedge** at P15, P16, P17b: not in the scene. The HDR has no bad values, raycasts hit nothing and a GPU render of the background is clean; it appears only in the SwiftShader software renderer used for automated tests.
 
+## 3p. Level covered walkway (3 Dec 2026) ✅
+User: "in the sitemap app the concrete path with roof seemed tilted, also same with the way how roof being build". Street View (P07b, P10, P12) shows a deck that is level from side to side, posts of equal height on both sides and a straight ridge; only the length slopes gently down the hill. The model draped every vertex of the deck, posts and roof on the hillside under it, so the deck leaned 14–34 % sideways (0.5–1.1 m across the 3.2 m path) and had humps of up to 0.6 m along its length.
+- **Fix (`walkway()` in `build_structures.py`):** every walkway part now rises by one height per station along the centre line. The profile is the terrain under the centre line, smoothed twice over ±4.5 m, pinned at the start and at the #29 tunnel threshold (pin corrections fade out over 10 m). The last segment keeps its even slope down to the B14 courtyard (P13, 3o). Measured after the rebuild: sideways tilt 0.0–0.4 % (median per segment), no humps.
+- **Ground:** the deck now leaves the terrain by up to 1.2 m in places, so each segment has a terrain cut under it (`B09_Deck_<n>_OpenCut`, replacing `B09_EndDeck_OpenCut`). Kerbs close both edges: `B09_HillKerb` (rubble) holds the bank back on the hill side, and `B09_GardenSkirt` (concrete) drops to the ground on the garden side. They replace `B09_EndSkirt`.
+- **Moved with the deck:** the B11 hillside steps (−0.07 m) and the B10 site-map board, which stands on the deck (−0.12 m).
+- **Not changed:** the along-length grade. It follows the smoothed SRTM terrain and is steepest near #29 and into the courtyard (about 15–25 % over a few metres). Street View cannot measure grade, so leave it until there is a site survey.
+- **Note:** `separate_relics.py` moves F_VIP_car_park 2.45 m further south even on the unchanged ground data, so the offsets were not at a fixed point after 3o. That has nothing to do with the walkway, so `relic_offsets.json` was left as it was. It needs a separate decision.
+
+## 3q. Entrance and courtyard flaws (3 Dec 2026) ✅
+The user's flaws folder (screenshots of the app next to Street View, kept outside the repo) named seven problems.
+- **Inside view of the gate (2013 Street View):** the passage roof at the plaza end is a tall, steep gable portico on dark
+  timber posts, not the low 32-degree lattice canopy. `gate_streetview.py` builds `GateSV_PorticoTruss` (five trusses: tie
+  beam at 4.35 m, ridge at 7.2 m, king post and struts), `GateSV_PorticoGreenPosts` and `GateSV_PorticoRoofSheets`, and moves
+  the old canopy objects (`PassageRoofSheet`, `Roof_Truss`, `Roof_Rafters`, `Roof_Purlins`, `Roof_PassagePosts`,
+  `DriftwoodSculpture`) into the unlinked `GateSV_Hidden` collection. The red valance (P18, 2016) is not in the 2013 or 2020
+  photos and was removed. The roof flags are lower (poles 3.3 m) so they stay under the ridge. `plaza_streetview.py` turns
+  the brick kiosk into the brick gatehouse against the portico (timber window, glass door, red plinth, mono-pitch roof),
+  adds the painted red and green kerb platforms, and gives the annex its shop door, the "PACIFIC STYLE HOLIDAYS S/B" sign and
+  two potted plants.
+- **Outside view (2020 Street View):** grey-brown weathered logs for the WAR MUSEUM letters (fattened by 6 cm to about 0.3 m),
+  the log rail, the deck fascia and the pennant sticks; olive-painted front posts; red noses on the shells; an orange-brown
+  root stump on the left pier's plinth. The carved stumps and painted shells now stand on the lowest ground under them
+  (the gate pad changed, check 12).
+- **"Is this trees" (B14 vine canopy):** the flattened green spheres are gone. The pergola has steel slats every metre and
+  about 4,000 small two-sided leaf cards in three greens, in clumps along the steel, with trailing vines.
+- **"What is this green thing" (B14 planting bed):** the faceted green blobs are gone. It is a soil bed with a rubble edge,
+  six Poly Haven shrubs (offset for their off-centre origin), six ferns and four red cordylines. Twelve shrubs pushed the
+  phone model over 20 MB, so it stays at six.
+- **Hotspot number on top (app, not the twin):** `HotspotManager.js` puts the number label at 4.35 m, above the 4 m beam.
+- Result: 16/16 checks, desktop 39.11 MB, phone 19.91 MB, 10/10 tour stops reached with no jumps, hotspots unchanged.
+
 ## 4. What only an on-site visit can provide (biggest remaining gaps)
 | Need | Why | How (suggested) |
 |---|---|---|
