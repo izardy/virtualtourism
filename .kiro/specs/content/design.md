@@ -66,8 +66,8 @@ Check that the seed produces 10 hotspots with titles matching the required list,
 - Gallery: hero, hotspot images and `app/static/images/gallery/<slug>/*.jpg`.
 
 ## As built: tour narration
-`content/narration/muzium_perang/tour-intro.txt` (15 s) and `tour-outro.txt` (13 s) are generated with the same Kokoro `bf_emma` voice (`content/make_narration.py`) into `app/static/audio/tour-intro.mp3` and `tour-outro.mp3`. The outro repeats that ghost stories are folklore and that visitors should follow the museum's own signs.
-`content/narration/muzium_perang/welcome-muzium-perang.txt` (13.2 s, same voice) is the welcome during the opening flight; the tour JSON points to it as `welcome_audio` (see ui design, "welcome voice during the opening flight").
+`content/narration/muzium_perang/tour-intro.txt` (15 s) and `tour-outro.txt` (13 s) are generated with the same Kokoro `bf_emma` voice (`content/make_narration.py --site muzium_perang`) into `app/static/audio/muzium_perang/tour-intro.mp3` and `tour-outro.mp3`. The outro repeats that ghost stories are folklore and that visitors should follow the museum's own signs.
+`content/narration/muzium_perang/welcome-muzium-perang.txt` (19.1 s since 2026-12-03, same voice) is the welcome during the opening flight; the tour JSON points to it as `welcome_audio` (see ui design, "welcome voice during the opening flight"). It names the country, the state and the site in that order ("This is Malaysia. In the north-west lies the state of Penang. Below you … stands the Penang War Museum"), because the opening flight's map zooms on those words: `INTRO_MAP["cues"]` in `app/destinations/muzium_perang.py` holds the seconds (country 2.6, state 4.0, site 6.3, descent 11.0). Changing the text means re-timing the cues.
 
 ## Site facts from the twin survey (for stories and fact-checking)
 These come from `penang_war_museum_survey.md` (sections 1, 4 and 10) and the gaps audit. They describe what photos and signs show, with their sources. Use them with the hedging already used in the seed ("a sign on site says", "one source"), and check new history claims against the sources below.

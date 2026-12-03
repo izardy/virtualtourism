@@ -89,7 +89,7 @@ Manual demo checklist on desktop Chrome and Android Chrome with Cardboard; optio
 
 **Entry points.** `python app.py` for local runs (`PORT=5055` when 5000 is taken by AirPlay). `wsgi.py` exposes `app` for gunicorn because the package `app/` shadows `app.py`. `Procfile` and `render.yaml` use `gunicorn wsgi:app --preload`; `--preload` runs table creation and seeding once before workers fork.
 
-**Routes.** `/`, `/explore?q=`, `/destination/<id>`, `/viewer/<id>[?vr=1]`, `/profile`, `/admin/*`, `/api/destinations`, `/api/destinations/<id>/hotspots` (also returns `points_url` for `static/data/<model>_points.json`), `/login/<provider>`, `/auth/<provider>/callback`, `/login-demo`, `/login-demo-admin`, `/logout`, `/favicon.ico` (redirect).
+**Routes.** `/`, `/explore?q=`, `/destination/<id>`, `/viewer/<id>[?vr=1]`, `/profile`, `/admin/*`, `/api/destinations`, `/api/destinations/<id>/hotspots` (also returns `tour_url`, `points_url` and `intro_map_url` for `static/data/<model>_tour.json`, `_points.json` and `_intro_map.json` when they exist), `/login/<provider>`, `/auth/<provider>/callback`, `/login-demo`, `/login-demo-admin`, `/logout`, `/favicon.ico` (redirect).
 
 **Viewer modules (`app/static/js`).**
 - SceneManager: renderer, rig (body) and camera (head), night/day atmosphere (fog, moonlight, lantern spotlight, fireflies), adaptive quality (drops pixel ratio below 28 fps).
@@ -98,7 +98,8 @@ Manual demo checklist on desktop Chrome and Android Chrome with Cardboard; optio
 - MovementSystem: WASD/arrows/Shift, joystick, auto-walk, ray-cast ground following, wall collision rays with sliding, slope limit, animated teleport, XR thumbstick locomotion.
 - HotspotManager: glowing markers with number badges, picking by screen, ray or gaze, visited tracking.
 - VRController: WebXR `immersive-vr` with controller teleport; fallback split-screen (`StereoEffect`) with device-orientation head tracking, recenter, gaze dwell of 1.4 s, tap to walk.
-- viewer.js: loading screen, hotspot panel (image, facts, narration), places drawer (10 hotspots plus all map locations), help overlay, toasts, progress counter.
+- viewer.js: loading screen, hotspot panel (image, facts, narration), places drawer (10 hotspots plus all map locations; since 2026-12-03 a tap sets a radar waypoint in free walk and ↗ teleports), help overlay, toasts, progress counter.
+- Added later (details in the ui design's "As built"): GuidedTour (below), IntroFlight + IntroMap (opening flight from the country to the site, data from `intro_map_url`), Radar (round map that turns with the view, waypoints), Ambience (night sounds), Haunting (Spooky mode).
 
 **Performance (measured).** Model 10.8 MB; 64 draw calls; about 83k triangles rendered at the start point; loads in about 8 s on a software renderer in headless Edge (a real GPU is faster). Images lazy-load; Three.js and Draco are vendored with a one-day cache header.
 

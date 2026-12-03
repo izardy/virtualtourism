@@ -3,9 +3,10 @@
 Hackathon web app for walking real heritage sites in 3D and VR. First destination: Muzium Perang Penang (Penang War Museum), Malaysia. The app and the build are multi-destination: to add a place, follow `.kiro/steering/new-destination.md`. Entered in **Kiroween 2026, Costume Contest** (polished, haunting UI that supports the app). Deadline: Dec 4, 2026 14:00 Pacific (about 06:00 Malaysia time on Dec 5).
 
 ## Sources of truth
-- Requirements prompt: `appgenprompt.md`. Longer vision (not MVP): `masterprompt.md`.
+- Requirements prompt: `appgenprompt.md` (the app as built, for reproducing it; update it when a feature lands). Longer vision (not MVP): `masterprompt.md` (marks Built / Planned). Both are in git; the originals are in commit cb74281.
 - Specs: `.kiro/specs/{core,auth,db,admin,blender,content,ui,user,destinations}/` (requirements, design, tasks). Each design.md ends with an "As built" section.
 - Chronological record and lessons: `.kiro/steering/process-log.md` (attach with `#process-log`).
+- Diagrams: `docs/architecture.drawio` (pages "Prompt to deployment", ".kiro folder", "Architecture", "Visitor flow") with PNG exports in `docs/` shown in `README.md`. Re-export after editing: `/Applications/draw.io.app/Contents/MacOS/draw.io -x -f png --border 16 -p <1|2|3|4> -o docs/<prompt-to-deployment|kiro-folder|architecture|visitor-flow>.png docs/architecture.drawio`. Update the diagram when a module, route, build tool or `.kiro` file is added, or a milestone (such as deployment) is reached.
 - Digital twin rules (coordinates, naming, checks, rebuild): `.kiro/steering/digital-twin.md`. Older Blender workflow: `.kiro/steering/blender-muzium-perang.md`. Web research prompt: `.kiro/steering/fill-reference-content.md`.
 
 ## Stack and layout (as built)
@@ -29,8 +30,8 @@ Hackathon web app for walking real heritage sites in 3D and VR. First destinatio
 - Do not add tests unless asked.
 - Design: dark mode, Deep Blue `#0A192F`, Cyan `#00D4FF`, White `#FFFFFF`, glassmorphism, spooky night atmosphere.
 
-## Status (2026-12-02)
-Built, committed and tested locally in a browser (desktop, touch emulation, Cardboard split-screen): the guided tour end to end (10 stops, about 578 m), crawling and ladders on the escape route, 75 map pins that land on their floors, and tour stops that see their markers. Not yet verified: OAuth with real keys, a real Android/Cardboard device, deployment on the user's own server, and how the Spooky sounds feel on real speakers or headphones (they were measured, not listened to).
+## Status (2026-12-03)
+Built, committed and tested locally in a browser (desktop, touch emulation, Cardboard split-screen): the guided tour end to end (10 stops, about 578 m), crawling and ladders on the escape route, 75 map pins that land on their floors, and tour stops that see their markers. Added on 2026-12-03, each on its own branch waiting for a pull request: the opening flight from the country (`feature/intro-map-zoom`), the radar with waypoints (`feature/minimap`, on top of it) and the diagrams (`docs/architecture`, on top of both); merge them in that order. Not yet verified: OAuth with real keys, a real Android/Cardboard device, deployment on the user's own server, and how the Spooky sounds feel on real speakers or headphones (they were measured, not listened to). OAuth with real keys, a real Android/Cardboard device, deployment on the user's own server, and how the Spooky sounds feel on real speakers or headphones (they were measured, not listened to).
 - **Model:** follows the user's enterable digital twin (synced 2026-11-29: PB3 ruins at #1/#2/#37, PB4 coastal pillboxes, the war memorial, readable signs, spawn 2 m in front of the gate because the twin's VIP car park sits 1.74 m below it). Lookout Point is the B05 timber lookout tower (surveyed). Still provisional: memorial, escape route, Japanese tunnel, bunker, observation post, command centre and prison positions (sketch-map accuracy, about 30 m).
 - **Night:** darker by default, with a head lamp (button and key L), automatic darkening indoors (`SceneManager.setIndoor`), and Spooky mode (button and key G): rare staged folklore effects, silent over narration, night only. No real names, nothing that imitates suffering.
 - **Landing and header:** generic Kiroween night skyline (`_night_skyline.html`), "VirtualTourism · The Night Walk" logo, "Continue as demo visitor" in the header.
