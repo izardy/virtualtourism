@@ -10,6 +10,10 @@ D = json.load(open(os.path.join(HERE, "ground_pads.json")))
 OFF_P = os.path.join(HERE, "relic_offsets.json")
 OLD = json.load(open(OFF_P)) if os.path.exists(OFF_P) else {}
 CLEAR, MAX_SHIFT, TAG = 3.0, 15.0, " (approx. sketch position)"
+# Placeholders whose builder sets the position itself (build_structures.py sketch_relics: the VIP car park fills the strip in
+# front of the gate). An offset would never be applied, and re-running would push the same footprint again on every run,
+# so they stay fixed like surveyed structures.
+FIXED = {"F_VIP_car_park"}
 
 
 def hull(pts):
@@ -27,8 +31,8 @@ def hull(pts):
 
 items = []
 for p in D["pads"]:
-    nm = p["name"]; relic = TAG in nm
-    key = nm.replace(TAG, "")
+    nm = p["name"]; key = nm.replace(TAG, "")
+    relic = TAG in nm and key not in FIXED
     prev = OLD.get(key, [0.0, 0.0]) if relic else [0.0, 0.0]          # footprints were measured with the previous offsets
     pts = [(x - prev[0], y - prev[1]) for q in p["quads"] + p.get("approaches", []) for x, y in q]   # keep doorways clear too
     items.append({"key": key, "relic": relic, "hull": hull(pts), "t": [0.0, 0.0]})
