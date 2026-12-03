@@ -50,6 +50,20 @@ Create an OAuth app per provider and set the redirect URI to `https://<host>/aut
 ## Deploy (Render / Railway / PythonAnywhere)
 `Procfile` runs `gunicorn wsgi:app --preload` (not `app:app`: the package `app/` shadows `app.py`; `--preload` seeds once before the workers start). Serve it over HTTPS: WebXR, the gyroscope and secure cookies need it. Not deployed yet (step 15 in "From prompt to deployment" below). Set `SECRET_KEY`, `COOKIE_SECURE=1`, optional `ADMIN_EMAILS`, `DEMO_LOGIN`, `DEMO_ADMIN_KEY` and OAuth keys. SQLite lives in `instance/`; use a persistent disk or set `DATABASE_URL` to Postgres for durable data. Admin uploads go to `app/static/` (also needs a persistent disk).
 
+## Gallery
+Fifteen captures from desktop, phone and Cardboard VR, with captions: [docs/gallery](docs/gallery/README.md).
+
+<p>
+<img src="docs/gallery/03-desktop-opening-flight-malaysia.jpg" width="32%" alt="Opening flight over Peninsular Malaysia">
+<img src="docs/gallery/06-desktop-guided-tour-memorial.jpg" width="32%" alt="Guided night tour at the war memorial">
+<img src="docs/gallery/05-desktop-gate-at-night.jpg" width="32%" alt="The gate at night with the radar">
+</p>
+<p>
+<img src="docs/gallery/11-mobile-free-walk.jpg" width="15%" alt="Free walk on a phone">
+<img src="docs/gallery/12-mobile-guided-tour-landscape.jpg" width="40%" alt="Guided tour on a phone in landscape">
+<img src="docs/gallery/14-vr-cardboard-lookout-tower.jpg" width="40%" alt="Cardboard VR at the lookout tower">
+</p>
+
 ## Diagrams
 Source: `docs/architecture.drawio` (open it in draw.io; four pages). The PNGs below are exports of those pages; re-export them after editing the diagram.
 
