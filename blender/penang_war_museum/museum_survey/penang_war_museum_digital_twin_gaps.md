@@ -244,6 +244,16 @@ User: "investigate if there's still similar blobs flaws". A scan of every source
 - Result: 16/16 checks; desktop 39.13 MB, phone 19.92 MB; tour 10/10, no jumps; hotspot positions unchanged.
 - **Relic offsets:** `separate_relics.py` pushed `F_VIP_car_park` another 2.45 m on every run. Its builder sets the car park's position itself (the strip in front of the gate), so the offset was never applied: the pad never moved, and the script kept measuring the same footprint and pushing it again. The car park is now in `FIXED` (treated like a surveyed structure), its entry left `relic_offsets.json`, and two runs in a row give the same file. The other 22 offsets are unchanged and the sketch relics rebuild is identical (530 objects, same positions).
 
+## 3t. Entrance mannequins and props (3 Dec 2026) ✅ (placement approximate)
+User: two screenshots in `~/Desktop/fault` (`entrance_soldier_manequin_3d.png`, `entrance_manequin_real.png` = Street View P04b, Jan 2013), then "1) yes 2) C 3) yes 4) yes" (both mannequins, the billboard, stump sculpture, owl and Union Jack; generated models later; a Spooky-mode head turn). Done by script for now; the 3D generator is not set up yet.
+- **Statue (B06):** P04b shows a pale olive-grey shirt and a white helmet over a face plate, so the camouflage that `plaza_streetview.py` gave it is gone (that is the second mannequin). Built by the new `soldier.py`; the head is its own object `anim_mannequin_head_1`, origin at the neck.
+- **Camouflage mannequin** with a red armband, rifle and a white card, on a log stump at the front end of the ticket counter (P04: beside the counter's end), facing the gate approach; head `anim_mannequin_head_2`.
+- **WAR MUSEUM billboard** above the statue at the foot of the shade tree (P04b / P18c): 2.4 × 1.7 m, jungle-green art drawn by script (leaves, a picture strip with a fort on a hill), red WAR / MUSEUM with a white edge, WWII WAR RELICS, PENANG · MALAYSIA, See History Comes Alive. On two posts (in the photos it is fixed to the tree). Replaces the plain banner and the blank `BigSign` board (kept in `PlazaSV_Hidden`).
+- **Union Jack** in cloth on a 5.6 m pole behind the check-point board (P04, P04b), its own small texture from `sv_flags.draw("uk")`.
+- **Carved owl** with red eyes on a stump beside the pavilion (P04b), and the gravel-bed sculpture is now a black tree stump with splayed roots, a flat top and a root arm (was a cone and a ball on a plinth).
+- **Placement:** P04 and P04b disagree with the model by a few metres (seen from the P04b camera, the pavilion covers the statue; the photo shows the gravel bed in front of the pavilion, where the 2016 tables stand). Positions were kept relative to the counter, the sign and the tree; a site visit or more captures would settle them.
+- Result: 16/16 checks; tour 10/10, no jumps; hotspots unchanged; desktop 39.20 MB, phone 19.99 MB (12 kB under the 20 MB budget: generated mannequins will need a trim elsewhere).
+
 ## 4. What only an on-site visit can provide (biggest remaining gaps)
 | Need | Why | How (suggested) |
 |---|---|---|

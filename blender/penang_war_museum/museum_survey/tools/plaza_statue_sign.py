@@ -2,7 +2,8 @@
 P18c (2016). Replaces the plain white block figure and the blank white board with a red band.
 - Statue (Statue_Pivot, faces local -y): a soldier about 1.8 m tall on a dark plinth, with an olive-grey shirt, dark olive
   trousers, a belt, black boots, a white helmet with a dark visor, a black rifle held diagonally across the chest (muzzle up
-  to his left), a white card on the chest and a yellow patch on the left shoulder.
+  to his left), a white card on the chest and a yellow patch on the left shoulder. The head (with the helmet) is a separate
+  object, anim_mannequin_head_1, with its origin at the neck (soldier.py).
 - Sign (WelcomeSign_Pivot, faces local -y): a white 1.1 x 0.7 m board with a faded Union Jack behind red
   "MALAYA / Border / Check Point" letters with a white edge, in a dark green steel frame on dark green posts.
 The plaza is a hand-made file with no builder, so this edits it in place (back it up first). Re-runnable: it removes the old
@@ -61,6 +62,10 @@ class Mesh:
 
 
 # ---------------------------------------------------------------- statue
+# built by soldier.py: the body, and the head as its own object anim_mannequin_head_1 (origin at the neck), so the app can
+# turn it (Spooky mode). Colours from the user's P04b screenshot (Dec 2026): pale olive-grey shirt, dark trousers, a white
+# helmet over a face plate. (plaza_streetview.py no longer repaints it in camouflage: that is the counter mannequin.)
+import soldier
 SHIRT = L.M("StatueShirtOliveGrey", (0.2, 0.23, 0.17), 0.85)
 TROUS = L.M("StatueTrousersOlive", (0.07, 0.08, 0.055), 0.85)
 WHITE = L.M("StatueHelmetWhite", (0.86, 0.86, 0.83), 0.35)
@@ -71,48 +76,10 @@ PATCH = L.M("StatuePatchYellow", (0.85, 0.66, 0.06), 0.6)
 plinth = bpy.data.objects["StatuePlinth"]
 for sl in plinth.material_slots: sl.material = L.M("StatuePlinthDark", (0.06, 0.06, 0.06), 0.7)   # slots may be object-linked
 Z = plinth.location.z + plinth.dimensions.z / 2          # feet on the plinth top (pivot frame)
-S, T, W, K, B, C, P = range(7)
-m = Mesh([SHIRT, TROUS, WHITE, BLACK, BELT, CARD, PATCH])
-for sx in (-1, 1):                                          # legs and boots
-    x = 0.1 * sx
-    m.box((0.11, 0.27, 0.12), (x, -0.035, Z + 0.06), K)
-    m.frustum((x, 0, Z + 0.11), (x, 0, Z + 0.5), 0.062, 0.07, T)            # shin
-    m.frustum((x, 0, Z + 0.5), (x * 0.95, 0, Z + 0.88), 0.072, 0.092, T)    # thigh
-    m.ellipsoid((x, -0.005, Z + 0.5), (0.07, 0.075, 0.06), T)                # knee
-m.frustum((0, 0, Z + 0.82), (0, 0, Z + 0.97), 0.17, 0.165, T, sx=0.72)      # hips
-m.frustum((0, 0, Z + 0.95), (0, 0, Z + 1.0), 0.172, 0.172, B, sx=0.74)      # belt
-m.box((0.07, 0.02, 0.05), (0, -0.128, Z + 0.975), K)                         # buckle
-m.frustum((0, 0, Z + 0.99), (0, 0, Z + 1.43), 0.165, 0.21, S, sx=0.66)      # chest, wider at the shoulders
-m.ellipsoid((0, 0, Z + 1.43), (0.2, 0.13, 0.06), S)                          # shoulder line
-for sx in (-1, 1):
-    m.ellipsoid((0.21 * sx, 0, Z + 1.4), (0.075, 0.08, 0.075), S)
-m.ellipsoid((0.25, 0.0, Z + 1.36), (0.04, 0.06, 0.055), P)                   # yellow patch, left shoulder (+x)
-# arms holding the rifle across the chest: muzzle up to his left (+x), stock at his right hip
-RH, LH = Vector((-0.1, -0.2, Z + 1.06)), Vector((0.13, -0.23, Z + 1.29))
-RE, LE = Vector((-0.27, -0.06, Z + 1.13)), Vector((0.27, -0.09, Z + 1.15))
-for sh, el, ha in (((-0.22, 0, Z + 1.38), RE, RH), ((0.22, 0, Z + 1.38), LE, LH)):
-    m.frustum(sh, el, 0.06, 0.052, S); m.ellipsoid(el, (0.052, 0.052, 0.052), S)
-    m.frustum(el, ha, 0.05, 0.042, S); m.ellipsoid(ha, (0.045, 0.05, 0.04), K)   # black gloves
-m.frustum((0, 0, Z + 1.45), (0, 0, Z + 1.53), 0.052, 0.05, W)               # neck (white collar of the helmet)
-m.ellipsoid((0, -0.005, Z + 1.63), (0.115, 0.125, 0.13), W)                  # head / face plate
-m.ellipsoid((0, 0.012, Z + 1.67), (0.135, 0.14, 0.11), W)                    # helmet dome
-m.frustum((0, 0.01, Z + 1.6), (0, 0.01, Z + 1.62), 0.14, 0.145, W, sx=1.0)  # helmet rim
-m.box((0.17, 0.03, 0.045), (0, -0.115, Z + 1.635), K)                        # visor slit
-m.box((0.06, 0.03, 0.05), (0, -0.125, Z + 1.56), K)                          # breathing grille
-# card on a cord, hanging on the chest
-rc = Matrix.Rotation(math.radians(-6), 3, 'Y')
-m.box((0.13, 0.008, 0.095), (0.0, -0.152, Z + 1.18), C, rc)
-for sx in (-1, 1): m.frustum((0.05 * sx, -0.15, Z + 1.23), (0.07 * sx, -0.13, Z + 1.42), 0.004, 0.004, K, seg=4)
-# rifle along the line stock -> muzzle, in front of the hands
-a, b = Vector((-0.22, -0.25, Z + 0.98)), Vector((0.34, -0.27, Z + 1.47))
-ax = (b - a).normalized(); q = Vector((1, 0, 0)).rotation_difference(ax).to_matrix()
-def along(t, off=(0, 0, 0)): return a + ax * t + q @ Vector(off)
-m.box((0.24, 0.04, 0.09), along(0.12, (0, 0, -0.01)), K, q)                 # stock
-m.box((0.24, 0.05, 0.065), along(0.36), K, q)                                # receiver
-m.box((0.05, 0.035, 0.13), along(0.38, (0, 0, -0.09)), K, q)                 # magazine
-m.box((0.2, 0.045, 0.05), along(0.56), K, q)                                 # handguard
-m.frustum(along(0.66), along(0.85), 0.011, 0.011, K, seg=6)                  # barrel
-m.done("Statue_Figure", SP)
+soldier.remove(["anim_mannequin_head_1"])
+soldier.build(col, SP, "Statue_Figure", "anim_mannequin_head_1", Z,
+              dict(shirt=SHIRT, trous=TROUS, black=BLACK, belt=BELT, card=CARD, patch=PATCH, band=PATCH, helm=WHITE,
+                   skin=WHITE), face="visor")
 
 # ---------------------------------------------------------------- checkpoint sign
 board = bpy.data.objects["WelcomeBoard"]

@@ -3,13 +3,22 @@ P18, P18b, P18c 2016):
 - P04 / P04b: the soldier statue, the "MALAYA Border Check Point" board and the big WAR MUSEUM sign stood 1-2 m in front of
   the P04 camera. The photos put the cluster 8-10 m away to the east-south-east, at the foot of the big shade tree (P18c),
   next to the CSV's B06 point. The three pivots move there; plants under the new spots are taken out of the scene.
-- P04b: the statue is a camouflage-green soldier, not pale grey.
-- P18c: a green "WAR MUSEUM" banner hangs under the shade tree.
+- P04b (user's screenshot, Dec 2026): the statue has a pale olive-grey shirt and a white helmet (plaza_statue_sign.py
+  colours); the camouflage soldier with a red armband is a second mannequin, on a log stump at the end of the ticket counter
+  (P04: beside the counter's front end; P04b: right of the path). Both heads are separate objects anim_mannequin_head_<n>
+  (soldier.py), so the app can turn them.
+- P04b / P18c: a big green jungle-art billboard, red "WAR / MUSEUM" with a white edge, "WWII WAR RELICS", "PENANG ·
+  MALAYSIA" and a picture strip with "See History Comes Alive", stands above the statue at the foot of the shade tree
+  (on two timber posts: in the photos it is fixed to the tree, which the app does not carry). It replaces the
+  plain green banner and the blank BigSign board (kept in PlazaSV_Hidden). The art is drawn here, not copied.
+- P04 / P04b: a Union Jack flies on a pole behind the check-point board; a carved timber owl with red eyes sits on a stump
+  beside the pavilion.
 - P18b: the open pavilion (CamoKiosk) has camouflage-painted walls (the timber "WAR MUSEUM" plaque on the back wall was already there), timber tables with
   the stump stools and terracotta pots along the front. (The 2013 photo P04b shows a red-yellow-black songket zigzag fascia
   on the same hut; the 2016 camouflage scheme is kept.)
-- P04b: a hip-roofed gazebo with a brown shingle roof behind the pavilion, and a white gravel bed with a small black
-  sculpture on a plinth.
+- P04b: a hip-roofed gazebo with a brown shingle roof behind the pavilion, and a white gravel bed with a black tree-stump
+  sculpture: roots splayed in the gravel, a flat round top and a long root arm. (The photo shows the bed in front of the
+  pavilion, where the 2016 tables now stand; it stays at its approximate spot.)
 - P04: the ticket counter has a translucent corrugated canopy, a red-painted floor, posters on the wall behind it and a
   soldier mannequin in white tropical uniform with a pith helmet behind the counter.
 - P18: a small red-brick kiosk with a dark timber window and timber eaves at the plaza's north-east corner, two green
@@ -21,7 +30,7 @@ Edits the file in place (back it up first). Re-runnable: it removes its own Plaz
 stored origin and relinks the plants it hid before building again.
   Blender -b --factory-startup site_structures/penang_war_museum_B03_B04_B06_entrance_plaza.blend --python plaza_streetview.py -- --save
 then re-run ground_pads.py, build_interiors.py and assemble_sitemap.py."""
-import bpy, math, random, sys, os
+import bpy, bmesh, math, random, sys, os
 from mathutils import Vector, Matrix
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pwm_lib import Part, M, NM, palette, face_text, load_font, camo
@@ -35,6 +44,8 @@ HIDDEN = bpy.data.collections.get("PlazaSV_Hidden") or bpy.data.collections.new(
 HIDDEN.use_fake_user = True
 
 # ---- re-run safety
+import soldier
+soldier.remove(["anim_mannequin_head_2"])
 for o in [o for o in bpy.data.objects if o.name.startswith("PlazaSV_")]:
     me = o.data; bpy.data.objects.remove(o)
     if me and me.users == 0: bpy.data.meshes.remove(me)
@@ -89,27 +100,96 @@ if te:
     if "sv_orig" not in te: te["sv_orig"] = list(te.location)
     te.location = (te["sv_orig"][0] - 3.0, te["sv_orig"][1] - 4.0, te["sv_orig"][2])
 hide_in(8.3, 10.6, -22.4, -19.0, pat=("Shrub", "Fern", "Rock", "Anthurium", "Pachira", "Potted", "Crate", "Plastic")); hide_in(11.0, 13.2, -24.2, -21.9)
+# (the statue keeps the colours of plaza_statue_sign.py: the camouflage soldier is the counter mannequin, section 5b)
 fig = bpy.data.objects["Statue_Figure"]
-cm = camo("StatueCamo"); helm = M("StatueHelmetOlive", (0.12, 0.16, 0.08), 0.6)
-for i, m in enumerate(fig.data.materials):
-    if m and m.name in ("StatueShirtOliveGrey", "StatueTrousersOlive"): fig.data.materials[i] = cm
-    elif m and m.name == "StatueHelmetWhite": fig.data.materials[i] = helm
+for i, m in enumerate(fig.data.materials):                    # undo the camouflage of earlier runs
+    if m and m.name.startswith("StatueCamo"): fig.data.materials[i] = bpy.data.materials["StatueTrousersOlive" if i == 1 else "StatueShirtOliveGrey"]
+for o in [o for o in bpy.data.objects if o.parent and o.parent.name == "BigSign_Pivot"]:   # the blank board: replaced by the billboard
+    if HIDDEN in o.users_collection: continue
+    o["sv_cols"] = "|".join(c.name for c in o.users_collection)
+    for c in list(o.users_collection): c.objects.unlink(o)
+    HIDDEN.objects.link(o); print("hidden", o.name)
 
-# ---- 2. green WAR MUSEUM banner hung from the shade tree, facing the plaza (north-west)
+# ---- 2. the WAR MUSEUM billboard hung from the shade tree above the statue, facing the plaza (north-west)
+import numpy as np
 sg = col_("SignsAndStatue")
-bf = Matrix.Translation((*L(12.2, -19.6), 2.15)) @ Matrix.Rotation(R(45), 4, 'Z')
-bn = Part(sg, "PlazaSV_TreeBanner", M("BannerGreen", (0.05, 0.3, 0.12), 0.9), ROOT)
-for s in (1, -1):
-    vs = [bf @ Vector((u, 0.004 * s, v)) for u, v in ((-1.4, -0.35), (1.4, -0.35), (1.4, 0.35), (-1.4, 0.35))]
-    bn.bm.faces.new([bn.bm.verts.new(v) for v in (vs if s > 0 else list(reversed(vs)))])
-bn.done(recalc=False)
-for th in (0.0, math.pi):
-    face_text(sg, ROOT, f"PlazaSV_TreeBannerText{int(th)}", bf @ Matrix.Rotation(th, 4, 'Z') @ Matrix.Translation((0, -0.005, 0)),
-              [("WAR MUSEUM", 0.36, (0, 0), 'CENTER', BOLD, 2.5)], pal["white"], res=4)
-rp = Part(sg, "PlazaSV_TreeBannerRopes", pal["rope"], ROOT)
-for u in (-1.35, 1.35):
-    a = bf @ Vector((u, 0, 0.35)); rp.rod(a, a + Vector((0, 0, 3.0)), 0.012)
+BW_, BH_, BZ_ = 2.4, 1.7, 4.25                                  # board size and centre height above the plaza
+bf = Matrix.Translation((*L(12.2, -19.6), BZ_)) @ Matrix.Rotation(R(45), 4, 'Z')   # -y out of the face
+
+
+def art_material(name, px):
+    """packed image material from an (h, w, 3) array in 0..1, row 0 at the top"""
+    for d in (bpy.data.materials, bpy.data.images):
+        if d.get(name): d.remove(d[name])
+    h, w, _ = px.shape; a_ = np.ones((h, w, 4)); a_[:, :, :3] = px[::-1]
+    img = bpy.data.images.new(name, w, h, alpha=False); img.pixels.foreach_set(a_.astype(np.float32).ravel()); img.update(); img.pack()
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree
+    bs = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"); bs.inputs["Roughness"].default_value = 0.8
+    t = nt.nodes.new("ShaderNodeTexImage"); t.image = img; nt.links.new(t.outputs["Color"], bs.inputs["Base Color"])
+    return m
+
+
+def billboard_art(w=512, h=364, seed=7):
+    """jungle-green ground with leaf shapes, a lighter glow behind the title, and a picture strip at the bottom (sky, sea, a
+    fort on a green hill), all drawn here; linear colours (Blender halves what the eye picks)"""
+    rng = np.random.default_rng(seed); v, u = np.mgrid[0:h, 0:w] / np.array([h, w]).reshape(2, 1, 1)
+    px = np.zeros((h, w, 3)); px[:] = (0.02, 0.09, 0.03)
+    for _ in range(260):                                        # leaves: rotated ellipses in several greens
+        cu, cv, a_, l_, t_ = rng.random(), rng.random() * 0.75, rng.random() * math.pi, rng.uniform(0.03, 0.09), rng.uniform(0.01, 0.025)
+        x = (u - cu) * w / h; y = v - cv; xr = x * math.cos(a_) + y * math.sin(a_); yr = -x * math.sin(a_) + y * math.cos(a_)
+        g = rng.uniform(0.05, 0.22); px[(xr / l_) ** 2 + (yr / t_) ** 2 < 1] = (g * 0.35, g, g * 0.3)
+    glow = np.exp(-(((u - 0.5) / 0.38) ** 2 + ((v - 0.3) / 0.25) ** 2)); px += glow[..., None] * np.array((0.05, 0.12, 0.05))
+    strip = v > 0.72
+    sky = np.stack([0.25 + 0.0 * v, 0.45 + 0.2 * (0.86 - v), 0.7 + 0.0 * v], -1); px[strip & (v < 0.86)] = sky[strip & (v < 0.86)]
+    px[strip & (v >= 0.86)] = (0.03, 0.18, 0.3)                 # sea
+    hill = v > 0.82 - 0.06 * np.exp(-((u - 0.3) / 0.12) ** 2); px[strip & hill & (u < 0.55)] = (0.04, 0.16, 0.04)
+    fort = (np.abs(u - 0.3) < 0.07) & (v > 0.74) & (v < 0.8); px[strip & fort] = (0.35, 0.33, 0.28)
+    px[strip & (np.abs(u - 0.3) < 0.02) & (v > 0.71) & (v < 0.74)] = (0.3, 0.29, 0.25)
+    px[strip & (np.abs(v - 0.755) < 0.005) & (u > 0.37) & (u < 0.47)] = (0.08, 0.08, 0.08)   # a gun barrel from the fort
+    px[(v > 0.715) & (v < 0.725)] = (0.85, 0.85, 0.8)           # white rule above the strip
+    edge = (u < 0.012) | (u > 0.988) | (v < 0.016) | (v > 0.984); px[edge] = (0.85, 0.85, 0.8)
+    return np.clip(px, 0, 1)
+
+
+ART = art_material("PlazaSV_BillboardArt", billboard_art())
+bb = Part(sg, "PlazaSV_BillboardBoard", M("BillboardBackGreen", (0.03, 0.12, 0.05), 0.85), ROOT)
+bb.bm.verts.ensure_lookup_table()
+r_ = bmesh.ops.create_cube(bb.bm, size=1)                       # the board itself, 4 cm thick
+for v_ in r_["verts"]: v_.co = bf @ Vector((v_.co.x * BW_, v_.co.y * 0.04 + 0.02, v_.co.z * BH_))
+bb.done()
+af = Part(sg, "PlazaSV_BillboardArt", ART, ROOT)               # the painted face, 2 mm in front of the board
+uvl = af.bm.loops.layers.uv.verify()
+q_ = [af.bm.verts.new(bf @ Vector((x_, -0.002, z_))) for x_, z_ in ((-BW_ / 2, -BH_ / 2), (BW_ / 2, -BH_ / 2), (BW_ / 2, BH_ / 2), (-BW_ / 2, BH_ / 2))]
+f_ = af.bm.faces.new(q_)
+for lp, uv in zip(f_.loops, ((0, 0), (1, 0), (1, 1), (0, 1))): lp[uvl].uv = uv
+af.done(recalc=False)
+WHITE_ = M("BillboardLetterWhite", (0.9, 0.9, 0.86), 0.6); RED_ = M("BillboardLetterRed", (0.55, 0.01, 0.02), 0.5)
+title = [("WAR", 0.52, (0.0, 0.47), 'CENTER', BOLD, 1.5), ("MUSEUM", 0.33, (0.0, 0.1), 'CENTER', BOLD, 2.05)]
+sub = [("WWII WAR RELICS", 0.1, (0.0, -0.13), 'CENTER', BOLD, 1.2), ("PENANG \u00b7 MALAYSIA", 0.1, (0.0, -0.27), 'CENTER', BOLD, 1.3),
+       ("See History Comes Alive", 0.11, (0.25, -0.66), 'CENTER', BOLD, 1.5)]
+face_text(sg, ROOT, "PlazaSV_BillboardLetteringEdge", bf @ Matrix.Translation((0.014, -0.004, -0.014)), title, WHITE_, res=4)
+face_text(sg, ROOT, "PlazaSV_BillboardLettering", bf @ Matrix.Translation((0.0, -0.006, 0.0)), title, RED_, res=4)
+face_text(sg, ROOT, "PlazaSV_BillboardLetteringSmall", bf @ Matrix.Translation((0.0, -0.006, 0.0)), sub, WHITE_, res=4)
+rp = Part(sg, "PlazaSV_BillboardPosts", bpy.data.materials.get("Timber2") or pal["timber_dark"], ROOT)   # two timber posts
+for u in (-0.95, 0.95):                                         # behind the board (the app's model has no shade tree to hang it from)
+    a = bf @ Vector((u, 0.1, 0.0)); rp.boxz((0.12, 0.12, BZ_ + BH_ / 2 - 0.05), (a.x, a.y, 0.0))
+    rp.box((0.06, 0.14, 0.12), tuple(bf @ Vector((u, 0.06, BH_ / 2 - 0.15))))   # cleats holding the board
+    rp.box((0.06, 0.14, 0.12), tuple(bf @ Vector((u, 0.06, -BH_ / 2 + 0.15))))
 rp.done()
+
+# ---- 2b. Union Jack on a pole behind the check-point board (P04, P04b)
+import sv_flags
+UJ = sv_flags.draw("uk")                                        # (64, 128, 3), row 0 at the bottom
+uj_mat = art_material("PlazaSV_UnionJackCloth", UJ[::-1])
+pole = Part(sg, "PlazaSV_UnionJackPole", M("FlagPoleWhite", (0.75, 0.75, 0.72), 0.4, 0.3), ROOT, smooth=True)
+pxu, pyu = L(11.4, -22.4)
+pole.cyl(0.035, 5.6, (pxu, pyu, 2.8), seg=10); pole.sphere(0.06, (pxu, pyu, 5.63), (1, 1, 1), 1); pole.done()
+cl = Part(sg, "PlazaSV_UnionJackFlag", uj_mat, ROOT, smooth=True)
+sv_flags.flying_flag(cl, "uk", (pxu, pyu, 5.5), 1.0, 0.5, 135, droop_deg=24, amp=0.06, phase=0.3)
+u0, v0, u1, v1 = sv_flags.cell_uv("uk"); uvl = cl.bm.loops.layers.uv.verify()
+for f in cl.bm.faces:                                           # atlas cell -> the whole small image
+    for lp in f.loops: uv = lp[uvl].uv; lp[uvl].uv = ((uv.x - u0) / (u1 - u0), (uv.y - v0) / (v1 - v0))
+cl.done(recalc=False)
 
 # ---- 3. camouflage pavilion: walls, lettering, tables, pots
 PIV = bpy.data.objects["CamoKiosk_Pivot"]; ck = bpy.data.collections["CamoKiosk"]
@@ -172,13 +252,42 @@ pk = Part(gz, "PlazaSV_GravelBedEdge", bpy.data.materials.get("GreyConcrete") or
 for (u, v, w_, h_) in ((0, 0.95, 3.2, 0.1), (0, -0.95, 3.2, 0.1), (1.55, 0, 0.1, 1.8), (-1.55, 0, 0.1, 1.8)):
     q = Matrix.Translation((*L(gvE, gvN), 0)) @ Matrix.Rotation(R(10), 4, 'Z') @ Vector((u, v, 0))
     pk.boxz((w_, h_, 0.12), (q.x, q.y, 0.0), (0, 0, R(10)))
-pk.boxz((0.45, 0.45, 0.55), (*L(gvE, gvN), 0.05))
 pk.done()
-sc = Part(gz, "PlazaSV_GravelBedSculpture", pal["steel"], ROOT, smooth=True)
-x_, y_ = L(gvE, gvN)
-sc.cyl(0.12, 0.5, (x_, y_, 0.85), seg=12, r2=0.06); sc.sphere(0.16, (x_ + 0.05, y_, 1.18), (1, 0.8, 1.2), 2)
-sc.beam((x_ - 0.2, y_, 0.7), (x_ + 0.15, y_, 1.0), 0.05, 0.05)
+sc = Part(gz, "PlazaSV_GravelBedSculpture", M("SculptureBlack", (0.025, 0.025, 0.027), 0.45), ROOT, smooth=True)
+x_, y_ = L(gvE, gvN)                                            # a black tree-stump sculpture standing in the gravel
+sc.cyl(0.17, 1.1, (x_, y_, 0.6), seg=12, r2=0.12)               # the trunk, tapered
+for zz, dx, dy, r in ((0.35, 0.09, 0.05, 0.12), (0.62, -0.08, 0.04, 0.1), (0.86, 0.05, -0.07, 0.09), (0.5, 0.0, -0.1, 0.1)):
+    sc.sphere(r, (x_ + dx, y_ + dy, zz), (1, 1, 1.6), 1)          # knots and bulges in the bark
+sc.cyl(0.26, 0.09, (x_ + 0.03, y_, 1.19), seg=14)               # the flat cut top
+sc.cyl(0.12, 0.1, (x_ + 0.02, y_, 1.11), seg=12, r2=0.22)       # flaring into it
+for k, (ang, ln, w) in enumerate(((15, 0.5, 0.13), (95, 0.34, 0.11), (170, 0.44, 0.12), (250, 0.3, 0.1), (318, 0.4, 0.12))):   # roots splayed into the gravel
+    a = R(ang); p0 = (x_ + 0.06 * math.cos(a), y_ + 0.06 * math.sin(a), 0.42); p1 = (x_ + ln * math.cos(a), y_ + ln * math.sin(a), 0.04)
+    sc.beam(p0, p1, w, w * 0.8); sc.sphere(w * 0.7, ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, 0.2), (1, 1, 0.8), 1)   # knobbly joint
+sc.beam((x_ + 0.35, y_ - 0.05, 0.08), (x_ + 0.95, y_ - 0.22, 0.06), 0.09, 0.07)   # the long root arm along the ground
+sc.beam((x_ + 0.95, y_ - 0.22, 0.06), (x_ + 1.1, y_ - 0.14, 0.24), 0.06, 0.06)
+sc.beam((x_ - 0.02, y_ + 0.02, 0.85), (x_ - 0.26, y_ + 0.05, 1.0), 0.06, 0.05)   # a broken branch stub
 sc.done()
+
+# ---- 4b. carved timber owl with red eyes on a stump beside the pavilion (P04b)
+owE, owN = 9.2, -18.9
+ox, oy = L(owE, owN)
+hide_in(owE - 0.5, owE + 0.5, owN - 0.5, owN + 0.5)
+ost = Part(gz, "PlazaSV_OwlStump", bpy.data.materials.get("Timber2") or pal["timber_dark"], ROOT)
+ost.cyl(0.16, 1.0, (ox, oy, 0.5), seg=12, r2=0.13); ost.done()
+FACE_OW = Vector((-math.sin(R(-55)), -math.cos(R(-55)), 0))     # the owl looks at the path (north-west)
+ow = Part(gz, "PlazaSV_OwlCarving", M("CarvedOwlTimber", (0.09, 0.05, 0.025), 0.75), ROOT, smooth=True)
+ow.sphere(0.17, (ox, oy, 1.2), (1, 0.9, 1.25), 2)               # body
+ow.sphere(0.14, (ox, oy, 1.47), (1, 0.95, 0.9), 2)              # head
+for s_ in (-1, 1):                                              # ear tufts
+    side = Vector((FACE_OW.y, -FACE_OW.x, 0)) * s_
+    t_ = Vector((ox, oy, 1.57)) + side * 0.08; ow.beam(t_, t_ + Vector((0, 0, 0.1)) + side * 0.03, 0.04, 0.03)
+ow.done()
+eye = Part(gz, "PlazaSV_OwlEyes", M("OwlEyeRed", (0.6, 0.02, 0.01), 0.3), ROOT, smooth=True)
+for s_ in (-1, 1):
+    side = Vector((FACE_OW.y, -FACE_OW.x, 0)) * s_
+    e_ = Vector((ox, oy, 1.49)) + FACE_OW * 0.115 + side * 0.055; eye.sphere(0.03, e_, (1, 1, 1), 1)
+bk_ = Vector((ox, oy, 1.43)) + FACE_OW * 0.13; eye.done()
+bek = Part(gz, "PlazaSV_OwlBeak", M("OwlBeakDark", (0.03, 0.02, 0.01), 0.6), ROOT); bek.beam(bk_ + Vector((0, 0, 0.03)), bk_ + FACE_OW * 0.03 - Vector((0, 0, 0.02)), 0.025, 0.02); bek.done()
 
 # ---- 5. ticket counter: translucent canopy, red floor, posters, mannequin
 BP = bpy.data.objects["TicketBooth_Pivot"]; bk = bpy.data.collections["TicketBooth"]
@@ -199,6 +308,25 @@ mq.done()
 hd = Part(bk, "PlazaSV_BoothMannequin_Head", skin, BP, smooth=True); hd.sphere(0.11, (mx, my, 1.62), (1, 1, 1.15), 2); hd.done()
 ph = Part(bk, "PlazaSV_BoothMannequin_PithHelmet", M("PithHelmetKhaki", (0.7, 0.63, 0.45), 0.7), BP, smooth=True)
 ph.sphere(0.14, (mx, my, 1.72), (1, 1.1, 0.75), 2); ph.cyl(0.21, 0.02, (mx, my, 1.69), seg=20); ph.done()
+
+# ---- 5b. camouflage soldier mannequin on a log stump at the front end of the ticket counter (P04: beside the counter's end;
+#      P04b: right of the path), facing the visitors coming in from the gate (north-east). Red armband, rifle, a white card.
+cmE, cmN = -0.1, -20.3
+hide_in(cmE - 0.5, cmE + 0.5, cmN - 0.5, cmN + 0.5)
+CP = bpy.data.objects.get("PlazaSV_CounterMannequin_Pivot") or bpy.data.objects.new("PlazaSV_CounterMannequin_Pivot", None)
+if CP.name not in bk.objects: bk.objects.link(CP)
+CP.parent = ROOT; CP.location = (*L(cmE, cmN), 0.0); CP.rotation_euler = (0, 0, R(-45))
+stp = Part(bk, "PlazaSV_CounterMannequin_LogStump", bpy.data.materials.get("Timber2") or pal["timber_dark"], CP)
+stp.cyl(0.24, 0.42, (0, 0, 0.21), seg=14, r2=0.21)
+for k in range(5):                                              # root flare
+    a = 2 * math.pi * k / 5 + 0.3; stp.beam((0.16 * math.cos(a), 0.16 * math.sin(a), 0.18), (0.3 * math.cos(a), 0.3 * math.sin(a), 0.02), 0.09, 0.07)
+stp.done()
+soldier.build(bk, CP, "PlazaSV_CounterMannequin_Body", "anim_mannequin_head_2", 0.42,
+              dict(shirt=camo("MannequinCamo"), trous=camo("MannequinCamo"), black=M("MannequinBlack", (0.015, 0.015, 0.017), 0.45),
+                   belt=M("MannequinWebbing", (0.12, 0.13, 0.07), 0.8), card=M("MannequinCardWhite", (0.92, 0.92, 0.9), 0.7),
+                   patch=M("MannequinCardWhite", (0.92, 0.92, 0.9), 0.7), band=M("ArmbandRed", (0.6, 0.02, 0.02), 0.6),
+                   helm=M("MannequinHelmetOlive", (0.06, 0.08, 0.04), 0.55), skin=M("MannequinSkinTan", (0.4, 0.27, 0.18), 0.55)),
+              face="skin", patch=False, armband=True)
 
 # ---- 6. brick gatehouse east of the portico (2013 inside photo, user flaw "entrance_inside_view", Dec 2026): a red-brick
 #      room right against the passage, its front to the plaza with a dark timber window and a glass door, a red-painted
