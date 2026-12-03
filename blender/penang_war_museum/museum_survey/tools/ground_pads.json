@@ -27827,6 +27827,29 @@
 ]
 },
 {
+"name": "B09_ExitRamp_OpenCut",
+"file": "penang_war_museum_B09_walkway.blend",
+"z": 0.0,
+"hull": [
+[
+-95.62,
+88.88
+],
+[
+-91.51,
+84.85
+],
+[
+-88.96,
+87.46
+],
+[
+-93.07,
+91.48
+]
+]
+},
+{
 "name": "B15_Barrack_Floor",
 "file": "penang_war_museum_B15_B16_barrack_trail.blend",
 "z": 6.669,
