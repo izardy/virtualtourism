@@ -9591,7 +9591,7 @@
 {
 "name": "B10_SiteMapBoard_Root",
 "file": "penang_war_museum_B09_walkway.blend",
-"z": 1.494,
+"z": 1.477,
 "hull": [
 [
 -36.62,
@@ -27731,6 +27731,29 @@
 [
 -92.28,
 86.0
+]
+]
+},
+{
+"name": "B09_EntryRamp_OpenCut",
+"file": "penang_war_museum_B09_walkway.blend",
+"z": 0.0,
+"hull": [
+[
+-13.03,
+31.49
+],
+[
+-11.09,
+29.92
+],
+[
+-8.8,
+32.74
+],
+[
+-10.74,
+34.32
 ]
 ]
 },

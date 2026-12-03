@@ -263,6 +263,12 @@ User: a zoomed P04b screenshot (`~/Desktop/fault`) and a layout prompt: the shad
 - **Kept:** the pavilion (B04) and the counter stay where they are; the twin's own plaza tree is unchanged (the app plants its hero tree at the trunk: `ANCHOR_TREES` in the app's site file).
 - Result: 16/16 checks; tour 10/10; hotspots unchanged; app desktop 39.13 MB, phone 19.83 MB.
 
+## 3v. Walkway entry ramp (4 Dec 2026) ✅
+User: `~/Desktop/fault/create_slab_so_player dont_have_to_jump.png`. At the toilet-block (B08) end, the covered walkway's first slab stood 0.5 to 0.9 m above the ground. A dark gap ran under the deck end, and a visitor, who can step up only about 0.35 m, had to jump.
+- **Fix (`build_structures.py`, walkway builder, after the drape):** `B09_EntryRamp` is a concrete ramp the width of the deck. It runs 2.5 m from the deck top (1.70 m) down to the ground (1.18 m), with a slope of at most 1:4.5. The ramp's end height uses the ground at the centre and on the garden side, because the hill side is the bank. `B09_EntryRamp_HillKerb` is a rubble kerb that holds the bank on the hill side. `B09_EntryRamp_GardenSkirt` is a concrete skirt on the garden side. `B09_EntryRamp_OpenCut` cuts the terrain under the ramp (`ground_pads.json`).
+- **Lessons:** (1) Kerb pieces 0.125 m long failed check 12 (FEET: too slender, so they counted as buried). The pieces stay 0.5 m long, and their tops slope with the ramp. (2) The tops must be chosen per piece. A threshold over the whole kerb lifted bottom corners wherever the ground fell along a piece, which left triangular gaps showing the sky.
+- Result: 16/16 checks; walking onto the deck takes 0 frames in the air; tour 10/10; hotspots unchanged; app desktop 39.13 MB, phone 19.83 MB.
+
 ## 4. What only an on-site visit can provide (biggest remaining gaps)
 | Need | Why | How (suggested) |
 |---|---|---|

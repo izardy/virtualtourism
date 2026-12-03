@@ -93,6 +93,10 @@ body { background: radial-gradient(1200px 600px at 70% -10%, rgba(0,212,255,.10)
   .radar-wrap { left: .75rem; bottom: auto; top: calc(max(.75rem, env(safe-area-inset-top)) + 3.4rem); }
   .radar { width: 108px; height: 108px; }
 }
+/* phones held sideways: too little height for the radar beside the HUD and joystick, so it is hidden (portrait keeps it) */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  .radar-wrap { display: none !important; }
+}
 
 .drawer { transform: translateX(-105%); transition: transform .35s cubic-bezier(.2,.8,.2,1); }
 .drawer.open { transform: none; }
