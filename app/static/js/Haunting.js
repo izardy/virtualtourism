@@ -1,6 +1,7 @@
 // Haunting: rare, unpredictable "night folklore" effects for free walks at night: footsteps that follow you, whispers
 // behind you, knocking, a creaking door, the night going quiet, the lamp dimming, a pale figure seen far off that
-// is gone when you come close, and a soldier mannequin whose head turns to watch you while you are not looking (the
+// is gone when you come close, the Headless Sentinel standing 5 m away for a moment between two falters of the lamp,
+// and a soldier mannequin whose head turns to watch you while you are not looking (the
 // model's anim_mannequin_head_<n> nodes; it only ever moves unseen, and turns back once you have left).
 //
 // They are staged effects inspired by the local legend of Bukit Hantu (Ghost Hill), and the viewer says so (help text).
@@ -21,8 +22,9 @@ export class Haunting {
    * @param {{sm, move, cam, amb, world, allowed: () => boolean, mode?: 'normal'|'fast'}} o
    *   allowed(): false while the narration, a story panel, the tour stops, the intro or the day mode is on.
    */
-  constructor({ sm, move, cam, amb, world, allowed, mode = 'normal' }) {
+  constructor({ sm, move, cam, amb, world, allowed, mode = 'normal', ghost = null }) {
     Object.assign(this, { sm, move, cam, amb, allowedFn: allowed });
+    this.ghostCfg = ghost; this.ghost = null; this.sentinelNext = 0;   // the Headless Sentinel: loaded at the first night, then at most once every 8 minutes
     this.enabled = true;
     this.fast = mode === 'fast';
     this.reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -81,6 +83,7 @@ export class Haunting {
       if (this._fk !== null) { this._fk += dt; this._dim(this._fk); if (this._fk > 2.8) this._fk = null; }
       if (this.heads.length && (this._hr = (this._hr || 0) - dt) <= 0) { this._hr = 0.5; this._restoreHeads(); }
       const ok = this.enabled && this.allowedFn();
+      if (ok && !this._ghostP && this.ghostCfg && this.ghostCfg.url) this._ghostP = this._loadGhost();   // fetch it quietly, once
       if (this.cur) {
         if (!ok) { this._abort(); return; }                          // the story or the tour needs the stage
         if (this.cur.update(dt)) this._finish();
@@ -102,8 +105,9 @@ export class Haunting {
     const W = indoor
       ? { footsteps: 2, whisper: 2.5, knock: 3, creak: 2, flicker: 2, hush: 0.5 }
       : { footsteps: 3, whisper: 2, knock: 1, creak: 0.3, flicker: 1, hush: 1.5, sighting: this.count >= 2 || this.fast ? 2.5 : 0,
-          mannequin: this._nearHead(16) ? 4 : 0 };
-    if (quiet) for (const k of Object.keys(W)) if (k !== 'sighting' && k !== 'flicker' && k !== 'mannequin') delete W[k];   // sound off: only what can be seen
+          mannequin: this._nearHead(16) ? 4 : 0,
+          sentinel: this.ghost && performance.now() > this.sentinelNext && !this.reduced && (this.count >= 1 || this.fast) ? 1.6 : 0 };
+    if (quiet) for (const k of Object.keys(W)) if (k !== 'sighting' && k !== 'flicker' && k !== 'mannequin' && k !== 'sentinel') delete W[k];   // sound off: only what can be seen
     if (this.reduced || this.sm.lampOn === false || !this.sm.night) delete W.flicker;
     delete W[this.last];
     const keys = Object.keys(W).filter((k) => W[k] > 0);
@@ -385,6 +389,65 @@ export class Haunting {
 // ---------------------------------------------------------------------- the effects
 // Each takes the Haunting instance and returns { update(dt) -> true when finished, end()? }.
 const EVENTS = {
+  // The Headless Sentinel (folklore): once in a visit, outdoors at night. The night goes quiet, the head lamp falters, and
+  // when it steadies a headless soldier stands about 5 m away, in plain view, perfectly still. A moment later the lamp
+  // falters again and he is gone in a breath of mist. Never with reduced motion (it depends on the lamp flicker).
+  sentinel(h) {
+    const G = h.ghost, p = new THREE.Vector3(); let state = 'hush', t = 0, tries = 0, op = 0, shown = false;
+    const lampKeys = [[0, 1], [0.12, 0.2], [0.26, 0.85], [0.4, 0.06], [0.95, 0.06], [1.15, 1]];      // two falters, then light
+    const outKeys = [[0, 1], [0.1, 0.25], [0.22, 0.8], [0.32, 0.05], [0.9, 0.05], [1.1, 1]];
+    const lamp = (keys, k) => { let v = 1; for (let i = 1; i < keys.length; i++) if (k <= keys[i][0]) { const [a, va] = keys[i - 1], [b, vb] = keys[i]; v = va + (vb - va) * (k - a) / (b - a); break; } h.sm.setLampFlicker(k > keys[keys.length - 1][0] ? 1 : v); };
+    const find = () => {                                                       // ahead, a little off centre, on open ground, nothing between
+      const f = h.cam.flatForward(h._w), here = h.move.pos;
+      for (const [ang, d] of [[0.12, 5], [-0.12, 5], [0.25, 5.5], [-0.25, 5.5], [0, 4.6], [0.35, 6], [-0.35, 6]]) {
+        const c = Math.cos(ang), s = Math.sin(ang), x = here.x + (f.x * c + f.z * s) * d, z = here.z + (-f.x * s + f.z * c) * d;
+        const gy = h.move.groundAt(x, z, here.y + 3, 8);
+        if (gy === null || Math.abs(gy - here.y) > 1.2) continue;
+        p.set(x, gy, z);
+        if (h._clear(p, 1.7) && h._clear(p, 0.4) && h._open(p)) return true;
+      }
+      return false;
+    };
+    const ev = {
+      debug: () => ({ state, t: +t.toFixed(2), visible: G && G.root.visible, at: G && G.root.position.toArray().map((n) => +n.toFixed(2)) }),   // for tests
+      end() { if (G) { G.root.visible = false; G.setOpacity(0); } h.sm.setLampFlicker(1); if (shown) h.sentinelNext = performance.now() + (h.fast ? 20000 : 480000); },
+      update(dt) {
+        if (!G) { ev.fizzled = true; return true; }
+        if ((h.sm._indoor || 0) > 0.4) { ev.fizzled = true; return true; }   // outdoors only
+        t += dt; if (G.root.visible) G.animate(dt);
+        if (state === 'hush') {                                               // the insects and the waves stop first
+          if (t - dt <= 0) h._hush(0.06, 7);
+          if (t > 1.6) { if (find()) { state = 'falter'; t = 0; } else if (++tries > 40) { ev.fizzled = true; return true; } }
+          return false;
+        }
+        if (state === 'falter') {                                             // the lamp falters; in the dark, he is there
+          lamp(lampKeys, t);
+          if (!G.root.visible && t > 0.5) {
+            h.sm.camera.getWorldPosition(h._u); G.root.position.copy(p);
+            G.root.rotation.y = Math.atan2(h._u.x - p.x, h._u.z - p.z); G.root.visible = true; shown = true; op = 1; G.setOpacity(1);
+            if (h.ctx) h._drone(5, 0.9);
+          }
+          if (t > 1.15) { state = 'stand'; t = 0; h.sm.setLampFlicker(1); }
+          return false;
+        }
+        if (state === 'stand') {                                              // perfectly still, a faint shimmer only
+          G.setOpacity(0.9 + 0.1 * Math.sin(t * 9));
+          if (t > 1.6) { state = 'gone'; t = 0; }
+          return false;
+        }
+        lamp(outKeys, t);                                                     // 'gone': the lamp falters once more and he dissolves
+        op = Math.max(0, 1 - t / 0.45); G.setOpacity(op);
+        if (op === 0 && G.root.visible) {
+          G.root.visible = false;
+          if (h.ctx) { h._around(rnd(2.5, 3.1) * (Math.random() < 0.5 ? -1 : 1), 1.0, h._v); h._whisper(h._v, { voiced: true, vol: 0.7, dur: 1.3 }); }
+        }
+        if (t > 2.6) { h._unhush(); return true; }
+        return false;
+      },
+    };
+    return ev;
+  },
+
   // A shop-window soldier at the plaza. Look away and its head has turned to watch you; look again and it is still
   // watching, and each time you look away it follows you a little further. Walk away and it is back as it was.
   mannequin(h) {
@@ -574,6 +637,57 @@ Haunting.prototype._dim = function (k) {
     if (k <= keys[i][0]) { const [t0, v0] = keys[i - 1], [t1, v1] = keys[i]; v = v0 + (v1 - v0) * ((k - t0) / (t1 - t0)); break; }
   }
   this.sm.setLampFlicker(k > 2.7 ? 1 : v);
+};
+
+/** The figure was approached: a breath close behind, and sometimes the lamp dips. */
+Haunting.prototype._loadGhost = async function () {
+  // The Headless Sentinel (Hyper3D Rodin, see CREDITS.md): a separate 66 kB file, so it costs nothing until night falls.
+  // Its look is made here: see-through, a faint cold glow from inside, and mist rising from the collar and sleeves.
+  try {
+    const [{ GLTFLoader }, { DRACOLoader }] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/loaders/DRACOLoader.js')]);
+    const l = new GLTFLoader(), d = new DRACOLoader(); d.setDecoderPath(this.ghostCfg.draco); l.setDRACOLoader(d);
+    const g = await l.loadAsync(this.ghostCfg.url); d.dispose();
+    const root = new THREE.Group(), body = g.scene;
+    body.traverse((o) => {
+      if (!o.isMesh) return;
+      const src = o.material;
+      o.material = new THREE.MeshStandardMaterial({ map: src.map, emissiveMap: src.map, emissive: 0x9fc7c0, emissiveIntensity: 0.55,
+        color: 0xb8c8c4, roughness: 1, metalness: 0, transparent: true, opacity: 0, depthWrite: false });
+      o.renderOrder = 5; o.frustumCulled = false;
+    });
+    root.add(body);
+    // mist: pale vapour and black smoke from the empty collar, thinner wisps from the cuffs and boots (soft sprites)
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+    const gr = x.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    const tex = new THREE.CanvasTexture(c), N = 70, pos = new Float32Array(N * 3), seed = [];
+    const SRC = [[0, 1.72, 0, 0.07, 44], [0.33, 1.0, 0.02, 0.04, 5], [-0.33, 1.0, 0.02, 0.04, 5], [0.12, 0.1, 0, 0.06, 4], [-0.12, 0.1, 0, 0.06, 4]];
+    let k = 0;
+    for (const [sx, sy, sz, sr, n] of SRC) for (let i = 0; i < n && k < N; i++, k++) seed.push({ sx, sy, sz, sr, t: Math.random(), v: rnd(0.25, 0.5), dark: sy > 1.6 && i % 3 === 0 });
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const pale = new THREE.PointsMaterial({ map: tex, size: 0.2, color: 0xcfe3df, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
+    const mist = new THREE.Points(geo, pale); mist.renderOrder = 6; mist.frustumCulled = false; root.add(mist);
+    const dgeo = new THREE.BufferGeometry(), dpos = new Float32Array(N * 3); dgeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3));
+    const dark = new THREE.Points(dgeo, new THREE.PointsMaterial({ map: tex, size: 0.62, color: 0x050607, transparent: true, opacity: 0, depthWrite: false, sizeAttenuation: true }));
+    dark.renderOrder = 6; dark.frustumCulled = false; root.add(dark);
+    root.visible = false; this.sm.scene.add(root);
+    const mats = []; body.traverse((o) => { if (o.isMesh) mats.push(o.material); });
+    this.ghost = {
+      root, mats, mist, dark,
+      setOpacity(a) { for (const m of mats) m.opacity = 0.62 * a; pale.opacity = 0.22 * a; dark.material.opacity = 0.6 * a; },
+      animate(dt) {                                                  // the vapour rises and thins, then starts again
+        for (let i = 0; i < seed.length; i++) {
+          const s = seed[i]; s.t += dt * s.v; if (s.t > 1) s.t -= 1;
+          const a = i * 2.39 + s.t * 2.0, r = s.sr * (1 + s.t * 2.2);
+          const px = s.sx + Math.cos(a) * r, py = s.sy + s.t * (s.sy > 1.6 ? 0.75 : 0.35), pz = s.sz + Math.sin(a) * r;
+          const arr = s.dark ? dpos : pos; arr[i * 3] = px; arr[i * 3 + 1] = py; arr[i * 3 + 2] = pz;
+          (s.dark ? pos : dpos).set([0, -50, 0], i * 3);           // each sprite lives in one of the two clouds
+        }
+        geo.attributes.position.needsUpdate = true; dgeo.attributes.position.needsUpdate = true;
+      },
+    };
+    return this.ghost;
+  } catch (e) { console.warn('ghost model', e); this.ghostCfg = null; return null; }
 };
 
 /** The figure was approached: a breath close behind, and sometimes the lamp dips. */

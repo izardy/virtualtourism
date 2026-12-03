@@ -21,6 +21,7 @@
      data-api="{{ url_for('api.hotspots', dest_id=d.id) }}"
      data-back="{{ url_for('main.destination', dest_id=d.id) }}"
      data-draco="{{ url_for('static', filename='js/vendor/draco/') }}"
+     data-ghost="{{ url_for('static', filename='models/ghost_sentinel.glb') }}"
      data-static="{{ url_for('static', filename='') }}"
      data-hdri="{{ url_for('static', filename='hdri/') }}"
      data-auto-vr="{{ '1' if vr_auto else '0' }}"
