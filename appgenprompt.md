@@ -196,7 +196,9 @@ Night and folklore:
 - Spooky mode (button, key G; ?haunt=0 off, ?haunt=fast to try): rare staged folklore effects about every two minutes
   after a quiet start, night only: footsteps that follow and stop when you look, whispers, knocks, a creak, the night
   going quiet, lamp dips, a shadow figure far off that comes nearer when you look away and vanishes when approached,
-  and a soldier mannequin at the entrance whose head has turned to watch you each time you look back (it moves only unseen).
+  a headless soldier (a generated model in its own 66 kB file, loaded at nightfall) who stands 5 m away for a moment
+  between two falters of the lamp, at most once every 8 minutes, and a soldier mannequin at the entrance whose head has
+  turned to watch you each time you look back (it moves only unseen).
   All sounds are synthesised in the browser (no files, no licences). Silent during narration, story panels, the help
   screen, the tour's stops and the opening flight; stopped at once, reverb tail included, when Day is chosen. Under
   reduced motion: no lamp dips and no advancing figure. Never real names, never sounds of suffering; the help text
