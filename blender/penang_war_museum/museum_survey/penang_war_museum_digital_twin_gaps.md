@@ -235,6 +235,15 @@ User: "i think we dont have that triangle flags in actual entrance ... just flag
 - **Not changed:** the B07 unit pennants and the ticket office flags (user: leave them).
 - Result: 16/16 checks; desktop 39.13 MB, phone 19.92 MB; tour 10/10.
 
+## 3s. Remaining plant blobs (3 Dec 2026) ✅
+User: "investigate if there's still similar blobs flaws". A scan of every source blend looked for closed, roughly round, untextured mesh islands of 12–1500 faces on plant-named objects. Two plant groups still used faceted spheres:
+- **Pavilion pot plants** (`PlazaSV_PavilionPotPlants`, five pots by the entrance pavilion, around E 7, N −15): each ball is now an arching spray of 22 two-sided leaf cards (`plaza_streetview.py`).
+- **B17 mound planting** (`B17_EarthCover_Planting`, six clumps on the gun emplacement's earth cover, around E 58–70, N −106..−112): each clump is now 26–34 leaf cards, seated on the mound's curve (`build_structures.py gun_emplacement`).
+- Both use the new `pwm_lib.leaf_spray(part, rnd, base, n, length, width, elev, droop)`.
+- **Left as they are:** the terracotta pots (round on purpose), `B09_ConcretePillars` (short pillar pieces, not plants), the mannequins' heads, and the Poly Haven `Tree_*` models (textured leaves; the small round islands are trunk and branch pieces). A second scan after the fix finds no plant blobs.
+- Result: 16/16 checks; desktop 39.13 MB, phone 19.92 MB; tour 10/10, no jumps; hotspot positions unchanged.
+- **Relic offsets:** `separate_relics.py` pushed `F_VIP_car_park` another 2.45 m on every run. Its builder sets the car park's position itself (the strip in front of the gate), so the offset was never applied: the pad never moved, and the script kept measuring the same footprint and pushing it again. The car park is now in `FIXED` (treated like a surveyed structure), its entry left `relic_offsets.json`, and two runs in a row give the same file. The other 22 offsets are unchanged and the sketch relics rebuild is identical (530 objects, same positions).
+
 ## 4. What only an on-site visit can provide (biggest remaining gaps)
 | Need | Why | How (suggested) |
 |---|---|---|

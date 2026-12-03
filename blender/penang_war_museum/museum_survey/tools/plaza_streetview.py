@@ -135,12 +135,14 @@ for k in (-1, 1):
             f_ = q + ax * du + into * dv; tb.boxz((0.07, 0.07, 0.7), (f_.x, f_.y, ztop), (0, 0, ang))
 tb.done()
 pots = Part(ck, "PlazaSV_PavilionPots", NM("Terracotta", (0.45, 0.17, 0.08), (0.6, 0.27, 0.13), 8, 0.2, 0.85), PIV, smooth=True)
-pp = Part(ck, "PlazaSV_PavilionPotPlants", pal["leaves"], PIV)
+pp = Part(ck, "PlazaSV_PavilionPotPlants", pal["leaves"], PIV)   # leaves arching out of each pot (were faceted balls, Dec 2026)
+import random as _rnd; from pwm_lib import leaf_spray
+_r = _rnd.Random(138)
 for k in range(5):
     q = c_ + into * 3.3 + ax * (-2.2 + 1.1 * k)
     pots.lathe([(0, 0), (0.16, 0), (0.24, 0.32), (0.26, 0.36), (0, 0.36)], (q.x, q.y, ztop))
-    pp.sphere(0.3, (q.x, q.y, ztop + 0.6), (1, 1, 0.8), 1)
-pots.done(); pp.done()
+    leaf_spray(pp, _r, (q.x, q.y, ztop + 0.34), 22, length=(0.3, 0.5), width=0.32, elev=(35, 80), droop=0.3)
+pots.done(); pp.done(recalc=False)
 
 # ---- 4. shingle gazebo behind the pavilion, white gravel bed with a sculpture
 gz = col_("PlazaSV_Gazebo"); gE, gN = 14.0, -23.4

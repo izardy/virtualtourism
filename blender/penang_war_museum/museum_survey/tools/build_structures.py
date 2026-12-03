@@ -118,9 +118,11 @@ def gun_emplacement():
     mo.done(); mg.done()
     mound = Part(top, "B17_EarthCover", pal["earth"], rt, smooth=True); mound.sphere(1, (2.6, 7.4, 1.35), (2.0, 3.6, 0.75)); mound.done()
     pl_ = Part(top, "B17_EarthCover_Planting", pal["leaves"], rt, smooth=True)       # ferns and shrubs on the shelter roof
+    _r = random.Random(117)                              # fern-like clumps of arching leaves (were faceted balls, Dec 2026)
     for k, (dx, dy) in enumerate(((1.8, 5.2), (3.2, 6.3), (2.2, 7.6), (3.4, 8.8), (2.0, 9.6), (2.9, 4.6))):
-        pl_.sphere(0.45 + 0.1 * (k % 3), (dx, dy, 1.8), (1.2, 1.0, 0.7), 1)
-    pl_.done()
+        zt_ = 1.35 + 0.75 * math.sqrt(max(0.0, 1 - ((dx - 2.6) / 2.0) ** 2 - ((dy - 7.4) / 3.6) ** 2)) - 0.04   # on the mound
+        leaf_spray(pl_, _r, (dx, dy, zt_), 26 + 4 * (k % 3), length=(0.45, 0.8), width=0.22, elev=(15, 60), droop=0.4)
+    pl_.done(recalc=False)
     # west-north-west group (P17d): steps up from the apron, the terrace with its cracked retaining wall and railing and the
     # 2026 lean-to; built in the old frame and turned as one piece so the steps start beside the parapet
     GRP = R(-112.0)

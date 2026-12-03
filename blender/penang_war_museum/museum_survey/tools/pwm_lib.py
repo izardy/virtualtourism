@@ -345,6 +345,22 @@ def instance(col, name, mesh, loc, rot_z=0.0, scale=1.0, parent=None):
     return o
 
 
+def leaf_spray(part, rnd, base, n, length=(0.35, 0.6), width=0.28, elev=(25, 70), droop=0.35):
+    """A clump of leaves arching out of one point (a potted plant, a fern on a mound) instead of a faceted ball:
+    each leaf is a two-sided pointed card from `base` along a random heading, rising at `elev` degrees and bending
+    down towards its tip. width is relative to the leaf length."""
+    for _ in range(n):
+        a = rnd.uniform(0, 2 * math.pi); e = math.radians(rnd.uniform(*elev)); L = rnd.uniform(*length)
+        d = Vector((math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e)))
+        s = Vector((-math.sin(a), math.cos(a), 0)) * (L * width / 2)
+        b0 = Vector(base) + d * (0.05 * L)
+        mid = Vector(base) + d * (0.55 * L) + Vector((0, 0, -droop * 0.25 * L))
+        tip = Vector(base) + d * L + Vector((0, 0, -droop * L))
+        q = [b0, mid + s, tip, mid - s]
+        part.bm.faces.new([part.bm.verts.new(p) for p in q]); part.bm.faces.new([part.bm.verts.new(p) for p in reversed(q)])
+    return part
+
+
 def gable_roof(part, length, width, eave_z, ridge_z, overhang=0.4, thick=0.06):
     """Two sloped roof slabs, ridge along local X."""
     L, Wd = length + 2 * overhang, width / 2 + overhang
