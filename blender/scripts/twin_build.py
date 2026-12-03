@@ -226,11 +226,26 @@ for o in STRUCT_OBJS:
 print("interior props:", n_int, "copies of", len(INT_MESH), "meshes, triangles per set",
       sum(sum(len(p.vertices) - 2 for p in m.polygons) for m in INT_MESH.values()))
 
+# movable parts (objects named anim_*, e.g. the mannequin heads that Spooky mode turns, soldier.py in the twin): each stays
+# its own object with its geometry in local space, so its origin (the pivot, here the neck) becomes the glTF node's
+# position and the viewer can rotate it. Never merged or decimated; materials mapped like the rest.
+ANIM_DONE = set()
+for o in STRUCT_OBJS:
+    if o.type != "MESH" or not o.name.lower().startswith("anim_") or o.hide_render: continue
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+    for i, m in enumerate(me.materials):
+        k = scene_mat(m)
+        if isinstance(k, str): me.materials[i] = MATS[k]
+    clean = o.name.split(".")[0]; o.name = clean + "_src"              # free the clean name for the baked copy
+    ob = bpy.data.objects.new(clean, me); ob.matrix_world = o.matrix_world.copy(); scene.collection.objects.link(ob)
+    ANIM_DONE.add(o.name)
+print("movable parts (anim_*):", sorted(n[:-4] for n in ANIM_DONE))
+
 TWO_STOREY = {o.name.lower().split("_storey2")[0] for o in STRUCT_OBJS if "_storey2" in o.name.lower()}
 ZONES, n_parts, heavy, n_text = [], 0, 0, 0
 LETTER_WORDS = ("lettering", "_text", "signtext", "_board_no", "_board_rule", "plaquerule", "graffiti", "_symbol", "printlines")
 for o in STRUCT_OBJS:
-    if o.name in INT_DONE: continue
+    if o.name in INT_DONE or o.name in ANIM_DONE: continue
     if o.type not in ("MESH", "FONT", "CURVE") or o.hide_render or o.display_type in ("WIRE", "BOUNDS"): continue
     _nl = o.name.lower()
     if "opencut" in _nl and ("mouth" in _nl or "shaft" in _nl): continue   # marks where the twin cuts the terrain over a shaft: a hole, not a floor
