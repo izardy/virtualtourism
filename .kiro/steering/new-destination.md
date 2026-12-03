@@ -40,7 +40,7 @@ The viewer finds the model, the phone model, the tour and the labels from the mo
 3. **Site file.** Copy `blender/sites/muzium_perang.py` to `blender/sites/<site>.py` and set: `TWIN_DIR`,
    `SITEMAP_FILE`, `POINTS_CSV`, `TERRAIN_PREFIX`, `SEA_PREFIX`, `SKIP_FILES`, `SPAWN_XY` (outside the entrance, on
    walkable ground), `SPAWN_KEEP_CLEAR`, `HOTSPOTS` (story slug -> twin point id from the CSV), `PROVISIONAL`, `HOT_AT`,
-   `TOUR_ORDER` (slug, title), `AUDIO_DIR` and the three audio files. Delete Penang's hooks (`site_scan`, `site_markers`,
+   `TOUR_ORDER` (slug, title), `AUDIO_DIR` and the three audio files, and `ANCHOR_TREES` only if a photographed scene is arranged round one tree. Delete Penang's hooks (`site_scan`, `site_markers`,
    `hotspot_at`, `hotspot_extra`) and add your own only when a story needs it (a marker inside a chamber, a hand-set
    route through a doorway narrower than 1 m, a plaque that must be read from the front).
 4. **Build.**
