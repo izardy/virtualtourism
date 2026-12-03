@@ -1,8 +1,9 @@
 """Gate (B01/B02, hand-made file) fixes from the Street View comparison of Dec 2026 (P01 2013, P02 / P02b 2024, P18 2016):
 - P02: the "WAR MUSEUM RELICS" site-map board right of the yellow board read as a blank teal panel. It is painted with the
   shared site-map drawing (sv_props.site_map_panel; shapes only, the museum's artwork is not licensed).
-- P02 / P02b: eight national flags on poles behind the log letters, and a row of small flags hanging under the deck edge of
-  the left (east) wing. Simplified flags, main colours only (sv_props.flag_faces).
+- P02 / 2020 photo: the thirteen Malaysian state flags on poles behind the log letters, flying in the wind, and a row of
+  national flags hanging under the deck edge of the left (east) wing (cloth meshes and a painted atlas, sv_flags.py). The
+  triangle pennants between the letters are in none of the photos and are hidden.
 - P01 / 2020 outside photo: the gate's front posts are olive-painted square timber (2020), not teal.
 - P01: a "NIGHT TOUR" poster and a Malaysia map board on the brick pier inside the passage (right side going in), and
   carved timber stumps with a yellow "WAR MUSEUM" sign and two painted shells beside the drive (left side). The poster's
@@ -45,23 +46,28 @@ for k in range(8):
     o = bpy.data.objects.get(f"GreenPost{k}")
     if o and o.data.materials: o.data.materials[0] = pal["timber"]
 
-# ---- P02 flags behind the log letters, on poles standing on the roof deck (top 3.66)
+# ---- P02 / 2020 photo: the thirteen Malaysian state flags on poles standing on the roof deck (top 3.66), flying in the
+#      wind (cloth meshes from sv_flags, painted atlas; Poly Haven has no flags). The flags lean away from the road
+#      a little and to the west, as in the 2020 outside photo.
+import sv_flags
+flag_mat = sv_flags.atlas_material()
 fp = Part(col, "GateSV_FlagPoles", M("FlagPoleWhite", (0.8, 0.8, 0.78), 0.4, 0.5), ROOT)
-fparts = flag_parts(col, ROOT, "GateSV_RoofFlags")
-for k in range(8):
-    x = -6.0 + k * (12.0 / 7); y = 1.2
-    fp.cyl(0.035, 3.3, (x, y, 3.66 + 1.65), seg=8)   # flags below the portico ridge (2013)
-    for th in (0.0, math.pi):
-        flag_faces(fparts, Matrix.Translation((x - 0.55, y, 6.45)) @ Matrix.Rotation(th, 4, 'Z'), 1.0, 0.66, FLAG_KINDS[k])
-fp.done(); done_parts(fparts)
-# hanging flags under the left wing's deck edge (deck front at y -0.6, underside 3.1), east of the left pier
+ff = Part(col, "GateSV_StateFlags_Cloth", flag_mat, ROOT, smooth=True)
+NS = len(sv_flags.STATES)
+for k, kind in enumerate(sv_flags.STATES):
+    x = -6.0 + k * (12.0 / (NS - 1)); y = 1.2
+    fp.cyl(0.03, 3.3, (x, y, 3.66 + 1.65), seg=8)        # flags below the portico ridge (2013)
+    fp.sphere(0.05, (x, y, 6.98), sub=1)                  # finial
+    sv_flags.flying_flag(ff, kind, (x, y, 6.9), 0.78, 0.39, wind_deg=200 + (k % 3 - 1) * 6, droop_deg=24 + (k * 7) % 11,
+                         amp=0.06 + 0.02 * (k % 2), waves=1.3 + 0.1 * (k % 3), phase=0.13 * k)
+fp.done(); ff.done(recalc=False)
+# hanging flags under the left wing's deck edge (deck front at y -0.6, underside 3.1), east of the left pier (P02b 2024)
 hp = Part(col, "GateSV_FlagLine", pal["rope"], ROOT); hp.rod((-4.7, -0.65, 3.05), (-7.9, -0.65, 3.05), 0.01); hp.done()
-hparts = flag_parts(col, ROOT, "GateSV_WingFlags")
+hf = Part(col, "GateSV_WingFlags_Cloth", flag_mat, ROOT, smooth=True)
 for k in range(6):
-    x = -5.0 - k * 0.55
-    for th in (0.0, math.pi):
-        flag_faces(hparts, Matrix.Translation((x, -0.65, 2.78)) @ Matrix.Rotation(th, 4, 'Z'), 0.48, 0.5, FLAG_KINDS[(k + 3) % 8])
-done_parts(hparts)
+    x = -4.76 - k * 0.55                                  # left (hoist) edge at the east end, the flag runs west (-x)
+    sv_flags.hanging_flag(hf, FLAG_KINDS[(k + 3) % 8], (x, -0.65, 3.04), 0.5, 0.3, along_deg=180, phase=0.21 * k)
+hf.done(recalc=False)
 
 # ---- P01 poster and Malaysia map board on the right pier's inner face (x 2.0, facing the passage, -x)
 pier = Matrix.Translation((1.995, 0, 0)) @ Matrix.Rotation(R(-90), 4, 'Z')        # frame x = +y (into the site), -y out = -x
@@ -122,6 +128,8 @@ def hide(name):
     for c in list(o.users_collection): c.objects.unlink(o)
     HID.objects.link(o)
 for nm in ("PassageRoofSheet", "Roof_Truss", "Roof_Rafters", "Roof_Purlins", "Roof_PassagePosts", "DriftwoodSculpture"): hide(nm)
+# the triangle pennants between the log letters are in none of the photos (2013, 2020, 2024): hidden with their sticks
+for nm in [f"Pennant{k}" for k in range(13)] + ["PennantSticks"]: hide(nm)
 TZ, RZ, HS, OV = 4.35, 7.2, 2.7, 0.6            # tie beam z, ridge z, half span at the tie beam, eave overhang (horizontal)
 Y0, Y1 = 3.0, 8.7                               # first and last truss (the deck in front ends at y 3.0; the plaza at 8.5)
 slope = (RZ - TZ) / HS
@@ -161,7 +169,7 @@ rs.done(recalc=False)
 for _m in ("PaleWeatheredLog", "RootStumpWood"):          # rebuilt each run so colour changes take effect (linear values)
     if bpy.data.materials.get(_m): bpy.data.materials.remove(bpy.data.materials[_m])
 pale = NM("PaleWeatheredLog", (0.12, 0.08, 0.055), (0.3, 0.22, 0.15), 6, 0.6, 0.9, stretch=(1, 1, 5))   # grey-brown, sRGB ~0.6/0.5/0.43
-for nm in ("WarMuseumLogLetters", "LogRail", "Roof_Deck", "PennantSticks"):
+for nm in ("WarMuseumLogLetters", "LogRail", "Roof_Deck"):
     o = bpy.data.objects.get(nm)
     if o:
         for i in range(len(o.data.materials)): o.data.materials[i] = pale

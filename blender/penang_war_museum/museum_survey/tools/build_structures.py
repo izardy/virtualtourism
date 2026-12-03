@@ -1771,22 +1771,36 @@ def sketch_relics():
             for zr in (0.25, 0.65): fe.box((0.03, 13.5 - 1.4, 0.07), (fx_ + 0.03, L_(0, 7.45)[1], zr))
             fe.done()
             fp = Part(top, nm + "_FlagPoles", M("FlagPoleWhite", (0.8, 0.8, 0.78), 0.4, 0.5), rt)
-            fparts = flag_parts(top, rt, nm + "_Flags")
-            for k, N_ in enumerate((4.2, 6.4, 8.6, 10.8, 13.0)):
+            import sv_flags                              # cloth flags flying north (twin -y), painted atlas (Dec 2026)
+            fc_ = Part(top, nm + "_Flags_Cloth", sv_flags.atlas_material(), rt, smooth=True)
+            # two poles today (user's Street View check, Dec 2026): Malaysia and Penang. Which two of the earlier five
+            # spots they stand on is not known; the two nearest the gate are used.
+            for k, (N_, kind_) in enumerate(((4.2, "malaysia"), (6.4, "penang"))):
                 x_, y_ = L_(10.7, N_); fp.cyl(0.04, 6.0, (x_, y_, 3.0), seg=8)
-                for th_ in (R(90), R(-90)):              # both faces, the flag streams north from the pole
-                    fl_ = Matrix.Translation((x_, y_ - 0.62, 5.35)) @ Matrix.Rotation(th_, 4, 'Z')
-                    flag_faces(fparts, fl_, 1.2, 0.8, FLAG_KINDS[k], d=0.002)
-            fp.done(); done_parts(fparts)
+                sv_flags.flying_flag(fc_, kind_, (x_, y_, 5.92), 1.2, 0.6, wind_deg=270 + (k % 3 - 1) * 7,
+                                     droop_deg=22 + (k * 5) % 9, amp=0.08, waves=1.3 + 0.1 * (k % 2), phase=0.17 * k)
+            fp.done(); fc_.done(recalc=False)
             bg_ = Part(top, nm + "_Bougainvillea", M("BougainvilleaPink", (0.75, 0.1, 0.45), 0.8), rt)
             bl_ = Part(top, nm + "_BougainvilleaLeaves", pal["leaves"], rt)
             rnd_ = random.Random(31)
+            # bushes of small two-sided cards (leaves in green, bracts in magenta) gathered on the surface of a rounded
+            # mass, not faceted balls (Dec 2026: they read as "green things", like the B14 bed did)
+            def card_(prt, cx, cy, cz, sz):
+                a_ = rnd_.uniform(0, 2 * math.pi); t_ = rnd_.uniform(-1.0, 1.0); ca, sa = math.cos(a_), math.sin(a_)
+                ux, uy, uz = ca * math.cos(t_), sa * math.cos(t_), math.sin(t_)
+                P_ = [(cx + ux * p_ * sz - sa * q_ * sz, cy + uy * p_ * sz + ca * q_ * sz, cz + uz * p_ * sz)
+                      for p_, q_ in ((-0.5, 0.0), (0.0, -0.3), (0.5, 0.0), (0.0, 0.3))]
+                prt.bm.faces.new([prt.bm.verts.new(q) for q in P_]); prt.bm.faces.new([prt.bm.verts.new(q) for q in reversed(P_)])
             for N_ in (5.3, 7.5, 9.7, 11.9):
                 x_, y_ = L_(10.3, N_)
-                for j in range(5):
-                    (bg_ if j % 2 == 0 else bl_).sphere(rnd_.uniform(0.35, 0.55), (x_ + rnd_.uniform(-0.4, 0.4), y_ + rnd_.uniform(-0.5, 0.5),
-                                                       rnd_.uniform(0.4, 1.2)), (1, 1, 0.8), 1)
-            bg_.done(); bl_.done()
+                rx_, ry_, rz_ = rnd_.uniform(0.55, 0.7), rnd_.uniform(0.8, 1.0), rnd_.uniform(0.6, 0.75)
+                for j in range(150):
+                    th_ = rnd_.uniform(0, 2 * math.pi); ph_ = math.acos(rnd_.uniform(-0.2, 1.0)); rr_ = rnd_.uniform(0.75, 1.0)
+                    px_ = x_ + rx_ * rr_ * math.sin(ph_) * math.cos(th_); py_ = y_ + ry_ * rr_ * math.sin(ph_) * math.sin(th_)
+                    pz_ = 0.15 + rz_ + rz_ * rr_ * math.cos(ph_)
+                    pink_ = rnd_.random() < (0.35 + 0.35 * max(0.0, math.cos(ph_)))     # more bracts on top
+                    card_(bg_ if pink_ else bl_, px_, py_, pz_, rnd_.uniform(0.12, 0.2) if pink_ else rnd_.uniform(0.14, 0.24))
+            bg_.done(recalc=False); bl_.done(recalc=False)
         else:
             block_building(top, rt, nm, 8, 6, 3.0, rf, ph, 1.2)
         if r["type"] == "sketch_relic":
