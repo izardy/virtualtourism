@@ -9,6 +9,7 @@ import { VRController } from './VRController.js';
 import { GuidedTour } from './GuidedTour.js';
 import { Ambience } from './Ambience.js';
 import { IntroFlight } from './IntroFlight.js';
+import { IntroMap } from './IntroMap.js';
 import { Haunting } from './Haunting.js';
 
 const $ = (id) => document.getElementById(id);
@@ -435,8 +436,9 @@ async function main() {
     }
   };
 
-  // opening flight: from high above the fort down to the entrance, then the mode picker. Skipped for ?intro=0,
-  // reduced-motion users and automated browsers (the test scripts drive the camera themselves).
+  // opening flight: from the country (intro map, if this destination has one) down to the site, then down to the
+  // entrance, then the mode picker. Skipped for ?intro=0, reduced-motion users and automated browsers (the test
+  // scripts drive the camera themselves).
   // With a welcome voice-over (tour JSON "welcome_audio") the loading screen waits for a "Begin" tap first: browsers
   // only allow sound after a user gesture. The flight then lasts as long as the voice (at least 11 s).
   const qs = new URLSearchParams(location.search);
@@ -449,6 +451,13 @@ async function main() {
     const card = $('intro'), hud = $('hud');
     const welcome = tourData && tourData.welcome_audio ? new Audio(D.static + tourData.welcome_audio) : null;
     if (welcome) welcome.preload = 'auto';
+    // the map images load while the visitor reads the loading screen; phones get the smaller ones
+    const mapP = (api.intro_map_url && qs.get('map') !== '0')
+      ? fetch(api.intro_map_url).then((r) => r.json()).then(async (data) => {
+          const m = new IntroMap(sm, data, { lite: pickModel() === D.modelLite && !!D.modelLite, base: D.static });
+          return (await m.load()) ? m : null;
+        }).catch(() => null)
+      : Promise.resolve(null);
     let skip = null, skipKey = null, skipped = false;
     const endIntro = () => {
       if (skipped && welcome && clip === welcome) stopClip();           // skipped: the voice stops too; otherwise it may finish over the picker
@@ -457,11 +466,13 @@ async function main() {
       window.removeEventListener('keydown', skipKey); dom.removeEventListener('pointerdown', skip);
       showStart();
     };
-    const begin = () => {
+    const begin = (map) => {
       hideLoading();
       const voice = welcome && Number.isFinite(welcome.duration) && welcome.duration > 0 ? welcome.duration + 1.5 : 0;
-      intro = new IntroFlight(sm, cam, move, { centre, duration: Math.max(11, voice), onEnd: endIntro });
+      intro = new IntroFlight(sm, cam, move, { centre, duration: Math.max(11, voice), onEnd: endIntro, map, world });
       if (window.__vt) window.__vt.intro = intro;
+      const credit = $('intro-credit');
+      if (map && credit) { credit.textContent = map.data.credit; credit.classList.remove('hidden'); }
       skip = () => { skipped = true; intro.finish(); };
       skipKey = (e) => { if (e.key !== 'Tab') skip(); };
       $('intro-skip').addEventListener('click', skip);
@@ -471,11 +482,15 @@ async function main() {
       intro.start();
       if (welcome) { clip = welcome; welcome.play().catch(() => { if (clip === welcome) clip = null; }); }   // ducks the ambience
     };
-    if (welcome) {
-      $('load-text').textContent = 'Turn your sound on: a narrator will welcome you.';
-      const btn = $('load-begin'); btn.classList.remove('hidden'); btn.focus();
-      btn.addEventListener('click', () => { amb.start(); begin(); }, { once: true });
-    } else begin();
+    // wait for the map (at most 8 s, then the flight starts without it); the Begin tap must start the voice at once
+    if (api.intro_map_url) $('load-text').textContent = 'Loading the map…';
+    Promise.race([mapP, new Promise((ok) => setTimeout(() => ok(null), 8000))]).then((map) => {
+      if (welcome) {
+        $('load-text').textContent = 'Turn your sound on: a narrator will welcome you.';
+        const btn = $('load-begin'); btn.classList.remove('hidden'); btn.focus();
+        btn.addEventListener('click', () => { amb.start(); begin(map); }, { once: true });
+      } else begin(map);
+    });
   }
 
   // adaptive quality: drop resolution on slow phones

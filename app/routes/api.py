@@ -19,11 +19,13 @@ def hotspots(dest_id):
     dest = db.session.get(Destination, dest_id) or abort(404)
     if not dest.is_published and not (current_user.is_authenticated and current_user.is_admin): abort(404)
     return jsonify({"destination": dest.to_dict(), "hotspots": [h.to_dict() for h in dest.hotspots],
-                    "points_url": _data_url(dest, "points"), "tour_url": _data_url(dest, "tour")})
+                    "points_url": _data_url(dest, "points"), "tour_url": _data_url(dest, "tour"),
+                    "intro_map_url": _data_url(dest, "intro_map")})
 
 
 def _data_url(dest, kind):
-    """Optional JSON next to the model: static/data/<model name>_points.json (map labels) or _tour.json (guided tour)."""
+    """Optional JSON next to the model: static/data/<model name>_points.json (map labels), _tour.json (guided tour) or
+    _intro_map.json (opening flight over the country and state, content/make_intro_map.py)."""
     if not dest.model_path:
         return None
     stem = os.path.splitext(os.path.basename(dest.model_path))[0]
