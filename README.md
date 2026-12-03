@@ -2,7 +2,7 @@
 
 Walk real heritage sites in 3D and VR. First destination: **Muzium Perang Penang** (the Penang War Museum), a 1930s British coastal fort that locals call *Bukit Hantu*, Ghost Hill. Built for **Kiroween 2026, Costume Contest** (a polished, haunting UI that supports the app), with Kiro.
 
-Explore on a phone, in a desktop browser, or through a Google Cardboard headset (WebXR where available). Night mode with a head lamp, fireflies, fog and night sounds is on by default; the HUD toggles day/night, the lamp (key L), the sound and "Spooky mode" (key G). Spooky mode adds rare, staged folklore effects at night: footsteps that follow you and stop when you turn, whispers, knocking, the night falling quiet, and a pale or shadow figure seen far off that is gone when you come close. They are synthesised in the browser, never play over the narration, and use `?haunt=fast` to try them quickly. The visit opens with a flight that starts high above Peninsular Malaysia, zooms slowly to the state of Penang and then to the site (satellite imagery: Sentinel-2 cloudless by EOX, CC BY 4.0), and glides down to the gate, with a spoken welcome.
+Explore on a phone, in a desktop browser, or through a Google Cardboard headset (WebXR where available). Night mode with a head lamp, fireflies, fog and night sounds is on by default; the HUD toggles day/night, the lamp (key L), the sound and "Spooky mode" (key G). Spooky mode adds rare, staged folklore effects at night: footsteps that follow you and stop when you turn, whispers, knocking, the night falling quiet, and a pale or shadow figure seen far off that is gone when you come close. They are synthesised in the browser, never play over the narration, and use `?haunt=fast` to try them quickly. The visit opens with a flight that starts high above Peninsular Malaysia, zooms slowly to the state of Penang and then to the site (satellite imagery: Sentinel-2 cloudless by EOX, CC BY 4.0), and glides down to the gate, with a spoken welcome. A round radar in the corner turns with you and shows the numbered stories; pick a place in Places to set a waypoint and walk to it.
 
 The platform is multi-destination: each place is one site name, one build settings file and one app module (see [Adding a destination](#adding-a-destination)).
 
@@ -54,7 +54,7 @@ app.py, requirements.txt, Procfile, .env.example
 app/            Flask package: models, routes (main, auth, user, admin, api), services/uploads.py, destinations/ (one module per destination), seed.py, db_migrate.py (adds new columns to older databases)
 app/templates/  base, index, explore, destination, viewer, profile, admin, 404
 app/static/     css (Tailwind source + build), js (SceneManager, ModelLoader, CameraController, MovementSystem,
-                HotspotManager, VRController, GuidedTour, IntroFlight, IntroMap, Ambience, Haunting, viewer.js; vendor/ = three.js r170
+                HotspotManager, VRController, GuidedTour, IntroFlight, IntroMap, Radar, Ambience, Haunting, viewer.js; vendor/ = three.js r170
                 + Draco), models/, images/, audio/, data/
 blender/        sites/<site>.py (one build settings file per destination), scripts/ (twin -> web model pipeline, see
                 blender/README.md), penang_war_museum/ (copy of the Penang digital twin; .blend files and imagery git-ignored),

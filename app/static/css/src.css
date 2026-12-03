@@ -86,6 +86,14 @@ body { background: radial-gradient(1200px 600px at 70% -10%, rgba(0,212,255,.10)
 .progress-bar { background: linear-gradient(90deg, #00D4FF, #bfe9f5); box-shadow: 0 0 16px #00D4FF; }
 .lightbox-open { overflow: hidden; }
 
+/* radar (Radar.js): bottom-left on desktop; top-left under the HUD on touch screens, where the joystick takes the corner */
+.radar-wrap { left: 1rem; bottom: max(1rem, env(safe-area-inset-bottom)); transition: opacity .6s; }
+.radar { width: 148px; height: 148px; border-radius: 9999px; box-shadow: 0 0 22px rgba(0,212,255,.28), 0 6px 22px rgba(0,0,0,.5); }
+@media (pointer: coarse) {
+  .radar-wrap { left: .75rem; bottom: auto; top: calc(max(.75rem, env(safe-area-inset-top)) + 3.4rem); }
+  .radar { width: 108px; height: 108px; }
+}
+
 .drawer { transform: translateX(-105%); transition: transform .35s cubic-bezier(.2,.8,.2,1); }
 .drawer.open { transform: none; }
 .panel-enter:not(.open), .drawer:not(.open) { visibility: hidden; transition: transform .4s cubic-bezier(.2,.8,.2,1), visibility 0s linear .4s; }

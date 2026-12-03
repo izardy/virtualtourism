@@ -10,6 +10,7 @@ import { GuidedTour } from './GuidedTour.js';
 import { Ambience } from './Ambience.js';
 import { IntroFlight } from './IntroFlight.js';
 import { IntroMap } from './IntroMap.js';
+import { Radar } from './Radar.js';
 import { Haunting } from './Haunting.js';
 
 const $ = (id) => document.getElementById(id);
@@ -60,6 +61,11 @@ async function main() {
   const api = await apiP;
   const hotspotData = api.hotspots || [];
   sm.scene.add(world.root);
+  // radar: its top-down picture is taken now, before markers, fireflies or the intro map are in the scene
+  const radar = new Radar(sm, world, $('radar'), { range: window.matchMedia('(pointer: coarse)').matches ? 55 : 65 });
+  if (new URLSearchParams(location.search).get('radar') !== '0') {
+    try { radar.bake(window.matchMedia('(pointer: coarse)').matches ? 768 : 1024); } catch (e) { console.warn('radar map failed', e); }
+  }
 
   // ---------------------------------------------------------------- movement and start position
   const move = new MovementSystem(sm, cam, world);
@@ -110,6 +116,7 @@ async function main() {
   const progress = $('progress-text');
   const setProgress = (n, total) => { progress.textContent = total ? `Explored ${n} of ${total} stories` : ''; };
   hs.onVisit = setProgress; setProgress(0, hotspotData.length);
+  radar.setHotspots(hotspotData); radar.setVisited(hs.visited);
 
   const panel = $('panel'), audioBtn = $('audio-btn');
   let audio = null, clip = null, openIdx = -1, tour = null;
@@ -212,14 +219,31 @@ async function main() {
     } else move.teleportTo(to);
     closeDrawer();
   }
+  // free walk: tapping a place sets a waypoint on the radar; the small arrow button teleports there as before
+  const wpLabel = $('radar-wp');
+  function setWaypoint(x, z, label) {
+    radar.setWaypoint(x, z, label); closeDrawer();
+    toast(`Waypoint set: ${label}. Follow the red cross on the radar`, 3200);
+  }
+  radar.onArrive = (w) => { toast(`You have reached ${w.label}`, 3000); wpLabel.classList.add('hidden'); };
+  function goButton(label, go) {
+    const g = document.createElement('button');
+    g.type = 'button'; g.className = 'grid h-9 w-9 flex-none place-items-center rounded-full border border-white/10 bg-white/5 text-cyan hover:bg-white/10';
+    g.setAttribute('aria-label', 'Teleport to ' + label); g.title = 'Teleport'; g.innerHTML = '&#8599;';
+    g.addEventListener('click', go);
+    return g;
+  }
   const lh = $('list-hotspots');
   hotspotData.forEach((h, i) => {
     const li = document.createElement('li'), b = document.createElement('button');
-    b.type = 'button'; b.className = 'flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-left hover:bg-white/10';
+    li.className = 'flex items-center gap-2';
+    b.type = 'button'; b.className = 'flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-left hover:bg-white/10';
     b.innerHTML = '<span class="grid h-6 w-6 flex-none place-items-center rounded-full bg-cyan/20 text-xs text-cyan"></span><span></span>';
     b.children[0].textContent = i + 1; b.children[1].textContent = h.title;
-    b.addEventListener('click', () => {
-      if (tour && tour.active) { const k = tour.stops.findIndex((st) => st.title === h.title); if (k >= 0) { tour.goTo(k); closeDrawer(); return; } }
+    const tourStop = () => { if (tour && tour.active) { const k = tour.stops.findIndex((st) => st.title === h.title); if (k >= 0) { tour.goTo(k); closeDrawer(); return true; } } return false; };
+    b.addEventListener('click', () => { if (!tourStop()) setWaypoint(h.position[0], h.position[2], h.title); });
+    const go = goButton(h.title, () => {
+      if (tourStop()) return;
       const st = tourData && tourData.stops && tourData.stops.find((x) => x.title === h.title);   // planned spot that sees the marker
       if (st) {
         const yaw = Math.atan2(-(h.position[0] - st.stand[0]), -(h.position[2] - st.stand[2]));
@@ -227,7 +251,7 @@ async function main() {
       } else goTo({ x: h.position[0], y: h.position[1], z: h.position[2] }, true);
       setTimeout(() => openHotspot(i), 450);
     });
-    li.appendChild(b); lh.appendChild(li);
+    li.append(b, go); lh.appendChild(li);
   });
   if (api.points_url) {
     fetch(api.points_url).then((r) => r.json()).then((pts) => {
@@ -235,10 +259,13 @@ async function main() {
       Object.entries(pts).sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true })).forEach(([key, v]) => {
         if (!v.label) return;
         const li = document.createElement('li'), b = document.createElement('button');
-        b.type = 'button'; b.className = 'w-full rounded-lg px-3 py-2 text-left text-white/80 hover:bg-white/10';
+        li.className = 'flex items-center gap-1';
+        b.type = 'button'; b.className = 'min-w-0 flex-1 rounded-lg px-3 py-2 text-left text-white/80 hover:bg-white/10';
         const m = key.match(/^loc_(\d+)_/); b.textContent = (m ? Number(m[1]) + '. ' : '') + v.label;
-        b.addEventListener('click', () => { move.teleportTo({ x: v.gltf_xyz[0], y: v.gltf_xyz[1], z: v.gltf_xyz[2] }, { above: 0.8 }); closeDrawer(); });   // pins sit on their floor
-        li.appendChild(b); ul.appendChild(li);
+        b.addEventListener('click', () => setWaypoint(v.gltf_xyz[0], v.gltf_xyz[2], v.label));
+        const go = goButton(v.label, () => { move.teleportTo({ x: v.gltf_xyz[0], y: v.gltf_xyz[1], z: v.gltf_xyz[2] }, { above: 0.8 }); closeDrawer(); });   // pins sit on their floor
+        go.classList.replace('h-9', 'h-8'); go.classList.replace('w-9', 'w-8');
+        li.append(b, go); ul.appendChild(li);
       });
     }).catch(() => {});
   }
@@ -368,6 +395,8 @@ async function main() {
       else if (info.state === 'outro') label = 'Goodnight';
       else if (s) label = `Stop ${info.index + 1} of ${stops.length}: ${s.title}`;
       $('tour-label').textContent = label;
+      const nextStop = info.state === 'intro' ? stops[0] : (info.state === 'outro' || info.state === 'finished' ? null : s);
+      radar.setNext(info.active && nextStop ? (titleToIndex[nextStop.title] ?? -1) : -1);
       $('tour-pause').textContent = info.paused ? 'Resume' : 'Pause';
       const frac = info.state === 'outro' || info.state === 'finished' ? 1 : (Math.max(0, info.index) + (info.state === 'walking' || info.state === 'blink' ? 0.35 : 0.8)) / stops.length;
       $('tour-progress').style.width = Math.round(Math.min(1, frac) * 100) + '%';
@@ -377,6 +406,8 @@ async function main() {
       if (joyEl) joyEl.classList.toggle('hidden', on);
       if (jumpEl && joyEl) jumpEl.classList.toggle('hidden', on);
       $('list-points').classList.toggle('hidden', on);
+      $('drawer-hint').classList.toggle('hidden', on);                       // in the tour a tap goes to the stop
+      setTimeout(() => placeRadar(), 0);                                    // the tour bar may need the radar lifted
       btnMode.textContent = on ? 'Free walk' : 'Guided tour';
       // keep the tour controls reachable: lift the story panel above the bar while a tour is running
       panel.style.bottom = on ? '4.75rem' : ''; panel.style.maxHeight = on ? 'calc(100svh - 10.5rem)' : ''; panel.style.borderRadius = on ? '1rem' : '';
@@ -387,6 +418,33 @@ async function main() {
   });
   tour.vr = vr;
   sm.onUpdate((dt) => tour.update(dt));
+
+  // radar: shown once the visit has started, hidden during the opening flight, the mode picker and VR
+  const radarWrap = $('radar-wrap');
+  let radarOn = null, wpT = 0;
+  // touch screens: the radar sits under the HUD, whose buttons wrap to two rows on narrow phones
+  const placeRadar = () => {
+    if (!window.matchMedia('(pointer: coarse)').matches) {
+      radarWrap.style.top = '';
+      // narrow desktop windows: the centred tour bar would cover the radar, so it sits above the bar
+      const b = bar.getBoundingClientRect(), lift = !bar.classList.contains('hidden') && b.width > 0 && b.left < 16 + 148 + 12;
+      radarWrap.style.bottom = lift ? Math.round(window.innerHeight - b.top + 8) + 'px' : '';
+      return;
+    }
+    radarWrap.style.top = Math.round($('hud').getBoundingClientRect().bottom + 6) + 'px';
+  };
+  window.addEventListener('resize', placeRadar); window.addEventListener('orientationchange', () => setTimeout(placeRadar, 300));
+  placeRadar();
+  sm.onUpdate((dt) => {
+    const on = !(intro && intro.active) && vr.mode === 'off' && !sm.renderer.xr.isPresenting && picker.classList.contains('hidden')
+      && $('loading').classList.contains('hidden') && !!radar.map;
+    if (on !== radarOn) { radarOn = on; radarWrap.classList.toggle('hidden', !on); radarWrap.classList.toggle('flex', on); radar.visible = on; if (on) placeRadar(); }
+    radar.update(dt);
+    const now = performance.now(); if (now - wpT < 250) return; wpT = now;      // wall clock: dt is capped per frame
+    const d = radar.waypointDistance();
+    if (on && radar.waypoint && d != null) { wpLabel.textContent = `\u2715 ${radar.waypoint.label} \u00b7 ${Math.round(d)} m`; wpLabel.classList.remove('hidden'); }
+    else wpLabel.classList.add('hidden');
+  });
   if (tourData && tourData.stops) { tour.load(tourData); btnMode.classList.remove('hidden'); }
 
   $('tour-prev').addEventListener('click', () => tour.prev());
@@ -497,7 +555,8 @@ async function main() {
   setTimeout(() => {
     if (sm.averageFps() < 28) { sm.setQuality(1, false); toast('Performance mode on', 2500); }
   }, 7000);
-  window.__vt = { amb, sm, move, hs, cam, vr, world, openHotspot, tour, intro, coverAll, haunt };   // handy for debugging in the console
+  window.__vt = { amb, sm, move, hs, cam, vr, world, openHotspot, tour, intro, coverAll, haunt, radar };
+  window.__vt_radar = radar;   // handy for debugging in the console
 }
 
 main();
