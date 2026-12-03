@@ -79,9 +79,12 @@ penang_war_museum/
         ├── patch_gun_shelves.py    one-off (superseded): octagonal pillbox gun ledges 0.5 → 1.2 m in a pre-PB3/PB4 sketch-relics file
         ├── sv_props.py             shared Street View parts: site_map_panel, flag_faces/flag_parts, poster, small lettering (res=4)
         ├── gate_streetview.py      re-runnable: Street View fixes inside the gate file (GateSV_*: site-map board, timber posts, flags,
-        │                           NIGHT TOUR poster + Malaysia map, carved stumps, red valance); --save, then ground_pads onwards
+        │                           NIGHT TOUR poster + Malaysia map, carved stumps, 2013 gable portico over the passage, pale
+        │                           log letters, olive posts, red shell noses, root stump); hides the old canopy objects in the
+        │                           GateSV_Hidden collection (restored on each run); --save, then ground_pads onwards
         ├── plaza_streetview.py     re-runnable: Street View fixes inside the plaza file (PlazaSV_*: moved statue/signs, camo pavilion,
-        │                           gazebo, gravel bed, booth, brick kiosk + annex); restores moved pivots from sv_orig; --save
+        │                           gazebo, gravel bed, booth, 2013 brick gatehouse against the portico, painted kerb platforms,
+        │                           annex shopfront "PACIFIC STYLE HOLIDAYS S/B"); restores moved pivots from sv_orig; --save
         ├── ground_pads.py       7. measures every model's real footprint → ground_pads.json
         ├── separate_relics.py      spaces apart overlapping ±30 m placeholders → relic_offsets.json
         ├── ground.py               final ground height site_height(x, y) shared by terrain + vegetation
@@ -280,7 +283,7 @@ PWM: all 20 checkpoints agree within 0.8 m. The gate is 68.6 m above sea level (
    p.cyl(0.1, 1.0, (0, 0, 6)); p.beam(a, b, w); p.rod(a, b, r); p.prism(pts_xz, depth); p.ring(...)
    p.done()
    ```
-   Other helpers: `text()` for signs, `gable_roof()`, `gable_ends()`, `instance()` and `append_mesh()` (reuse meshes from other files), and `drape(objects)` for long objects like the walkway, whose vertices each get the terrain height.
+   Other helpers: `text()` for signs, `gable_roof()`, `gable_ends()`, `instance()` and `append_mesh()` (reuse meshes from other files), and `drape(objects)` for long objects like the walkway, whose vertices each get the terrain height (the walkway itself passes a `height=` function: one height per centre-line station, so it stays level across its width).
 6. **Materials** are procedural (`NM()` = noise + colour ramp + bump, in object space, no UVs needed), with colours from the survey palette section: weathered concrete, brick, rubble, timber, camouflage, zinc roof, teal render, and others. Look shader nodes up by type, never by name.
 7. `finish(top, path, label)` marks the collection as an asset, packs, and saves. It refuses to overwrite.
 
@@ -312,7 +315,7 @@ Conventions that later steps rely on:
 ### Hero structures (hand-modelled)
 The gate and the entrance plaza were modelled interactively through **Blender MCP** while looking at Street View, then saved in the same frame (origin = O). Their top collections are `WarMuseumEntrance` and `WarMuseumEntrance2`; these names are listed explicitly in `assemble_sitemap.py`. Poly Haven assets (plants, props) were imported and **baked to plain meshes**. Rigged or geometry-node assets crashed Blender, so don't keep rigs or node groups. Lettering and dressing added to these files later come from scripts (`entrance_poster.py`, `gate_boards.py`, `plaza_boards.py`, `plaza_statue_sign.py`, `plaza_counter_arch.py`), so it can be re-applied after a manual edit.
 
-**Draping near tunnels:** `ground.mesh_height` interpolates a 2 m grid, so next to a tunnel facade some grid nodes sit on the earth mound and lift anything draped there. The walkway (`walkway()`, `_walk_h`) uses the exact `ground.site_height` in front of the #29 facade; use the same for any new object draped close to a portal.
+**Draping near tunnels:** `ground.mesh_height` interpolates a 2 m grid, so next to a tunnel facade some grid nodes sit on the earth mound and lift anything draped there. The walkway's terrain sample (`_walk_h_terrain` in `walkway()`) uses the exact `ground.site_height` in front of the #29 facade, and its level profile is pinned to that height at the threshold; use the same for any new object draped close to a portal.
 
 ### Check every structure
 ```bash
@@ -663,7 +666,8 @@ Example: **Kellis Castle, Batu Gajah, Perak** (about 4.47 N, 101.08 E).
 - Alpha-card foliage looks leafless from far away even when it's all there (mip-mapped alpha + dithering). Boost leaf alpha and give far LODs crown volumes (`foliage.py`), faded out near the camera. Judge it from the actual site-map camera distance, and from up close.
 - Keep the VirtualTourism project in step with `sh ~/Desktop/blender/sync_with_virtualtourism.sh`: it copies the tour's research into `museum_survey/reference_virtualtourism/` and the twin into `virtualtourism/blender/penang_war_museum/` (never deletes). Then rebuild the tour model (`virtualtourism/blender/README.md`).
 - Signs and boards (`relic_details.sign_board`) set their legs on the LOWEST ground under them and never shape the ground: `ground_pads.py` ignores `_Sign_`, `_Plaque_`, `_Rope`, `Kerb` (like `_Board_`), or their legs become footprint and lift the terrain round neighbouring structures. Hanging chains are exempt from check 12 (`WallChains`).
-- Drape decks, not exhibits. `pwm_lib.drape` lifts every vertex to the ground under it, which is right for a walkway deck on a slope and wrong for anything rigid: boards and their lettering bent over the hillside. Lift rigid pieces by one height each (the ground at their own anchor) and give them legs whose feet follow the ground.
+- Drape decks, not exhibits. `pwm_lib.drape` lifts every vertex to the ground under it, which is wrong for anything rigid: boards and their lettering bent over the hillside. Lift rigid pieces by one height each (the ground at their own anchor) and give them legs whose feet follow the ground.
+- Do not drape a deck vertex by vertex either: on a side slope it tilts the path and its roof sideways (the walkway leaned 14–34 %). A path is level across its width. Give every part one height per station along the centre line (a smoothed profile, `_prof` in `walkway()`), cut the terrain open under the deck (`*_OpenCut` per segment) and close both edges with kerbs. Anything that stands on the deck (B10 board, B11 steps) takes the deck height, not the ground.
 - `Part.done()` recalculates normals, which fails on shapes that share edges after the merge (stacked `ring()`s): whole steps came out face-down and the browser culled them, so the AA pit showed the sky through its floor. Pass `recalc=False` when the primitives are already wound outward. The 16 checks test geometry, not which way faces point, so look at the result in the tour viewer.
 - An icosphere scaled taller reads as an egg. Use `Part.lathe(profile)` for jars and pots.
 - A counter or kiosk modelled across a passage closes it even if every check passes (the checks look at doorways, not passages between buildings). Walk the visitor route in the tour viewer after changing anything near it.
