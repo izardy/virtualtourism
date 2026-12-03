@@ -363,6 +363,8 @@ Rules worth knowing:
 
 **`separate_relics.py`** pushes overlapping sketch-map placeholders apart (3 m clearance, doorway approaches included,
 each shift at most 15 m, surveyed structures fixed). Overlaps between ±30 m positions are an artefact of the fit, not the site.
+A placeholder whose builder sets its own position (the VIP car park) goes in its `FIXED` set: otherwise the offset is never
+applied, the footprint stays put, and every run pushes it further. Run it twice; the second run must not change the file.
 
 **`ground.py` → `site_height(x, y)`** is the final ground, used by both the terrain mesh and the vegetation:
 1. Start with `terrain.z_model(x, y)`.
@@ -671,6 +673,7 @@ Example: **Kellis Castle, Batu Gajah, Perak** (about 4.47 N, 101.08 E).
 - Do not drape a deck vertex by vertex either: on a side slope it tilts the path and its roof sideways (the walkway leaned 14–34 %). A path is level across its width. Give every part one height per station along the centre line (a smoothed profile, `_prof` in `walkway()`), cut the terrain open under the deck (`*_OpenCut` per segment) and close both edges with kerbs. Anything that stands on the deck (B10 board, B11 steps) takes the deck height, not the ground.
 - `Part.done()` recalculates normals, which fails on shapes that share edges after the merge (stacked `ring()`s): whole steps came out face-down and the browser culled them, so the AA pit showed the sky through its floor. Pass `recalc=False` when the primitives are already wound outward. The 16 checks test geometry, not which way faces point, so look at the result in the tour viewer.
 - An icosphere scaled taller reads as an egg. Use `Part.lathe(profile)` for jars and pots.
+- Never model a shrub, pot plant or bush as a sphere: in the viewer it reads as a faceted ball. Use `pwm_lib.leaf_spray(part, rnd, base, n, length, width, elev, droop)` (arching two-sided leaf cards, 20–35 per plant) or small leaf and bract cards for dense bushes. To find leftovers, scan for closed, round, untextured islands on plant-named objects.
 - A counter or kiosk modelled across a passage closes it even if every check passes (the checks look at doorways, not passages between buildings). Walk the visitor route in the tour viewer after changing anything near it.
 - Pack the textures of every baked asset (`assets_baked/*.blend`). Assets baked from a temporary download folder kept only file paths; once the folder was gone, rebuilding any file that uses them failed while packing.
 - Sign lettering: `pwm_lib.face_text(col, parent, name, frame, items, mat)` writes lines on any flat face and merges them into one mesh; `wrap_words()` wraps a name, and a line wider than its `max_w` is squeezed to fit. `build_structures.board_lettering()` lays out the yellow boards ("No. N", a rule, the name in up to 3 lines). Never leave a sign showing only a number: visitors need the name.
