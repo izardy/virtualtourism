@@ -9,9 +9,9 @@
 set -e
 SITE=${VT_SITE:-muzium_perang}
 if [ "$1" = "mobile" ]; then
-  IN=blender/out/$SITE/${SITE}_mobile_raw.glb; OUT=app/static/models/${SITE}_mobile.glb; PX=1024; PROP_PX=512; TWIN_PX=256
+  IN=blender/out/$SITE/${SITE}_mobile_raw.glb; OUT=app/static/models/${SITE}_mobile.glb; PX=1024; PROP_PX=512; TWIN_PX=256; GEN_PX=128
 else
-  IN=blender/out/$SITE/${SITE}_raw.glb; OUT=app/static/models/$SITE.glb; PX=2048; PROP_PX=512; TWIN_PX=512
+  IN=blender/out/$SITE/${SITE}_raw.glb; OUT=app/static/models/$SITE.glb; PX=2048; PROP_PX=512; TWIN_PX=512; GEN_PX=512
 fi
 # Small Poly Haven props (furniture, tools, clutter, ground plants, rocks): their 1k textures are capped lower
 # (512 px on desktop and phone). They are seen from a metre or more and stay sharp enough; the island trees keep 1k.
@@ -26,7 +26,9 @@ $CLI simplify "$T/3.glb" "$T/4.glb" --ratio 0.7 --error 0.001
 $CLI resize "$T/4.glb" "$T/4b.glb" --width $PX --height $PX
 $CLI resize "$T/4b.glb" "$T/4c.glb" --width $PROP_PX --height $PROP_PX --pattern "$PROPS"
 # the twin's baked Poly Haven props (furniture, plants): twin_build.py names their textures prop_*; cap them too
-$CLI resize "$T/4c.glb" "$T/5.glb" --width $TWIN_PX --height $TWIN_PX --pattern "prop_*"
+$CLI resize "$T/4c.glb" "$T/4d.glb" --width $TWIN_PX --height $TWIN_PX --pattern "prop_*"
+# generated figures (twin generated_mannequins.py, images prop_Gen_*): one step lower again on the phone (128 px)
+$CLI resize "$T/4d.glb" "$T/5.glb" --width $GEN_PX --height $GEN_PX --pattern "prop_Gen_*"
 $CLI webp "$T/5.glb" "$T/6.glb"
 $CLI draco "$T/6.glb" "$OUT"
 rm -rf "$T"

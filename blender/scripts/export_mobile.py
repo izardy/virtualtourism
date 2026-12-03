@@ -45,6 +45,13 @@ for o in props:
         tris += sum(len(p.vertices) - 2 for p in o.data.polygons)
 print(f"phone model: {len(swapped)} trees down one tier, {len(hidden)} distant trees left out, {len(images)} textures at 1k, prop triangles {tris}")
 
+# generated figures (twin generated_mannequins.py: deco_twin_gen_* bodies, anim_* heads): 40 % of their triangles on the
+# phone. They are seen from a few metres; the phone model sits at its 20 MB budget.
+gen_meshes = []
+for o in [o for o in bpy.data.objects if o.type == "MESH" and (o.name.startswith("deco_twin_gen_") or o.name.startswith("anim_"))]:
+    md = o.modifiers.new("phone_dec", "DECIMATE"); md.ratio = 0.4; gen_meshes.append((o, md))
+print("phone model: generated figures decimated to 40 %:", [o.name for o, _ in gen_meshes])
+
 try:
     g = {"__name__": "__main__", "EXPORT_OUT": OUT + "/" + SITE + "_mobile_raw.glb", "SAVE_BLEND": False}
     exec(open(ROOT + "/blender/scripts/export_muzium.py").read(), g)
@@ -52,3 +59,4 @@ finally:   # restore the desktop scene
     for o, d in swapped: o.data = d
     for o in hidden: o.hide_set(False)
     for img, p in images: img.filepath = p; img.reload()
+    for o, md in gen_meshes: o.modifiers.remove(md)
