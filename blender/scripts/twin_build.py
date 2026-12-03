@@ -172,8 +172,10 @@ def flatten(m):
 
 WALK_WORDS = ("floor", "stair", "steps", "step_", "landing", "flight", "plinth", "deck", "apron", "pitfloor", "driveway",
               "paving", "court", "opencut", "threshold", "verandah", "ramp", "kerb")
+# substrings of the lower-case object name; keep them specific ("net" matched "cabinet" and let visitors walk through the
+# walkway's display cabinets until Dec 2026)
 DECO_WORDS = ("flag", "sign", "board", "banner", "poster", "text", "letter", "pennant", "plaque", "lantern", "mannequin",
-              "net", "vine", "bamboo", "plant", "fern", "shrub", "calathea", "anthurium", "pachira", "rock_moss", "lamp",
+              "netting", "camonet", "net_curtain", "vine", "bamboo", "plant", "fern", "shrub", "calathea", "anthurium", "pachira", "rock_moss", "lamp",
               "rope", "statue", "flashlight", "binocular", "crate", "box", "barrel", "jerrycan", "bench", "stool", "shell")
 BUCKETS = {}
 def bucket(role, key):
