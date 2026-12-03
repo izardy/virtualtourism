@@ -93,3 +93,20 @@ THEME = dict(
     intro_label="Welcome to the Night Walk",
     end_chip="The Night Walk is over",
 )
+
+# Opening flight map (content/make_intro_map.py builds the images and app/static/data/<SITE>_intro_map.json from this).
+# origin = latitude, longitude of the model's (0, 0): the gate front (B01 in the twin's points CSV, 0.5 m south of it).
+# ground_y = sea level in glTF metres. bbox = lon0, lat0, lon1, lat1 of each image; focus = what the view frames.
+# cues = seconds into the welcome voice: "This is Malaysia", "... the state of Penang", "Below you", start of the descent.
+INTRO_MAP = dict(
+    origin=(5.2813999, 100.2888000),
+    ground_y=-68.3,
+    country=dict(adm0="MYS", label="MALAYSIA", sub="Peninsular Malaysia", px=2048,
+                 bbox=(95.5, -2.5, 109.0, 11.0), focus=(99.6, 1.2, 104.6, 6.8), label_at=(102.25, 4.1),
+                 regions=["Perlis", "Kedah", "Pulau Pinang", "Perak", "Kelantan", "Terengganu", "Pahang", "Selangor",
+                          "Kuala Lumpur", "Putrajaya", "Negeri Sembilan", "Melaka", "Johor"]),
+    state=dict(region="Pulau Pinang", label="PENANG", sub="Pulau Pinang", px=2048,
+               bbox=(100.10, 5.05, 100.70, 5.65), focus=(100.17, 5.12, 100.57, 5.52), label_at=(100.27, 5.40)),
+    site=dict(label="PENANG WAR MUSEUM", sub="Bukit Batu Maung", px=2048, half=4000, focus=0.4),
+    cues=dict(country=2.6, state=4.0, site=6.3, descent=11.0),
+)
