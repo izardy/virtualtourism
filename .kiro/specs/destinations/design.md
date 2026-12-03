@@ -29,6 +29,7 @@ Process: `.kiro/steering/new-destination.md`. Twin method: `blender/reproduce.md
   updates destinations (by name) and hotspots (by title), never deletes. CLI: `flask --app app sync-destinations`.
 - Viewer: `main.viewer` passes `theme`; `viewer.html` uses `theme.loading_chip`, `begin_button`, `chapter_title`,
   `guided_title`, `guided_length`, `guided_body`, `end_chip`, `haunt` ("on" by default; "off" hides Spooky mode for a destination where eerie night effects would not suit); `viewer.js` reads `data-intro-label` and `data-haunt`.
+- Opening flight map (added 2026-12-03): optional `INTRO_MAP` in `destinations/<site>.py` (`origin` lat/lon of the model's (0, 0), `ground_y`, country and state `bbox`/`focus`, Natural Earth `adm0`/`regions`/`region`, site `half`, labels, `cues` timed to the welcome voice). `content/make_intro_map.py --site <site>` writes `static/data/<site>_intro_map.json` and `static/images/intro_map/<site>/`; the API returns it as `intro_map_url`. Without it the flight starts above the site.
 - Content folders: `app/static/audio/<site>/`, `app/static/images/hotspots/<site>/`, `content/narration/<site>/`
   (`make_narration.py --site`), `reference/<site>/`.
 

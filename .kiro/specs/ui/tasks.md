@@ -32,3 +32,18 @@
 - [ ] 7. Check on a real phone and with a screen reader (alt text, focus order)
 
 - [x] 8. Guided tour UI (picker, tour bar, end card, hint) and landscape phone fixes
+
+- [x] 9. Opening flight from the country (branch `feature/intro-map-zoom`, 2026-12-03)
+  - [x] 9.1 `content/make_intro_map.py`: Sentinel-2 2016 tiles + Natural Earth borders → `static/data/<site>_intro_map.json` and `static/images/intro_map/<site>/` (desktop and lite)
+  - [x] 9.2 `IntroMap.js` planes and labels; `IntroFlight.js` key poses timed to `INTRO_MAP["cues"]`; credit line under Skip intro
+  - [x] 9.3 Welcome voice names country, state and site; Begin button waits for the map (8 s fallback)
+  - [x] 9.4 Browser check desktop, portrait phone, `?map=0`, skip; browser suite passes
+  - _Requirements: additional (opening flight)_
+
+- [x] 10. Radar with waypoints (branch `feature/minimap`, 2026-12-03)
+  - [x] 10.1 `Radar.js`: top-down map baked from the model at start-up, turns with the view, story dots, tour ring
+  - [x] 10.2 Places sets a waypoint in free walk, ↗ teleports; "You have reached …" within 5 m
+  - [x] 10.3 Placement under the HUD on touch screens, above the tour bar on narrow desktop windows; hidden in VR
+  - [x] 10.4 Browser check desktop, phone and guided tour; browser suite passes
+  - [ ] 10.5 Try on a real phone (placement next to the joystick, readability at night)
+  - _Requirements: additional (radar)_

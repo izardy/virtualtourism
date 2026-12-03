@@ -22,8 +22,9 @@
 - [ ] 6. Narration text in `content/narration/<site>/`, audio with `make_narration.py --site <site>`
 - [ ] 7. Story images, thumbnail, hero (licensed, credited in `app/static/images/CREDITS.md`)
 - [ ] 8. `app/destinations/<site>.py` (positions from `blender/out/<site>/hotspots.json` gltf_xyz), add to `ALL`, `flask --app app sync-destinations`
-- [ ] 9. Browser check: explore, destination page, viewer desktop and `?quality=lite`, guided tour end to end, audio, VR; Penang still works
-- [ ] 10. README, process-log, credits; commit when the user asks
+- [ ] 9. Opening flight map: `INTRO_MAP` in `app/destinations/<site>.py` (welcome voice names country, state, site; time the `cues` with Kokoro), then `/tmp/kokoroenv/bin/python content/make_intro_map.py --site <site>` (Sentinel-2 2016 only)
+- [ ] 10. Browser check: explore, destination page, viewer desktop and `?quality=lite`, opening flight, radar, guided tour end to end, audio, VR; Penang still works
+- [ ] 11. README, process-log, credits; commit on a branch with a pull request when the user asks
 
 ### Example: Kellis Castle (`kellis_castle`), not started
 Batu Gajah, Perak, about 4.47 N 101.08 E. Unfinished mansion ruin on a hill beside the Kinta River, lawns and scattered
