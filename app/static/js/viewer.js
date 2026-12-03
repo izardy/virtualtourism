@@ -462,7 +462,7 @@ async function main() {
   let hauntOn = D.haunt !== 'off' && hq !== '0';
   if (hauntOn) { try { hauntOn = localStorage.getItem('vt_haunt') !== '0'; } catch (_) { /* private mode */ } }
   const haunt = new Haunting({
-    sm, move, cam, amb, world, mode: hq === 'fast' ? 'fast' : 'normal',
+    sm, move, cam, amb, world, mode: hq === 'fast' ? 'fast' : 'normal', ghost: { url: D.ghost, draco: D.draco },
     allowed: () => sm.night && !(intro && intro.active) && picker.classList.contains('hidden') && $('help').classList.contains('hidden') && openIdx < 0 && vr.mode === 'off'
       && !((audio && !audio.paused) || (clip && !clip.paused)) && !(tour && tour.active && tour.state !== 'walking'),
   });
