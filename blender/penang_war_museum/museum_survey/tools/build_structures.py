@@ -1783,12 +1783,24 @@ def sketch_relics():
             bg_ = Part(top, nm + "_Bougainvillea", M("BougainvilleaPink", (0.75, 0.1, 0.45), 0.8), rt)
             bl_ = Part(top, nm + "_BougainvilleaLeaves", pal["leaves"], rt)
             rnd_ = random.Random(31)
+            # bushes of small two-sided cards (leaves in green, bracts in magenta) gathered on the surface of a rounded
+            # mass, not faceted balls (Dec 2026: they read as "green things", like the B14 bed did)
+            def card_(prt, cx, cy, cz, sz):
+                a_ = rnd_.uniform(0, 2 * math.pi); t_ = rnd_.uniform(-1.0, 1.0); ca, sa = math.cos(a_), math.sin(a_)
+                ux, uy, uz = ca * math.cos(t_), sa * math.cos(t_), math.sin(t_)
+                P_ = [(cx + ux * p_ * sz - sa * q_ * sz, cy + uy * p_ * sz + ca * q_ * sz, cz + uz * p_ * sz)
+                      for p_, q_ in ((-0.5, 0.0), (0.0, -0.3), (0.5, 0.0), (0.0, 0.3))]
+                prt.bm.faces.new([prt.bm.verts.new(q) for q in P_]); prt.bm.faces.new([prt.bm.verts.new(q) for q in reversed(P_)])
             for N_ in (5.3, 7.5, 9.7, 11.9):
                 x_, y_ = L_(10.3, N_)
-                for j in range(5):
-                    (bg_ if j % 2 == 0 else bl_).sphere(rnd_.uniform(0.35, 0.55), (x_ + rnd_.uniform(-0.4, 0.4), y_ + rnd_.uniform(-0.5, 0.5),
-                                                       rnd_.uniform(0.4, 1.2)), (1, 1, 0.8), 1)
-            bg_.done(); bl_.done()
+                rx_, ry_, rz_ = rnd_.uniform(0.55, 0.7), rnd_.uniform(0.8, 1.0), rnd_.uniform(0.6, 0.75)
+                for j in range(150):
+                    th_ = rnd_.uniform(0, 2 * math.pi); ph_ = math.acos(rnd_.uniform(-0.2, 1.0)); rr_ = rnd_.uniform(0.75, 1.0)
+                    px_ = x_ + rx_ * rr_ * math.sin(ph_) * math.cos(th_); py_ = y_ + ry_ * rr_ * math.sin(ph_) * math.sin(th_)
+                    pz_ = 0.15 + rz_ + rz_ * rr_ * math.cos(ph_)
+                    pink_ = rnd_.random() < (0.35 + 0.35 * max(0.0, math.cos(ph_)))     # more bracts on top
+                    card_(bg_ if pink_ else bl_, px_, py_, pz_, rnd_.uniform(0.12, 0.2) if pink_ else rnd_.uniform(0.14, 0.24))
+            bg_.done(recalc=False); bl_.done(recalc=False)
         else:
             block_building(top, rt, nm, 8, 6, 3.0, rf, ph, 1.2)
         if r["type"] == "sketch_relic":
