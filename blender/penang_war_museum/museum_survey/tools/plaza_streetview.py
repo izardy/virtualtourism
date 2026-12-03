@@ -453,18 +453,50 @@ pg = Part(kz, "PlazaSV_PaintedKerbPlatform_Green", M("PaleGreenPaintedConcrete",
 pg.boxz((1.4, 5.5, 1.27), (-2.8, 5.75, -1.25)); pg.boxz((6.9, 1.4, 0.05), (-5.55, 9.3, 0.0)); pg.done()
 
 bins = Part(kz, "PlazaSV_WheelieBins", M("BinGreen", (0.05, 0.28, 0.1), 0.6), ROOT)
+# two 240-litre wheelie bins (were plain boxes, user flaw "what_is_this_green", Dec 2026): a body that widens to the top, a
+# lid with an overhang and a front lip, the handle bar at the back, an axle with two wheels
+bwh = Part(kz, "PlazaSV_WheelieBins_Wheels", M("BinWheelBlack", (0.02, 0.02, 0.02), 0.7), ROOT)
 for N_ in (-11.8, -12.5):
-    bx, by = L(9.2, N_); bins.boxz((0.55, 0.6, 1.0), (bx, by, 0.0)); bins.box((0.62, 0.68, 0.05), (bx, by, 1.03))
-bins.done()
+    bx, by = L(9.2, N_)
+    v0_ = len(bins.bm.verts)
+    bins.boxz((0.48, 0.52, 0.98), (bx, by, 0.05))
+    bins.bm.verts.ensure_lookup_table()
+    for v_ in list(bins.bm.verts)[v0_:]:                     # taper: 0.48 x 0.52 at the foot, 0.58 x 0.62 under the lid
+        if v_.co.z > 0.5:
+            v_.co.x = bx + (v_.co.x - bx) * 0.58 / 0.48; v_.co.y = by + (v_.co.y - by) * 0.62 / 0.52
+    bins.boxz((0.64, 0.7, 0.05), (bx, by, 1.03))       # lid
+    bins.boxz((0.04, 0.7, 0.1), (bx + 0.33, by, 0.96))  # lid front lip (towards the drive, -E)
+    bins.boxz((0.05, 0.62, 0.05), (bx - 0.34, by, 0.98))  # handle bar at the back
+    for s_ in (-1, 1):
+        bins.box((0.06, 0.04, 0.12), (bx - 0.3, by + s_ * 0.27, 0.95))   # handle brackets
+    bwh.cyl(0.012, 0.6, (bx - 0.27, by, 0.1), (math.pi / 2, 0, 0), seg=8)  # axle
+    for s_ in (-1, 1):
+        bwh.cyl(0.1, 0.05, (bx - 0.27, by + s_ * 0.3, 0.1), (math.pi / 2, 0, 0), seg=16)
+bins.done(); bwh.done()
 cb = Part(kz, "PlazaSV_ConcreteBin", pal["concrete"], ROOT); cb.cyl(0.32, 0.8, (*L(9.0, -9.3), 0.4), seg=16); cb.done()
 pt = Part(kz, "PlazaSV_PalmPot", NM("Terracotta", (0.45, 0.17, 0.08), (0.6, 0.27, 0.13), 8, 0.2, 0.85), ROOT, smooth=True)
-px_, py_ = L(9.4, -11.6)
+px_, py_ = L(9.4, -10.75)                               # clear of the bins and the concrete bin (it stood inside a bin)
 pt.lathe([(0, 0), (0.22, 0), (0.32, 0.45), (0.34, 0.5), (0, 0.5)], (px_, py_, 0.0)); pt.done()
 pm = Part(kz, "PlazaSV_PalmPlant", pal["leaves"], ROOT)
-pm.cyl(0.05, 1.0, (px_, py_, 0.95), seg=8)
-for k in range(9):
-    a = 2 * math.pi * k / 9; r_ = 0.75
-    pm.beam((px_, py_, 1.4), (px_ + r_ * math.cos(a), py_ + r_ * math.sin(a), 1.15 + 0.25 * (k % 2)), 0.16, 0.02)
+# a young potted palm: a short trunk and ten arching fronds, each a midrib with pairs of narrow leaflets (were flat strips)
+ptr = Part(kz, "PlazaSV_PalmPlant_Trunk", pal["timber"], ROOT, smooth=True)
+ptr.cyl(0.06, 0.75, (px_, py_, 0.85), seg=10, r2=0.045); ptr.done()
+import random as _rnd2
+_rf = _rnd2.Random(941)
+for k in range(10):
+    a = 2 * math.pi * k / 10 + _rf.uniform(-0.2, 0.2); el = math.radians(_rf.uniform(25, 60)); Lf = _rf.uniform(0.7, 0.95)
+    hd = Vector((math.cos(a), math.sin(a), 0)); sd = Vector((-math.sin(a), math.cos(a), 0)); base = Vector((px_, py_, 1.2))
+    def _fr(t):                                         # point along the frond: rises, then droops towards the tip
+        return base + hd * (Lf * t * math.cos(el)) + Vector((0, 0, Lf * (t * math.sin(el) - 0.55 * t * t)))
+    NLf = 9
+    for j in range(1, NLf + 1):
+        t0 = j / (NLf + 1); p0 = _fr(t0); lw = 0.26 * (1.0 - 0.6 * t0)        # leaflets shorten towards the tip
+        for s_ in (-1, 1):
+            tip = p0 + sd * (s_ * lw) + hd * (0.06) + Vector((0, 0, -0.08))
+            q = [p0 - hd * 0.02, p0 + (tip - p0) * 0.5 + hd * 0.025, tip, p0 + (tip - p0) * 0.5 - hd * 0.02]
+            pm.bm.faces.new([pm.bm.verts.new(p) for p in q]); pm.bm.faces.new([pm.bm.verts.new(p) for p in reversed(q)])
+    for j in range(8):                                  # midrib
+        pm.beam(_fr(j / 8), _fr((j + 1) / 8), 0.015, 0.015)
 pm.done()
 
 # ---- 7. brick building with dark windows right of the drive just inside the gate (P03)
