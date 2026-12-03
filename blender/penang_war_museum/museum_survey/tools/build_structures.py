@@ -786,7 +786,7 @@ def walkway():
         zb = min(g, zt) - 0.4
         st.box((1.2, 0.3, zt - zb), (q.x, q.y, zb + (zt - zb) / 2), (0, 0, ang))
         last_k = k
-    st.done()
+    st.done(); _B11_FOOT = (a.copy(), ztop)
     ck = Part(top, "B11_HillsideCheekWalls", pal["rubble"], rt)              # the steps are cut into the retained hillside
     for k in range(last_k + 1):
         q = a + n * -(half + 0.25 + k * 0.3)
@@ -921,34 +921,79 @@ def walkway():
             if dd < 0.4: p = p + fd * (0.4 - dd)
             return _sh(p.x, p.y) if _pads else hf(p.x, p.y)
         return hf(x, y)
-    # P13: the last segment (vertex 7 -> 8, into the B14 courtyard) followed a dip that the courtyard's ground pad cuts,
-    # so the deck fell 2.4 m in 2 m and the roof came down to eye level; Street View shows a level path into the court.
-    # That segment now runs at an even slope from the deck height at vertex 7 to the courtyard asphalt.
+    # LEVEL WALKWAY (3 Dec 2026; user: "the concrete path with roof seemed tilted"; P07b, P10, P12). The real deck is level
+    # from side to side and slopes gently along its length, and the roof ridge runs straight. Draping every vertex on the
+    # hillside under it tilted the deck 14-34 % sideways (up to 1.1 m across 3.2 m) and put 0.6 m humps in it. Every
+    # walkway part now rises by ONE height per station s along the centre line: the terrain under the centre line,
+    # smoothed over about 9 m, pinned at the start, at the #29 tunnel threshold and, for the last segment (P13, into the
+    # B14 courtyard), an even slope down to the courtyard asphalt. The ground is cut open under the deck and kerbs close
+    # both edges (they hold back the bank on the hill side and drop to the ground on the garden side).
     _walk_h_terrain = _walk_h
+    _gh = _mh if _pads else ground_z
+    segL = [(b_ - a_).length for a_, b_ in zip(pts, pts[1:])]; S_ = [0.0]
+    for L_ in segL: S_.append(S_[-1] + L_)
+    def _station(x, y):
+        best_ = None
+        for i_, (a_, b_) in enumerate(zip(pts, pts[1:])):
+            d_ = b_ - a_; t_ = max(0.0, min(1.0, ((x - a_.x) * d_.x + (y - a_.y) * d_.y) / d_.length_squared))
+            dist_ = (a_.x + d_.x * t_ - x) ** 2 + (a_.y + d_.y * t_ - y) ** 2
+            if best_ is None or dist_ < best_[0] - 1e-9: best_ = (dist_, S_[i_] + t_ * segL[i_])
+        return best_[1]
+    def _at(s):
+        s = max(0.0, min(S_[-1], s))
+        for i_ in range(len(segL)):
+            if s <= S_[i_ + 1] or i_ == len(segL) - 1: return pts[i_] + (pts[i_ + 1] - pts[i_]) * ((s - S_[i_]) / segL[i_])
+    NS_ = int(S_[-1] / 0.5) + 1; DS_ = S_[-1] / NS_
+    raw_ = [_walk_h_terrain(_at(k * DS_).x, _at(k * DS_).y) for k in range(NS_ + 1)]
+    W_ = 9                                                     # +-9 samples of 0.5 m, applied twice: a smooth 18 m window
+    sm_ = raw_
+    for _pass in range(2):
+        sm_ = [sum(sm_[max(0, k - W_):k + W_ + 1]) / len(sm_[max(0, k - W_):k + W_ + 1]) for k in range(NS_ + 1)]
+    def _lerp(tab, s):
+        f_ = max(0.0, min(NS_, s / DS_)); k_ = min(NS_ - 1, int(f_)); return tab[k_] + (tab[k_ + 1] - tab[k_]) * (f_ - k_)
+    _sR = _station(fc.x, fc.y)                                 # #29 tunnel threshold: the deck meets it exactly
+    PIN_ = [(0.0, _lerp(raw_, 0.0)), (_sR, _lerp(raw_, _sR))]
+    def _corr(s):                                              # pin corrections fade out over 10 m either side
+        return sum((v_ - _lerp(sm_, s0_)) * max(0.0, 1.0 - abs(s - s0_) / 10.0) for s0_, v_ in PIN_)
+    _s7 = S_[-2]; _h7 = _lerp(sm_, _s7) + _corr(_s7)
     _b14 = [q for q in (_pads or []) if q[6].startswith("B14_Courtyard_Root")]
-    _a7, _b8 = pts[-2], pts[-1]; _h7 = _walk_h_terrain(_a7.x, _a7.y)
-    _h8 = (_b14[0][5] - 0.1) if _b14 else _walk_h_terrain(_b8.x, _b8.y)
-    def _walk_h(x, y):
-        d_ = _b8 - _a7; t_ = ((x - _a7.x) * d_.x + (y - _a7.y) * d_.y) / d_.length_squared
-        if t_ > 0.0:
-            f_ = _a7 + d_ * min(1.0, t_); off_ = math.hypot(x - f_.x, y - f_.y)
-            # only near the last segment (its own deck, roof and kerb), and not back along segment 6
-            if off_ < half + 2.0 and ((x - _a7.x) * d_.x + (y - _a7.y) * d_.y) > -0.01:
-                return _h7 + (_h8 - _h7) * min(1.0, t_)
-        return _walk_h_terrain(x, y)
-    sk = Part(top, "B09_EndSkirt", pal["concrete"], rt)       # closes the gap under the sloped deck over the dip
-    _u8 = (_b8 - _a7).normalized(); _n8 = Vector((-_u8.y, _u8.x, 0))
-    for k in range(int((_b8 - _a7).length)):           # 1 m pieces, so each follows the slope when draped
-        c_ = _a7 + _u8 * (0.5 + k)
-        for s_ in (-1, 1):
-            q_ = c_ + _n8 * s_ * (half + 0.12); sk.box((1.0, 0.1, 1.6), (q_.x, q_.y, -0.8), (0, 0, math.atan2(_u8.y, _u8.x)))
-    sk.done()
-    # the natural hump between vertex 7 and the courtyard rose through the levelled deck: open the terrain under this
-    # segment (ground_pads.py turns *_OpenCut parts of draped groups into terrain cuts); the plane sits inside the deck slab
-    oc8 = Part(top, "B09_EndDeck_OpenCut", pal["paving"], rt)
-    _c0, _c1 = _a7 + _u8 * 0.4, _b8
-    oc8.quad([(q_.x, q_.y, 0.12) for q_ in (_c0 + _n8 * (half + 0.15), _c0 - _n8 * (half + 0.15), _c1 - _n8 * (half + 0.15), _c1 + _n8 * (half + 0.15))])
-    oc8.done()
+    _h8 = (_b14[0][5] - 0.1) if _b14 else _walk_h_terrain(pts[-1].x, pts[-1].y)
+    def _prof(s):
+        if s >= _s7: return _h7 + (_h8 - _h7) * min(1.0, (s - _s7) / max(1e-6, S_[-1] - _s7))
+        return _lerp(sm_, s) + _corr(s)
+    def _walk_h(x, y): return _prof(_station(x, y))
+    _dev = [abs(_prof(k * DS_) - raw_[k]) for k in range(NS_ + 1)]
+    print("walkway level profile: %.0f m, %.2f -> %.2f m, deck off the terrain by up to %.2f m" % (S_[-1], _prof(0), _prof(S_[-1]), max(_dev)))
+    kb_h = Part(top, "B09_HillKerb", pal["rubble"], rt)           # hill side: the bank is held back at the deck edge
+    kb_g = Part(top, "B09_GardenSkirt", pal["concrete"], rt)      # garden side: the deck edge drops to the ground
+    for si in range(len(pts) - 1):
+        a, b = pts[si], pts[si + 1]; u = (b - a).normalized(); n = Vector((-u.y, u.x, 0)); ang = math.atan2(u.y, u.x); Ls = segL[si]
+        npc = max(1, int(math.ceil(Ls))); pl_ = Ls / npc
+        for k in range(npc):
+            c_ = a + u * (pl_ * (k + 0.5)); hc_ = _prof(S_[si] + pl_ * (k + 0.5))
+            for s_, prt_ in ((-1, kb_h), (1, kb_g)):
+                q_ = c_ + n * s_ * (half + 0.15)
+                r_ = max(_gh(q_.x + n.x * s_ * 0.1 * j_, q_.y + n.y * s_ * 0.1 * j_) for j_ in (-1, 0, 1)) - hc_   # ground at the edge
+                zb_, zt_ = min(r_, 0.0) - 0.3, max(0.15, r_ + 0.08)
+                prt_.box((pl_ + 0.06, 0.12, zt_ - zb_), (q_.x, q_.y, (zb_ + zt_) / 2), (0, 0, ang))
+        oc_ = Part(top, f"B09_Deck_{si}_OpenCut", pal["paving"], rt)       # ground_pads.py: terrain cut under this segment
+        oc_.quad([(q_.x, q_.y, 0.12) for q_ in (a + n * (half + 0.15), a - n * (half + 0.15), b - n * (half + 0.15), b + n * (half + 0.15))])
+        oc_.done()
+    kb_h.done(); kb_g.done()
+    # the B11 hillside steps were built before the profile existed (at the terrain + 0.15): move them to the deck level
+    _b11a, _b11z = _B11_FOOT
+    _dz11 = (_prof(_station(_b11a.x, _b11a.y)) + 0.15) - _b11z
+    for nm_ in ("B11_StepsUpHillside", "B11_HillsideCheekWalls", "B11_StepsCut_OpenCut"):
+        o_ = bpy.data.objects.get(nm_)
+        if o_ is not None:
+            for v_ in o_.data.vertices: v_.co.z += _dz11
+    print("B11 steps moved by %+.2f m to the deck" % _dz11)
+    # B10 stands on the deck (P09: its legs are 1.0-1.3 m from the centre line), so it takes the deck top, not the ground
+    _r10 = bpy.data.objects.get("B10_SiteMapBoard_Root")
+    if _r10 is not None:
+        _p10 = _r10.matrix_world.translation
+        _z10 = _prof(_station(_p10.x, _p10.y)) + 0.15
+        print("B10 board on the deck: %+.2f m" % (_z10 - _r10.location.z)); _r10.location.z = _z10
     drape([o for o in top.objects if o.parent == rt and not o.name.startswith("B13_") and not o.name.startswith("B09_Exhibit_")
            and o.name not in ("B11_StepsUpHillside", "B11_HillsideCheekWalls", "B11_StepsCut_OpenCut", "B11_RubbleRetainingWall")], height=_walk_h)
     # the retaining wall stands on the walkway's level (P10: 1.5-2 m of coursed rubble with the slope above it). Draping it on
@@ -989,22 +1034,43 @@ def courtyard():
         for yy in (-5, 0, 5): pg.boxz((0.12, 0.12, 3.6), (xx, yy, 0))
     for yy in (-5, 0, 5): pg.box((15.2, 0.1, 0.12), (0, yy, 3.6))
     for xx in (-7.5, -2.5, 2.5, 7.5): pg.box((0.1, 10.2, 0.12), (xx, 0, 3.6))
+    for k in range(-7, 8):                                     # light steel slats every metre: the frame reads as a pergola
+        if k * 1.0 not in (-7.5, -2.5, 2.5, 7.5): pg.box((0.05, 10.2, 0.05), (k * 1.0, 0, 3.69))
     pg.done()
-    # vine canopy (P13, P14): leafy clumps along the steel members with the sky showing between them, and trailing
-    # tendrils. It was one solid displaced sheet, which the app flattened into a flat green roof.
+    # vine canopy (P13, P14): a woody tangle of leaves over the steel slats, sky showing through, vines trailing down.
+    # Flattened spheres read as hovering green slabs ("is this trees", "what is this green thing", Dec 2026): it is now
+    # thousands of small leaves, each a tilted card in one of three greens, gathered in clumps along the steel, and
+    # trailing vines are chains of leaves on a thin stem.
     rv = random.Random(1414)
-    vn = Part(top, "B14_VineCanopy", pal["vine"], rt, smooth=True)
-    td = Part(top, "B14_VineTendrils_HangingRope", M("VineTendril", (0.07, 0.17, 0.04), 0.8), rt)
-    for k in range(170):
-        if rv.random() < 0.6:
-            xx = rv.choice((-7.5, -2.5, 2.5, 7.5)) + rv.uniform(-0.6, 0.6); yy = rv.uniform(-5.2, 5.2)
+    greens = [M("VineLeafDark", (0.05, 0.14, 0.04), 0.7), M("VineLeafMid", (0.1, 0.24, 0.06), 0.7),
+              M("VineLeafYellow", (0.2, 0.3, 0.08), 0.7)]
+    vparts = [Part(top, f"B14_VineCanopy_{k}", g_, rt) for k, g_ in enumerate(greens)]
+    td = Part(top, "B14_VineTendrils_HangingRope", M("VineStemBrown", (0.12, 0.09, 0.05), 0.9), rt)   # "Rope": hangs (check 12)
+    def leaf(cx, cy, cz, s):
+        """one leaf: a pointed oval card, both sides (the export keeps one-sided faces), random tilt and heading"""
+        a_ = rv.uniform(0, 2 * math.pi); t_ = rv.uniform(-0.9, 0.9); ca, sa = math.cos(a_), math.sin(a_)
+        ux, uy, uz = ca * math.cos(t_), sa * math.cos(t_), math.sin(t_)
+        vx, vy = -sa, ca
+        pts_ = [(-0.5, 0.0), (0.0, -0.22), (0.5, 0.0), (0.0, 0.22)]
+        P_ = [(cx + (ux * p * s) + vx * q * s, cy + (uy * p * s) + vy * q * s, cz + uz * p * s) for p, q in pts_]
+        prt = vparts[rv.randrange(3)]
+        prt.bm.faces.new([prt.bm.verts.new(p) for p in P_]); prt.bm.faces.new([prt.bm.verts.new(p) for p in reversed(P_)])
+    for k in range(300):                                       # clumps along the main beams and the slats
+        if rv.random() < 0.55:
+            xx = rv.choice((-7.5, -2.5, 2.5, 7.5)) + rv.uniform(-0.3, 0.3); yy = rv.uniform(-5.2, 5.2)
         else:
-            yy = rv.choice((-5, 0, 5)) + rv.uniform(-0.6, 0.6); xx = rv.uniform(-7.7, 7.7)
-        r_ = rv.uniform(0.35, 0.8)
-        vn.sphere(r_, (xx, yy, 3.7 + rv.uniform(-0.05, 0.2)), (rv.uniform(1.0, 1.8), rv.uniform(1.0, 1.8), 0.45), 1)
-        if rv.random() < 0.25:
-            L_ = rv.uniform(0.4, 1.4); td.rod((xx, yy, 3.6), (xx + rv.uniform(-0.15, 0.15), yy + rv.uniform(-0.15, 0.15), 3.6 - L_), 0.02, 4)
-    vn.done(); td.done()
+            xx = rv.uniform(-7.6, 7.6); yy = rv.choice((-5, 0, 5)) + rv.uniform(-0.4, 0.4) if rv.random() < 0.5 else rv.uniform(-5.0, 5.0)
+        rc_ = rv.uniform(0.35, 0.8)                            # fewer, larger leaves: covers more for the 20 MB phone model
+        for _ in range(rv.randint(10, 16)):
+            leaf(xx + rv.uniform(-rc_, rc_), yy + rv.uniform(-rc_, rc_), 3.72 + rv.uniform(-0.12, 0.25), rv.uniform(0.2, 0.36))
+        if rv.random() < 0.22:                                 # a vine trailing from this clump
+            L_ = rv.uniform(0.6, 1.8); dx_, dy_ = rv.uniform(-0.2, 0.2), rv.uniform(-0.2, 0.2)
+            td.rod((xx, yy, 3.62), (xx + dx_, yy + dy_, 3.62 - L_), 0.008, 4)
+            for j in range(int(L_ / 0.15)):
+                f_ = (j + 0.5) * 0.15 / L_
+                leaf(xx + dx_ * f_ + rv.uniform(-0.05, 0.05), yy + dy_ * f_ + rv.uniform(-0.05, 0.05), 3.62 - L_ * f_, rv.uniform(0.08, 0.14))
+    for p_ in vparts: p_.done(recalc=False)
+    td.done()
     # replica of the senior British Army residence: the dark timber tiered model at the courtyard entry, left of the path
     # (P13: about 8 m ahead-left of the walkway end; P14: about 3 m left). It was 2.3 x 2 m on the far side; now 1.6x larger.
     RC, RK = (4.1, -4.0), 1.6
@@ -1056,9 +1122,47 @@ def courtyard():
     lb = Part(top, "B14_LogBollards", NM("LogBark", (0.16, 0.1, 0.06), (0.4, 0.3, 0.22), 14, 0.7, 0.9), rt, smooth=True)
     for k in range(7): lb.cyl(0.15, 0.6, (-9.6, -6 + k * 1.6, 0.3), seg=10)
     lb.done()
-    bed = Part(top, "B14_PlantingBed", pal["leaves"], rt, smooth=True)
-    for k in range(6): bed.sphere(0.6, (-8 + k * 1.2, -6.8, 0.4), (1, 1, 0.8), 1)
-    bed.done()
+    # planting bed along the north-east edge (P14: a hedge and red cordylines). Six faceted green blobs read as "green
+    # things" (Dec 2026): it is now a soil bed with a low rubble edge, Poly Haven shrubs and ferns (the meshes the plaza file
+    # already carries) and red-leaved cordylines (strap leaves on a short stem).
+    bed = Part(top, "B14_PlantingBed_Soil", pal["earth"], rt)
+    bed.box((7.8, 1.3, 0.12), (-5.5, -6.85, 0.06)); bed.done()
+    be = Part(top, "B14_PlantingBed_Edge", pal["rubble"], rt)
+    be.box((8.0, 0.15, 0.25), (-5.5, -6.15, 0.12)); be.done()
+    _src = os.path.join(OUT, "penang_war_museum_B03_B04_B06_entrance_plaza.blend")
+    _want = ["PH_Shrub04_b", "PH_Shrub04_c", "PH_Fern02_a", "PH_Fern02_b"]
+    _me = {}
+    if os.path.exists(_src):
+        with bpy.data.libraries.load(_src, link=False) as (s_, d_):
+            d_.meshes = [n_ for n_ in _want if n_ in s_.meshes]
+        _me = {m_.name.split(".")[0]: m_ for m_ in d_.meshes if m_}
+    rb = random.Random(14)
+    def _ctr(m_):                                               # Poly Haven shrub meshes sit off their origin (x -0.23/-0.45)
+        xs_ = [v.co.x for v in m_.vertices]; ys_ = [v.co.y for v in m_.vertices]
+        return (min(xs_) + max(xs_)) / 2, (min(ys_) + max(ys_)) / 2
+    for k in range(6):                                          # hedge shrubs, 1.2-1.5 m tall, 1.2 m apart, on the bed (the
+                                                                # export joins them, so 12 cost 0.3 MB on the 20 MB phone model)
+        m_ = _me.get(("PH_Shrub04_b", "PH_Shrub04_c")[k % 2])
+        if not m_: continue
+        a_ = rb.uniform(0, 6.28); sc_ = rb.uniform(6.0, 7.0); ox_, oy_ = _ctr(m_)
+        px_ = -8.6 + k * 1.2 - sc_ * (ox_ * math.cos(a_) - oy_ * math.sin(a_))
+        py_ = -6.95 + rb.uniform(-0.15, 0.15) - sc_ * (ox_ * math.sin(a_) + oy_ * math.cos(a_))
+        instance(top, f"B14_PlantingBed_Shrub{k}", m_, (px_, py_, 0.1), a_, sc_, rt)
+    for k in range(6):                                          # ferns in front of the hedge
+        m_ = _me.get(("PH_Fern02_a", "PH_Fern02_b")[k % 2])
+        if m_: instance(top, f"B14_PlantingBed_Fern{k}", m_, (-8.2 + k * 1.2, -6.45, 0.1), rb.uniform(0, 6.28), rb.uniform(1.1, 1.5), rt)
+    cl = Part(top, "B14_PlantingBed_CordylineLeaves", M("CordylineRed", (0.35, 0.04, 0.08), 0.7), rt)
+    cs = Part(top, "B14_PlantingBed_CordylineStems", pal["timber"], rt)
+    for k in range(4):
+        cx_, cy_ = -8.0 + k * 1.8, -7.15
+        cs.cyl(0.03, 0.55, (cx_, cy_, 0.1 + 0.275), seg=6)
+        for j in range(12):                                     # strap leaves fanning out and drooping
+            a_ = 2 * math.pi * j / 12 + rb.uniform(-0.2, 0.2); L_ = rb.uniform(0.45, 0.65); up_ = rb.uniform(0.15, 0.5)
+            b0 = Vector((cx_, cy_, 0.62)); tip = b0 + Vector((math.cos(a_) * L_, math.sin(a_) * L_, up_ - 0.25))
+            side = Vector((-math.sin(a_), math.cos(a_), 0)) * 0.035; mid = (b0 + tip) / 2 + Vector((0, 0, 0.12))
+            for P_ in ([b0, mid + side, tip, mid - side], [mid - side, tip, mid + side, b0]):
+                cl.bm.faces.new([cl.bm.verts.new(p) for p in P_])
+    cl.done(recalc=False); cs.done()
     finish(top, os.path.join(OUT, "penang_war_museum_B14_courtyard.blend"), "B14 south-east courtyard (survey-based)")
 
 

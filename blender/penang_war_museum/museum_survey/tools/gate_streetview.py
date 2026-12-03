@@ -3,11 +3,13 @@
   shared site-map drawing (sv_props.site_map_panel; shapes only, the museum's artwork is not licensed).
 - P02 / P02b: eight national flags on poles behind the log letters, and a row of small flags hanging under the deck edge of
   the left (east) wing. Simplified flags, main colours only (sv_props.flag_faces).
-- P01: the gate's square posts are dark timber in the photo, not teal paint.
+- P01 / 2020 outside photo: the gate's front posts are olive-painted square timber (2020), not teal.
 - P01: a "NIGHT TOUR" poster and a Malaysia map board on the brick pier inside the passage (right side going in), and
   carved timber stumps with a yellow "WAR MUSEUM" sign and two painted shells beside the drive (left side). The poster's
   wording beyond its title is not readable, so it carries photo blocks and print lines only.
-- P18: a red fabric valance with a scalloped edge round the passage canopy's rear end and side eaves.
+- 2013 inside photo: a tall steep gable portico at the plaza end of the passage (the P18 red valance was removed: it is in
+  neither the 2013 nor the 2020 photos).
+- 2020 outside photo: pale log letters, rail and fascia; red shell noses; a root stump in front of the left pier.
 Display pieces that stand on the ground carry "_Sign_" in their names so ground_pads.py never takes them as footprints.
 Edits the file in place (back it up first). Re-runnable: it removes its own GateSV_* parts first.
   Blender -b --factory-startup site_structures/penang_war_museum_B01_B02_entrance_gate.blend --python gate_streetview.py -- --save
@@ -21,6 +23,13 @@ from sv_props import site_map_panel, flag_parts, flag_faces, done_parts, poster,
 for o in [o for o in bpy.data.objects if o.name.startswith("GateSV_")]:
     me = o.data; bpy.data.objects.remove(o)
     if me and me.users == 0: bpy.data.meshes.remove(me)
+_hid = bpy.data.collections.get("GateSV_Hidden")         # objects hidden by an earlier run go back first
+if _hid:
+    for o in list(_hid.objects):
+        for cn in o.get("sv_cols", "").split("|"):
+            c = bpy.data.collections.get(cn)
+            if c and o.name not in c.objects: c.objects.link(o)
+        _hid.objects.unlink(o)
 pal = palette()
 ROOT = bpy.data.objects["WarMuseumEntrance_Root"]
 col = bpy.data.collections["PostsAndBoards"]
@@ -41,9 +50,9 @@ fp = Part(col, "GateSV_FlagPoles", M("FlagPoleWhite", (0.8, 0.8, 0.78), 0.4, 0.5
 fparts = flag_parts(col, ROOT, "GateSV_RoofFlags")
 for k in range(8):
     x = -6.0 + k * (12.0 / 7); y = 1.2
-    fp.cyl(0.035, 4.4, (x, y, 3.66 + 2.2), seg=8)
+    fp.cyl(0.035, 3.3, (x, y, 3.66 + 1.65), seg=8)   # flags below the portico ridge (2013)
     for th in (0.0, math.pi):
-        flag_faces(fparts, Matrix.Translation((x - 0.55, y, 7.55)) @ Matrix.Rotation(th, 4, 'Z'), 1.0, 0.66, FLAG_KINDS[k])
+        flag_faces(fparts, Matrix.Translation((x - 0.55, y, 6.45)) @ Matrix.Rotation(th, 4, 'Z'), 1.0, 0.66, FLAG_KINDS[k])
 fp.done(); done_parts(fparts)
 # hanging flags under the left wing's deck edge (deck front at y -0.6, underside 3.1), east of the left pier
 hp = Part(col, "GateSV_FlagLine", pal["rope"], ROOT); hp.rod((-4.7, -0.65, 3.05), (-7.9, -0.65, 3.05), 0.01); hp.done()
@@ -74,11 +83,15 @@ face_text(col, ROOT, "GateSV_MalaysiaMap_Title", mb @ Matrix.Translation((0, -0.
 # ---- P01 carved stumps, yellow sign and painted shells east of the drive (east kerb at x -1.7..-2.0, N -3..-6)
 #      the drive rises from 0 at the gate to 1.19 at N -8.5; bases go 0.5 m below it so nothing floats
 dz = lambda N_: max(0.0, -N_ / 8.5 * 1.19)
+from ground import site_height
+def foot(x, y, r):                                       # lowest ground under a base of radius r (gate pad, Dec 2026)
+    return min(site_height(x + dx, y + dy) for dx in (-r, 0, r) for dy in (-r, 0, r))
 st = Part(col, "GateSV_Sign_CarvedStumps", NM("CarvedStumpTimber", (0.12, 0.07, 0.04), (0.3, 0.19, 0.1), 7, 0.6, 0.9, stretch=(1, 1, 4)), ROOT)
 bd = Part(col, "GateSV_Sign_CarvedStumpBands", pal["timber"], ROOT)
 for k, (N_, h) in enumerate(((-3.4, 1.35), (-4.4, 1.6), (-5.4, 1.2))):
     z0 = dz(N_)
-    st.cyl(0.26, h + 0.22, (-2.55, -N_, z0 - 0.22 + (h + 0.22) / 2), seg=12, r2=0.2)   # the ground beside the drive lies ~0.2-0.26 m below it
+    zb = foot(-2.55, -N_, 0.26) - 0.04                          # base on the ground beside the drive, wherever the pad puts it
+    st.cyl(0.26, h + z0 - zb, (-2.55, -N_, zb + (h + z0 - zb) / 2), seg=12, r2=0.2)
     for zz in (0.35, 0.7, 1.0):
         if zz < h - 0.1: bd.cyl(0.255, 0.06, (-2.55, -N_, z0 + zz), seg=12)
 st.done(); bd.done()
@@ -90,26 +103,92 @@ sh = Part(col, "GateSV_Sign_PaintedShells", shg, ROOT, smooth=True)
 br = Part(col, "GateSV_Sign_PaintedShellBands", pal["sign_yellow"], ROOT)
 for N_ in (-3.9, -4.9):
     z0 = dz(N_)
-    sh.cyl(0.13, 0.9, (-2.5, -N_, z0 + 0.45 - 0.2), seg=14); sh.cyl(0.13, 0.35, (-2.5, -N_, z0 + 0.25 + 0.175 + 0.45), seg=14, r2=0.02)
+    zb = foot(-2.5, -N_, 0.13) - 0.04                    # body from the ground up to the nose at z0 + 0.7
+    sh.cyl(0.13, z0 + 0.7 - zb, (-2.5, -N_, zb + (z0 + 0.7 - zb) / 2), seg=14); sh.cyl(0.13, 0.35, (-2.5, -N_, z0 + 0.25 + 0.175 + 0.45), seg=14, r2=0.02)
     br.cyl(0.133, 0.06, (-2.5, -N_, z0 + 0.35), seg=14)
 sh.done(); br.done()
 
-# ---- P18 red valance round the passage canopy (rear end at y 8.6, eaves at x +-2.7, eave height 2.47)
-vl = Part(col, "GateSV_RedValance", M("ValanceRed", (0.55, 0.04, 0.04), 0.9), ROOT)
-def valance(a, b, ztop=2.47, drop=0.28, n=None):
-    a, b = Vector(a), Vector(b); d = b - a; L = d.length; n = n or max(2, int(L / 0.4)); u = d / L
-    nrm = Vector((-u.y, u.x, 0)) * 0.005
-    for i in range(n):
-        p0, p1 = a + u * (L * i / n), a + u * (L * (i + 1) / n); pm = (p0 + p1) / 2
-        vs = [p0 + Vector((0, 0, ztop)), p1 + Vector((0, 0, ztop)), p1 + Vector((0, 0, ztop - drop)),
-              pm + Vector((0, 0, ztop - drop - 0.08)), p0 + Vector((0, 0, ztop - drop))]
-        for s in (1, -1):                  # two faces 1 cm apart (the export keeps single faces one-sided)
-            q = [v + nrm * s for v in vs]
-            vl.bm.faces.new([vl.bm.verts.new(v) for v in (q if s > 0 else list(reversed(q)))])
-valance((-2.7, 8.62, 0), (2.7, 8.62, 0))
-valance((-2.72, 3.0, 0), (-2.72, 8.6, 0)); valance((2.72, 3.0, 0), (2.72, 8.6, 0))
-vl.done(recalc=False)
-tb = Part(col, "GateSV_RearTieBeam", pal["timber"], ROOT); tb.beam((-2.7, 8.6, 2.52), (2.7, 8.6, 2.52), 0.1, 0.12); tb.done()
+# ---- 2013 inside view (user flaw "entrance_inside_view", Dec 2026): the passage roof at the plaza end is a tall, steep gable
+#      portico (about 48 degrees, tie beam about 3.2 m above the plaza, ridge about 7 m) on dark timber posts, with simple
+#      trusses (tie beam, king post, two struts) and corrugated sheets. The hand-made canopy was a 32-degree lattice roof with
+#      its eaves at 2.5 m, and the red valance taken from P18 (2016) is not in the 2013 or 2020 photos: both go.
+from ground import site_height
+HID = bpy.data.collections.get("GateSV_Hidden") or bpy.data.collections.new("GateSV_Hidden")   # not linked to the scene
+HID.use_fake_user = True
+def hide(name):
+    o = bpy.data.objects.get(name)
+    if o is None or o.name in HID.objects: return
+    o["sv_cols"] = "|".join(c.name for c in o.users_collection)
+    for c in list(o.users_collection): c.objects.unlink(o)
+    HID.objects.link(o)
+for nm in ("PassageRoofSheet", "Roof_Truss", "Roof_Rafters", "Roof_Purlins", "Roof_PassagePosts", "DriftwoodSculpture"): hide(nm)
+TZ, RZ, HS, OV = 4.35, 7.2, 2.7, 0.6            # tie beam z, ridge z, half span at the tie beam, eave overhang (horizontal)
+Y0, Y1 = 3.0, 8.7                               # first and last truss (the deck in front ends at y 3.0; the plaza at 8.5)
+slope = (RZ - TZ) / HS
+EZ = TZ - OV * slope                             # eave height at the overhang
+tr = Part(col, "GateSV_PorticoTruss", pal["timber"], ROOT)
+for k in range(5):
+    y = Y0 + (Y1 - Y0) * k / 4
+    tr.beam((-HS - 0.1, y, TZ), (HS + 0.1, y, TZ), 0.12, 0.2)                     # tie beam
+    tr.beam((0, y, TZ), (0, y, RZ), 0.12, 0.12)                                    # king post
+    for sx in (-1, 1):
+        tr.beam((sx * (HS + OV), y, EZ), (0, y, RZ + 0.05), 0.1, 0.18)              # rafter
+        tr.beam((0, y, TZ + 0.1), (sx * HS * 0.55, y, TZ + HS * 0.45 * slope), 0.08, 0.12)   # strut up to the rafter
+tr.beam((0, Y0 - 0.3, RZ + 0.05), (0, Y1 + 0.4, RZ + 0.05), 0.1, 0.16)             # ridge beam
+for sx in (-1, 1):
+    for f in (0.2, 0.5, 0.8):                                                      # purlins
+        xx = sx * (HS + OV) * (1 - f); zz = EZ + (RZ - EZ) * f
+        tr.beam((xx, Y0 - 0.3, zz + 0.1), (xx, Y1 + 0.4, zz + 0.1), 0.08, 0.08)
+tr.done()
+po = Part(col, "GateSV_PorticoGreenPosts", pal["timber"], ROOT)      # "GreenPost": the gate's post family (check 12)
+for sx in (-1, 1):
+    for y in (Y0 + (Y1 - Y0) * 0.5, Y1):
+        x = sx * HS
+        zb = min(site_height(x + dx, y + dy) for dx in (-0.1, 0.1) for dy in (-0.1, 0.1))
+        po.boxz((0.2, 0.2, TZ - zb), (x, y, zb))
+po.done()
+rs = Part(col, "GateSV_PorticoRoofSheets", bpy.data.materials.get("ZincRoof.001") or pal["zinc"], ROOT)
+for sx in (-1, 1):                                                                 # both faces (the export keeps one side)
+    e0, e1 = (sx * (HS + OV), Y0 - 0.3, EZ + 0.2), (sx * (HS + OV), Y1 + 0.4, EZ + 0.2)
+    r0, r1 = (0, Y0 - 0.3, RZ + 0.2), (0, Y1 + 0.4, RZ + 0.2)
+    q = [e0, e1, r1, r0] if sx > 0 else [e1, e0, r0, r1]
+    rs.quad(q); rs.quad([(a, b, c - 0.02) for a, b, c in reversed(q)])
+rs.done(recalc=False)
+
+# ---- 2020 outside view (user flaw "entrance_outside_view"): pale weathered logs for the WAR MUSEUM letters, the rail and the
+#      deck fascia (they read as thin dark sticks), olive-painted front posts, red noses on the shells, and a natural root
+#      stump in front of the left pier instead of the stick sculpture
+for _m in ("PaleWeatheredLog", "RootStumpWood"):          # rebuilt each run so colour changes take effect (linear values)
+    if bpy.data.materials.get(_m): bpy.data.materials.remove(bpy.data.materials[_m])
+pale = NM("PaleWeatheredLog", (0.12, 0.08, 0.055), (0.3, 0.22, 0.15), 6, 0.6, 0.9, stretch=(1, 1, 5))   # grey-brown, sRGB ~0.6/0.5/0.43
+for nm in ("WarMuseumLogLetters", "LogRail", "Roof_Deck", "PennantSticks"):
+    o = bpy.data.objects.get(nm)
+    if o:
+        for i in range(len(o.data.materials)): o.data.materials[i] = pale
+lt = bpy.data.objects.get("WarMuseumLogLetters")
+if lt and not lt.get("sv_fat"):                          # logs about 0.3 m thick (photo), not 0.15: fatten once
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(lt.data); bm.normal_update()
+    for v in bm.verts: v.co += v.normal * 0.06
+    bm.to_mesh(lt.data); bm.free(); lt["sv_fat"] = 1
+olive = bpy.data.materials.get("PostPaintOlive") or M("PostPaintOlive", (0.38, 0.43, 0.27), 0.7)
+for k in range(8):
+    o = bpy.data.objects.get(f"GreenPost{k}")
+    if o and o.data.materials: o.data.materials[0] = olive
+red_nose = bpy.data.materials.get("ShellNoseRed") or M("ShellNoseRed", (0.55, 0.05, 0.04), 0.5)
+for k in range(3):
+    o = bpy.data.objects.get(f"ShellNose{k}")
+    if o and o.data.materials: o.data.materials[0] = red_nose
+rsm = NM("RootStumpWood", (0.1, 0.045, 0.018), (0.35, 0.17, 0.06), 5, 0.6, 0.9, stretch=(1, 1, 4))   # orange-brown root wood (2020)
+ru = Part(col, "GateSV_Sign_RootStump", rsm, ROOT, smooth=True)
+cx, cy, cz = -3.35, -0.42, 0.3                          # on the left pier's brick plinth (top 0.3)
+ru.lathe([(0, 0), (0.42, 0), (0.33, 0.25), (0.27, 0.7), (0.3, 1.1), (0.22, 1.45), (0, 1.5)], (cx, cy, cz), seg=12)
+for k in range(6):                                       # root flares spreading over the plinth
+    a = 2 * math.pi * k / 6 + 0.3
+    ru.rod((cx + 0.2 * math.cos(a), cy + 0.2 * math.sin(a), cz + 0.45), (cx + 0.62 * math.cos(a), cy + 0.45 * math.sin(a), cz + 0.02), 0.09, 6)
+for a, h in ((0.9, 1.2), (2.6, 1.0)):                    # two broken branch stubs
+    ru.rod((cx, cy, cz + h), (cx + 0.4 * math.cos(a), cy + 0.25 * math.sin(a), cz + h + 0.35), 0.08, 6)
+ru.done()
 print("GATE STREETVIEW built")
 if "--save" in sys.argv:
     bpy.ops.file.pack_all(); bpy.ops.wm.save_mainfile()
