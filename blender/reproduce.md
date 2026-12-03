@@ -65,8 +65,10 @@ penang_war_museum/
         │                           scratched_graffiti(), flag_line(), hatch_kiosk() (escape crawl + ladder: bunker())
         ├── memorial.py             war memorial "To Our Glorious Dead" for sketch_relics: paving, steps, plinth, granite plaque with
         │                           serif lettering + hibiscus converted to mesh, 8 posts + hanging chain (MEMORIAL_POS / _ROT in build_structures.py)
-        ├── plaza_statue_sign.py    re-runnable: B06 soldier statue and the MALAYA Border Check Point sign inside the plaza file;
-        │                           --save, then assemble_sitemap.py
+        ├── plaza_statue_sign.py    re-runnable: B06 soldier statue (via soldier.py) and the MALAYA Border Check Point sign inside the
+        │                           plaza file; --save, then plaza_streetview.py and assemble_sitemap.py
+        ├── soldier.py              shared: soldier mannequins (body + a separate head object anim_mannequin_head_<n> with its origin
+        │                           at the neck, so the tour app keeps it as its own node and Spooky mode can turn it)
         ├── plaza_counter_arch.py   re-runnable: B03 ticket counter along the facade (keeps the passage open) and the arched
         │                           door head with fanlight, inside the plaza file; --save, then ground_pads, interiors, assemble
         ├── plaza_boards.py         re-runnable: dresses the 7 notice boards on the B03 ticket building's side wall (pinned sheets,
@@ -85,7 +87,8 @@ penang_war_museum/
         │                           GateSV_Hidden collection (restored on each run); --save, then ground_pads onwards
         ├── plaza_streetview.py     re-runnable: Street View fixes inside the plaza file (PlazaSV_*: moved statue/signs, camo pavilion,
         │                           gazebo, gravel bed, booth, 2013 brick gatehouse against the portico, painted kerb platforms,
-        │                           annex shopfront "PACIFIC STYLE HOLIDAYS S/B"); restores moved pivots from sv_orig; --save
+        │                           annex shopfront "PACIFIC STYLE HOLIDAYS S/B", WAR MUSEUM billboard, Union Jack, owl carving,
+        │                           stump sculpture, camouflage mannequin at the counter); restores moved pivots from sv_orig; --save
         ├── ground_pads.py       7. measures every model's real footprint → ground_pads.json
         ├── separate_relics.py      spaces apart overlapping ±30 m placeholders → relic_offsets.json
         ├── ground.py               final ground height site_height(x, y) shared by terrain + vegetation
@@ -615,6 +618,7 @@ done
 # hand-modelled entrances: already patched (patch_entrances.py writes a new file; run it only on an unpatched original)
 # Street View patches (3 Dec 2026): re-runnable, each removes its own GateSV_* / PlazaSV_* parts first; run after the builders, before ground_pads
 "$BLENDER" -b --factory-startup site_structures/penang_war_museum_B01_B02_entrance_gate.blend --python $T/gate_streetview.py -- --save
+"$BLENDER" -b --factory-startup site_structures/penang_war_museum_B03_B04_B06_entrance_plaza.blend --python $T/plaza_statue_sign.py -- --save
 "$BLENDER" -b --factory-startup site_structures/penang_war_museum_B03_B04_B06_entrance_plaza.blend --python $T/plaza_streetview.py -- --save
 # pillboxes come from tools/pillboxes.py (PB3 hill, PB4 coastal); patch_gun_shelves.py only applies to an old octagonal-pillbox file
 "$BLENDER" -b --factory-startup --python $T/build_structures.py -- pillbox_types    # stand-alone PB3, PB3 ruin, PB4 files (not linked)

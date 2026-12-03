@@ -35,6 +35,7 @@ Dimensions are visual estimates (±15–25 %). No measured drawings exist. Inter
 - Open door leaves `…Door_Open`; furniture `INT_*` (from `build_interiors.py`); interpretation boards `_Board_`; signs `_Sign_`, `_Plaque_`.
 - Lettering (`deco_text_*` in the app) is real mesh, made with `pwm_lib.face_text` or `memorial._lettering`. Never decimate it: simplifying shreds letters.
 - Repeats get `.001` suffixes. Strip them (`name.split(".")[0]`) and match types by pattern, or copies are silently missed.
+- Movable parts `anim_*` (today the plaza mannequin heads `anim_mannequin_head_<n>`, twin `soldier.py`) stay their own glTF nodes with their origin as the pivot; never merged, decimated or renamed. Spooky mode turns the heads.
 - Crawl passages `*Crawl*_Floor` and ladders `*Ladder*` (not `*LadderShaft*`) become the viewer's crawl and ladder aids. A ladder must stand on a floor and have a walkable spot at its top.
 - Stand-alone type files `PB1`–`PB4` are not on the map. The map's pillboxes are PB3 ruins (#1, #2, #37) and PB4 round coastal ones, inside `R_sketch_relics.blend`.
 

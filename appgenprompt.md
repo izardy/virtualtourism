@@ -195,7 +195,8 @@ Night and folklore:
 - Night is the default; Day button. Head lamp (button, key L, remembered). Rooms and tunnels darken automatically.
 - Spooky mode (button, key G; ?haunt=0 off, ?haunt=fast to try): rare staged folklore effects about every two minutes
   after a quiet start, night only: footsteps that follow and stop when you look, whispers, knocks, a creak, the night
-  going quiet, lamp dips, a shadow figure far off that comes nearer when you look away and vanishes when approached.
+  going quiet, lamp dips, a shadow figure far off that comes nearer when you look away and vanishes when approached,
+  and a soldier mannequin at the entrance whose head has turned to watch you each time you look back (it moves only unseen).
   All sounds are synthesised in the browser (no files, no licences). Silent during narration, story panels, the help
   screen, the tour's stops and the opening flight; stopped at once, reverb tail included, when Day is chosen. Under
   reduced motion: no lamp dips and no advancing figure. Never real names, never sounds of suffering; the help text
@@ -232,7 +233,8 @@ The twin (method in blender/reproduce.md):
 
 Node naming the app relies on:
 - floor_* / ground_* walkable, struct_* colliders, spawn, hotspot_<slug>, loc_* labelled places (with a rot property),
-  crawl_<n>_a/_b, ladder_<n>_bottom/_top/_exit
+  crawl_<n>_a/_b, ladder_<n>_bottom/_top/_exit, anim_* movable parts kept as their own nodes with their origin as the
+  pivot (the mannequin heads, anim_mannequin_head_<n>, origin at the neck)
 
 Build (background Blender only, never the user's open Blender):
 

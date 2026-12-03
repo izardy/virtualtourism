@@ -1,6 +1,7 @@
 // Haunting: rare, unpredictable "night folklore" effects for free walks at night: footsteps that follow you, whispers
-// behind you, knocking, a creaking door, the night going quiet, the lamp dimming, and a pale figure seen far off that
-// is gone when you come close.
+// behind you, knocking, a creaking door, the night going quiet, the lamp dimming, a pale figure seen far off that
+// is gone when you come close, and a soldier mannequin whose head turns to watch you while you are not looking (the
+// model's anim_mannequin_head_<n> nodes; it only ever moves unseen, and turns back once you have left).
 //
 // They are staged effects inspired by the local legend of Bukit Hantu (Ghost Hill), and the viewer says so (help text).
 // Rules: rare (about one every 2 minutes, after a quiet start), never over the narration, the tour stops, the
@@ -36,6 +37,36 @@ export class Haunting {
     // what can hide a figure: walls, floors and terrain, and the thin walls and roofs the model bakes as decoration
     this._solids = [...(world.colliders || []), ...(world.walkables || [])];
     world.root.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && /^deco_twin_/.test(o.name || '')) this._solids.push(o); });
+    // mannequin heads the model keeps as their own nodes (twin_build.py: anim_mannequin_head_<n>, origin at the neck)
+    this.heads = [];
+    world.root.traverse((o) => {
+      if (!/^anim_mannequin_head_\d+$/.test(o.name || '') || (o.parent && /^anim_mannequin_head_/.test(o.parent.name || ''))) return;   // not its per-material child meshes
+      const pos = o.getWorldPosition(new THREE.Vector3()), q0 = o.quaternion.clone();
+      const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(o.getWorldQuaternion(new THREE.Quaternion()));   // Blender -y = glTF +z
+      this.heads.push({ o, pos, q0, yaw0: Math.atan2(fwd.x, fwd.z), turned: false });
+    });
+  }
+
+  /** The nearest mannequin head within `r` metres of the visitor, or null. */
+  _nearHead(r) {
+    let best = null, bd = r; const p = this.move.pos;
+    for (const hd of this.heads) { const d = Math.hypot(hd.pos.x - p.x, hd.pos.z - p.z); if (d < bd) { bd = d; best = hd; } }
+    return best;
+  }
+
+  /** Turn a head about the vertical to look at the visitor (at most `lim` radians from where it faces). */
+  _aimHead(hd, lim = 1.3) {
+    this.sm.camera.getWorldPosition(this._u);
+    let d = Math.atan2(this._u.x - hd.pos.x, this._u.z - hd.pos.z) - hd.yaw0;
+    d = Math.atan2(Math.sin(d), Math.cos(d)); d = clamp(d, -lim, lim);
+    hd.o.quaternion.setFromAxisAngle(this._w.set(0, 1, 0), d).multiply(hd.q0); hd.turned = true;
+  }
+
+  /** Heads left turned by an effect that ended go back to how they stood, but only while nobody is looking at them. */
+  _restoreHeads() {
+    for (const hd of this.heads) {
+      if (hd.turned && !hd.hold && !(this._inView(hd.pos, 1.05) && this._clear(hd.pos, 0))) { hd.o.quaternion.copy(hd.q0); hd.turned = false; }
+    }
   }
 
   // ------------------------------------------------------------------ director
@@ -48,6 +79,7 @@ export class Haunting {
       if (this._audio()) this._listener();
       if (this.hushT > 0 && (this.hushT -= dt) <= 0) this.amb.setHush(1);
       if (this._fk !== null) { this._fk += dt; this._dim(this._fk); if (this._fk > 2.8) this._fk = null; }
+      if (this.heads.length && (this._hr = (this._hr || 0) - dt) <= 0) { this._hr = 0.5; this._restoreHeads(); }
       const ok = this.enabled && this.allowedFn();
       if (this.cur) {
         if (!ok) { this._abort(); return; }                          // the story or the tour needs the stage
@@ -69,8 +101,9 @@ export class Haunting {
     const indoor = (this.sm._indoor || 0) > 0.55, quiet = !this.ctx || this.amb.muted;
     const W = indoor
       ? { footsteps: 2, whisper: 2.5, knock: 3, creak: 2, flicker: 2, hush: 0.5 }
-      : { footsteps: 3, whisper: 2, knock: 1, creak: 0.3, flicker: 1, hush: 1.5, sighting: this.count >= 2 || this.fast ? 2.5 : 0 };
-    if (quiet) for (const k of Object.keys(W)) if (k !== 'sighting' && k !== 'flicker') delete W[k];   // sound off: only what can be seen
+      : { footsteps: 3, whisper: 2, knock: 1, creak: 0.3, flicker: 1, hush: 1.5, sighting: this.count >= 2 || this.fast ? 2.5 : 0,
+          mannequin: this._nearHead(16) ? 4 : 0 };
+    if (quiet) for (const k of Object.keys(W)) if (k !== 'sighting' && k !== 'flicker' && k !== 'mannequin') delete W[k];   // sound off: only what can be seen
     if (this.reduced || this.sm.lampOn === false || !this.sm.night) delete W.flicker;
     delete W[this.last];
     const keys = Object.keys(W).filter((k) => W[k] > 0);
@@ -352,6 +385,34 @@ export class Haunting {
 // ---------------------------------------------------------------------- the effects
 // Each takes the Haunting instance and returns { update(dt) -> true when finished, end()? }.
 const EVENTS = {
+  // A shop-window soldier at the plaza. Look away and its head has turned to watch you; look again and it is still
+  // watching, and each time you look away it follows you a little further. Walk away and it is back as it was.
+  mannequin(h) {
+    const hd = h._nearHead(16); let state = 'wait', t = 0, seenT = 0, unseenT = 0, losT = 0, seen = false, hushed = false;
+    const ev = {
+      debug: () => ({ state, seen, t: +t.toFixed(1), unseenT: +unseenT.toFixed(1), turned: !!(hd && hd.turned) }),   // for tests
+      end() { if (hd) hd.hold = false; },                                       // turned back once nobody is looking
+      update(dt) {
+        if (!hd) { ev.fizzled = true; return true; }
+        t += dt;
+        const d = Math.hypot(hd.pos.x - h.move.pos.x, hd.pos.z - h.move.pos.z);
+        if ((losT -= dt) <= 0) { losT = 0.25; seen = h._inView(hd.pos, 1.05) && h._clear(hd.pos, 0); }   // 4 rays a second at most
+        if (state === 'wait') {                                                 // it only moves while nobody is looking
+          if (d > 22 || t > 30) { ev.fizzled = true; return true; }
+          unseenT = seen ? 0 : unseenT + dt;
+          if (unseenT > 1.4 && d > 2.5) { hd.hold = true; h._aimHead(hd); state = 'turned'; t = 0; if (h.ctx) h._creak(hd.pos, 0.16); }
+          return false;
+        }
+        if (seen) {
+          seenT += dt; unseenT = 0;
+          if (!hushed && seenT > 0.3) { hushed = true; h._hush(0.3, 3); if (h.ctx && Math.random() < 0.35) h._whisper(h._around(rnd(2.4, 3.0) * (Math.random() < 0.5 ? -1 : 1), 1.0, h._v), { vol: 0.5, dur: 1.2 }); }
+        } else { unseenT += dt; if (unseenT > 0.8) h._aimHead(hd); }          // follows you, but never while watched
+        return d > 25 || t > 50;
+      },
+    };
+    return ev;
+  },
+
   // Something walks behind you, a few metres back, where you walked. It keeps your pace, comes a little closer, and
   // stops when you stop or the moment you turn round to look.
   footsteps(h) {
