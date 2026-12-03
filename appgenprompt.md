@@ -188,7 +188,8 @@ Radar (GTA San Andreas style, bottom-left):
 - Its map is a top-down orthographic render of the model taken once at start-up (no download, always matches the
   model; satellite imagery is too blurry at this scale).
 - On touch screens it sits under the HUD (measured, since the HUD wraps to two rows and the joystick owns the
-  bottom-left corner); hidden in VR. Throttle redraws by the wall clock, not by summed frame times.
+  bottom-left corner); hidden in VR and on phones held sideways (landscape, height ≤ 500 px), where the HUD and
+  joystick leave no room; portrait phones and tablets keep it. Throttle redraws by the wall clock, not by summed frame times.
 - No full-screen map.
 
 Night and folklore:

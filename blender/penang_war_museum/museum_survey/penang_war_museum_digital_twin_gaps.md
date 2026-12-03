@@ -269,6 +269,13 @@ User: `~/Desktop/fault/create_slab_so_player dont_have_to_jump.png`. At the toil
 - **Lessons:** (1) Kerb pieces 0.125 m long failed check 12 (FEET: too slender, so they counted as buried). The pieces stay 0.5 m long, and their tops slope with the ramp. (2) The tops must be chosen per piece. A threshold over the whole kerb lifted bottom corners wherever the ground fell along a piece, which left triangular gaps showing the sky.
 - Result: 16/16 checks; walking onto the deck takes 0 frames in the air; tour 10/10; hotspots unchanged; app desktop 39.13 MB, phone 19.83 MB.
 
+## 3w. Tunnel portal, wheelie bins, display cabinets (4 Dec 2026) ✅
+User: three screenshots in `~/Desktop/fault`.
+- **`blocking_entrance`:** the walkway's hill kerb (`B09_HillKerb`) ran across the #29 tunnel portal, 0.5 m in front of the facade and up to 1.6 m high, with the bank's terrain showing in a notch. **Fix (`build_structures.py`):** the kerb leaves out the whole pieces that lie along the facade. `B09_R29Apron` is paving at deck level, with its own terrain cut. Because the facade stands level while the deck falls about 1 m along it, opening the kerb showed the sky under the facade. `B09_R29Footing` closes that gap, and `B09_R29Steps` climbs from the deck (−0.56 m) to the threshold (−0.08 m) in 3 risers of 0.16 m.
+- **`what_is_this_green`:** two plain green boxes (the wheelie bins), with a potted palm whose pot stood inside one bin and whose fronds were flat strips. **Fix (`plaza_streetview.py`):** the bins now have a tapered body, a lid with a lip, a handle bar and wheels on an axle. The palm pot moved 0.85 m north, clear of the bins. The palm has a trunk and ten arching fronds with leaflets.
+- **`i_can_go_thru_like_im_invisible`:** the visitor walked into a walkway display cabinet and stood behind its glass. The cause was in the app build, not the twin: `twin_build.py` matched the word "net" in "cabinet" and treated the cabinets as decoration with no collision. Its word list is now specific ("netting", "camonet", "net_curtain"), and the cabinets block.
+- Result: 16/16 checks; tour 10/10 (routes moved off the cabinets); hotspots unchanged; app desktop 39.14 MB, phone 19.84 MB.
+
 ## 4. What only an on-site visit can provide (biggest remaining gaps)
 | Need | Why | How (suggested) |
 |---|---|---|

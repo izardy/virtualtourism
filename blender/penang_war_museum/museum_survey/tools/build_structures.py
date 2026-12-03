@@ -975,6 +975,8 @@ def walkway():
             c_ = a + u * (pl_ * (k + 0.5)); hc_ = _prof(S_[si] + pl_ * (k + 0.5))
             for s_, prt_ in ((-1, kb_h), (1, kb_g)):
                 q_ = c_ + n * s_ * (half + 0.15)
+                if s_ < 0 and abs((q_ - fc).dot(fside)) < 3.0 - pl_ / 2 + 0.05 and abs((q_ - fc).dot(fd)) < 1.5:   # whole pieces only
+                    continue                                   # #29 tunnel portal: the facade holds the bank, the kerb opens
                 r_ = max(_gh(q_.x + n.x * s_ * 0.1 * j_, q_.y + n.y * s_ * 0.1 * j_) for j_ in (-1, 0, 1)) - hc_   # ground at the edge
                 zb_, zt_ = min(r_, 0.0) - 0.3, max(0.15, r_ + 0.08)
                 prt_.box((pl_ + 0.06, 0.12, zt_ - zb_), (q_.x, q_.y, (zb_ + zt_) / 2), (0, 0, ang))
@@ -982,6 +984,15 @@ def walkway():
         oc_.quad([(q_.x, q_.y, 0.12) for q_ in (a + n * (half + 0.15), a - n * (half + 0.15), b - n * (half + 0.15), b + n * (half + 0.15))])
         oc_.done()
     kb_h.done(); kb_g.done()
+    # #29 tunnel portal (user flaw "blocking_entrance", Dec 2026): the hill kerb used to run across the portal, 0.5 m in front
+    # of the facade and up to 1.6 m high, with the bank's terrain showing in a notch. The kerb now opens along the facade
+    # and a paved apron at deck level joins the deck edge to the facade, with its own terrain cut.
+    ap_ = Part(top, "B09_R29Apron", pal["paving"], rt)
+    apc_ = fc + fd * 0.3
+    ap_.box((5.9, 0.62, 0.15), (apc_.x, apc_.y, 0.075), (0, 0, math.atan2(fside.y, fside.x))); ap_.done()
+    oca_ = Part(top, "B09_R29Apron_OpenCut", pal["paving"], rt)
+    oca_.quad([(q_.x, q_.y, 0.12) for q_ in (fc - fside * 2.95, fc + fside * 2.95, fc + fside * 2.95 + fd * 0.62, fc - fside * 2.95 + fd * 0.62)])
+    oca_.done()
     # the B11 hillside steps were built before the profile existed (at the terrain + 0.15): move them to the deck level
     _b11a, _b11z = _B11_FOOT
     _dz11 = (_prof(_station(_b11a.x, _b11a.y)) + 0.15) - _b11z
@@ -1071,6 +1082,28 @@ def walkway():
     oc_r.quad([(q_.x, q_.y, z_end - 0.05) for q_ in (e0 + n_ * (W_r + 0.12), e0 - n_ * (W_r + 0.12), e1 - n_ * (W_r + 0.12), e1 + n_ * (W_r + 0.12))])
     oc_r.done()
     print("walkway entry ramp: %.2f m long, %.2f -> %.2f m (drop %.2f m)" % (L_r, z_top, z_end, z_top - z_end))
+    # #29 portal, after the drape: the facade stands level (its floor at the root height) while the deck falls about 1 m
+    # along it, so with the kerb opened the gap under the facade showed the sky. A concrete footing closes it, and steps
+    # in the doorway climb from the deck to the threshold (risers <= 0.2 m; the viewer steps up at most about 0.35 m).
+    z29 = r29_placement()[3]
+    ft_ = Part(top, "B09_R29Footing", pal["concrete"], rt)
+    k_ = -2.95
+    while k_ < 2.95 - 1e-6:
+        k1_ = min(2.95, k_ + 0.25)
+        pm_ = fc + fside * ((k_ + k1_) / 2) + fd * 0.06; zb_ = _walk_h(pm_.x, pm_.y) + 0.15 - 0.1   # also under the door:
+        if z29 - zb_ > 0.02:                                   # there its top is the last tread, level with the threshold
+            ft_.box((k1_ - k_ + 0.01, 0.12, z29 - zb_), (pm_.x, pm_.y, (zb_ + z29) / 2), (0, 0, math.atan2(fside.y, fside.x)))
+        k_ = k1_
+    ft_.done()
+    pd_ = fc + fd * 0.06; h0_ = _walk_h(pd_.x, pd_.y) + 0.15; rise_ = z29 - h0_
+    nst_ = max(1, int(math.ceil(rise_ / 0.2)))
+    st_ = Part(top, "B09_R29Steps", pal["concrete"], rt)
+    for j_ in range(1, nst_):                                  # step j_ from the deck: top h0 + j * rise / n
+        zt_ = h0_ + rise_ * j_ / nst_; d0_ = 0.1; d1_ = 0.12 + 0.28 * (nst_ - j_)   # nearer the facade = higher
+        cp_ = fc + fd * ((d0_ + d1_) / 2)
+        st_.box((1.6, d1_ - d0_, zt_ - (h0_ - 0.2)), (cp_.x, cp_.y, (zt_ + h0_ - 0.2) / 2), (0, 0, math.atan2(fside.y, fside.x)))
+    st_.done()
+    print("R29 portal: deck %.2f m, threshold %.2f m, %d risers of %.2f m" % (h0_, z29, nst_, rise_ / nst_))
     finish(top, os.path.join(OUT, "penang_war_museum_B09_walkway.blend"), "B09 covered walkway + B10 board + B11 wall/steps + B13 huts")
 
 
