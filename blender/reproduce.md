@@ -78,8 +78,9 @@ penang_war_museum/
         │                           then re-run assemble_sitemap.py
         ├── patch_gun_shelves.py    one-off (superseded): octagonal pillbox gun ledges 0.5 → 1.2 m in a pre-PB3/PB4 sketch-relics file
         ├── sv_props.py             shared Street View parts: site_map_panel, flag_faces/flag_parts, poster, small lettering (res=4)
+        ├── sv_flags.py             cloth flags: painted 512 px atlas (13 Malaysian states + 8 nations), flying_flag, hanging_flag
         ├── gate_streetview.py      re-runnable: Street View fixes inside the gate file (GateSV_*: site-map board, timber posts, flags,
-        │                           NIGHT TOUR poster + Malaysia map, carved stumps, 2013 gable portico over the passage, pale
+        │                           NIGHT TOUR poster + Malaysia map, 13 state flags in cloth, carved stumps, 2013 gable portico over the passage, pale
         │                           log letters, olive posts, red shell noses, root stump); hides the old canopy objects in the
         │                           GateSV_Hidden collection (restored on each run); --save, then ground_pads onwards
         ├── plaza_streetview.py     re-runnable: Street View fixes inside the plaza file (PlazaSV_*: moved statue/signs, camo pavilion,
