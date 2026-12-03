@@ -1771,13 +1771,13 @@ def sketch_relics():
             for zr in (0.25, 0.65): fe.box((0.03, 13.5 - 1.4, 0.07), (fx_ + 0.03, L_(0, 7.45)[1], zr))
             fe.done()
             fp = Part(top, nm + "_FlagPoles", M("FlagPoleWhite", (0.8, 0.8, 0.78), 0.4, 0.5), rt)
-            fparts = flag_parts(top, rt, nm + "_Flags")
+            import sv_flags                              # cloth flags flying north (twin -y), painted atlas (Dec 2026)
+            fc_ = Part(top, nm + "_Flags_Cloth", sv_flags.atlas_material(), rt, smooth=True)
             for k, N_ in enumerate((4.2, 6.4, 8.6, 10.8, 13.0)):
                 x_, y_ = L_(10.7, N_); fp.cyl(0.04, 6.0, (x_, y_, 3.0), seg=8)
-                for th_ in (R(90), R(-90)):              # both faces, the flag streams north from the pole
-                    fl_ = Matrix.Translation((x_, y_ - 0.62, 5.35)) @ Matrix.Rotation(th_, 4, 'Z')
-                    flag_faces(fparts, fl_, 1.2, 0.8, FLAG_KINDS[k], d=0.002)
-            fp.done(); done_parts(fparts)
+                sv_flags.flying_flag(fc_, FLAG_KINDS[k], (x_, y_, 5.92), 1.2, 0.6, wind_deg=270 + (k % 3 - 1) * 7,
+                                     droop_deg=22 + (k * 5) % 9, amp=0.08, waves=1.3 + 0.1 * (k % 2), phase=0.17 * k)
+            fp.done(); fc_.done(recalc=False)
             bg_ = Part(top, nm + "_Bougainvillea", M("BougainvilleaPink", (0.75, 0.1, 0.45), 0.8), rt)
             bl_ = Part(top, nm + "_BougainvilleaLeaves", pal["leaves"], rt)
             rnd_ = random.Random(31)
