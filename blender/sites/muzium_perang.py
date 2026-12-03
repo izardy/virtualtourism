@@ -19,6 +19,10 @@ SKIP_FILES = ("_V_vegetation", "_PB1_", "_PB2_", "_PB3_", "_PB4_")   # vegetatio
 # ---------------------------------------------------------------- the visitor
 SPAWN_XY = (0.0, 2.0)          # app frame (x east, y north), 2 m in front of the gate; the gate faces north to the road
 SPAWN_KEEP_CLEAR = [0.0, -4.0, 14.0]   # x, y, radius: no trees or props on the gate and its passage
+# hero trees planted exactly here (x, y in the app frame, scale), not moved off paths: a tree that a photographed scene is
+# arranged around. Penang: the big shade tree at the entrance plaza; the WAR MUSEUM billboard is fixed to it and the
+# statue, the check-point board and the Union Jack stand round its trunk (Street View P04b; twin plaza_streetview.py TRUNK)
+ANCHOR_TREES = [(9.37, -23.11, 1.9)]
 
 # story slug -> twin point id (a row id of POINTS_CSV, or a key a hook adds to POS); None = set by a hook
 HOTSPOTS = {

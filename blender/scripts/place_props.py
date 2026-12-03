@@ -283,6 +283,11 @@ for o in bpy.data.objects:
     if o.name in ("hotspot_weapons-display", "hotspot_prison-area", "hotspot_memorial-zone", "hotspot_command-centre"):
         hero_at.append((o.location.x, o.location.y))
 n_hero = 0
+for (ax, ay, sc) in ANCHOR_TREES:                                        # site file: trees a photographed scene is built round
+    z = settle_z(ax, ay, 0.6)
+    if z is None: z = ground_z(ax, ay) or 0.0
+    put(T_HERO, ax, ay, z, 0.4, sc, "tree_hero_anchor"); n_hero += 1
+    hero_at = [(hx, hy) for (hx, hy) in hero_at if (hx - ax) ** 2 + (hy - ay) ** 2 > 3.0 ** 2]   # not a second one beside it
 for (hx, hy) in hero_at:
     for k in range(48):                                                  # spiral outwards until a free spot is found
         a = k * 2.4; r = 9 + k * 0.35; x = hx + r * math.cos(a); y = hy + r * math.sin(a)

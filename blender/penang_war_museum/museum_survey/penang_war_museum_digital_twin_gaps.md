@@ -257,6 +257,12 @@ User: two screenshots in `~/Desktop/fault` (`entrance_soldier_manequin_3d.png`, 
   - The owl and the stump sculpture stay scripted (no generation spent on them).
 - Result: 16/16 checks; tour 10/10, no jumps; hotspots unchanged; desktop 39.29 MB, phone 19.997 MB (the app's phone export takes the generated figures to 40 % of their triangles and 128 px).
 
+## 3u. Entrance layout from the P04b view (3 Dec 2026) ✅
+User: a zoomed P04b screenshot (`~/Desktop/fault`) and a layout prompt: the shade tree's trunk as the anchor, the WAR MUSEUM billboard upper left above the statue, the statue on a round black pedestal in front of a dark timber stand, crowded by potted plants, the check-point board in the middle in its green steel frame, the Union Jack hanging behind and right of it, the camouflage mannequin framing the path on the right, two weathered white boards high up on the right. Seen from the P04b camera, the first placement had the statue behind the pavilion's south-west post, the flag left of the board, the gravel bed in the path and the camouflage mannequin behind the camera.
+- **Fix (`plaza_streetview.py`):** the cluster is laid out by bearing from the P04b camera (E 2.8, N −17.4) and every piece faces it (`face_cam`): trunk E 9.37 N −23.11, statue E 8.84 N −21.32, board E 8.05 N −22.47, billboard E 8.2 N −20.64 (3.4 × 2.4 m, with a canopy ledge, steel arms to the trunk and ropes), Union Jack E 9.87 N −25.83 (hanging), camouflage mannequin E 5.2 N −25.6 (before the cafe's north-east corner), weathered boards E 12.0 N −27.0 and E 9.0 N −30.5. New: two stacked black log rounds under each mannequin (the square plinth is hidden; same 0.6 m), a dark timber display stand with a small roof behind the statue, nine potted plants at its foot, the board's green steel gate frame. The gravel bed with the stump sculpture moved out of the path to the pavilion's north-west side (E 5.3, N −15.9).
+- **Kept:** the pavilion (B04) and the counter stay where they are; the twin's own plaza tree is unchanged (the app plants its hero tree at the trunk: `ANCHOR_TREES` in the app's site file).
+- Result: 16/16 checks; tour 10/10; hotspots unchanged; app desktop 39.13 MB, phone 19.83 MB.
+
 ## 4. What only an on-site visit can provide (biggest remaining gaps)
 | Need | Why | How (suggested) |
 |---|---|---|

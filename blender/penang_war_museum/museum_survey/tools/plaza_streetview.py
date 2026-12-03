@@ -13,6 +13,11 @@ P18, P18b, P18c 2016):
   plain green banner and the blank BigSign board (kept in PlazaSV_Hidden). The art is drawn here, not copied.
 - P04 / P04b: a Union Jack flies on a pole behind the check-point board; a carved timber owl with red eyes sits on a stump
   beside the pavilion.
+- P04b layout (user's reference prompt, Dec 2026): from the P04b camera the shade tree's trunk is the anchor, the statue on
+  two black log rounds in front of a dark timber stand with a small roof, crowded by potted plants, just right of the
+  pavilion; the check-point board in its green steel gate frame in the middle; the Union Jack hanging behind and right; the
+  camouflage mannequin far right before the cafe; two weathered white boards high up over the cafe corner; the billboard
+  above the statue, held by the tree. Every piece faces the camera (face_cam).
 - P18b: the open pavilion (CamoKiosk) has camouflage-painted walls (the timber "WAR MUSEUM" plaque on the back wall was already there), timber tables with
   the stump stools and terracotta pots along the front. (The 2013 photo P04b shows a red-yellow-black songket zigzag fascia
   on the same hut; the 2016 camouflage scheme is kept.)
@@ -80,11 +85,21 @@ def hide_in(E0, E1, N0, N1, pat=("Shrub", "Fern", "Rock", "Calathea", "Anthurium
 
 
 # ---- 1. statue, check-point board and big sign to the foot of the shade tree (trunk at E 10.5, N -21.5)
-MOVE = {"Statue_Pivot": (9.6, -19.9), "WelcomeSign_Pivot": (9.0, -21.3), "BigSign_Pivot": (12.0, -23.0)}
+# P04b layout (user's reference prompt, Dec 2026): seen from the P04b camera (E 2.8, N -17.4) the statue stands just right of
+# the pavilion's south-west post, the shade tree's trunk behind it, the check-point board in the middle of the view, the
+# Union Jack behind and right of the board, the camouflage mannequin far right in front of the cafe; each piece faces the
+# camera. (The first placement put the statue behind the pavilion post and the flag left of the board.)
+CAM = (2.8, -17.4)
+TRUNK = (9.37, -23.11)                                        # the shade tree; the app plants a hero tree exactly here
+MOVE = {"Statue_Pivot": (8.84, -21.32), "WelcomeSign_Pivot": (8.05, -22.47), "BigSign_Pivot": (9.66, -21.52)}
+def face_cam(E, N):
+    """z rotation (deg) that turns a pivot's -y (its front) toward the P04b camera"""
+    dE, dN = CAM[0] - E, CAM[1] - N; return math.degrees(math.atan2(-dE, dN))
 for n, (E, N) in MOVE.items():
     p = bpy.data.objects[n]
     if "sv_orig" not in p: p["sv_orig"] = list(p.location)
-    p.location = (*L(E, N), p["sv_orig"][2])
+    if "sv_orig_rot" not in p: p["sv_orig_rot"] = list(p.rotation_euler)
+    p.location = (*L(E, N), p["sv_orig"][2]); p.rotation_euler = (0, 0, R(face_cam(E, N)))
 c1 = bpy.data.objects.get("Calathea1")                       # the plant at the statue's foot goes with it
 if c1:
     if "sv_orig" not in c1: c1["sv_orig"] = list(c1.location)
@@ -99,7 +114,7 @@ te = bpy.data.objects.get("TreeSE")                       # its low branch reach
 if te:
     if "sv_orig" not in te: te["sv_orig"] = list(te.location)
     te.location = (te["sv_orig"][0] - 3.0, te["sv_orig"][1] - 4.0, te["sv_orig"][2])
-hide_in(8.3, 10.6, -22.4, -19.0, pat=("Shrub", "Fern", "Rock", "Anthurium", "Pachira", "Potted", "Crate", "Plastic")); hide_in(11.0, 13.2, -24.2, -21.9)
+hide_in(7.2, 10.6, -24.4, -20.2, pat=("Shrub", "Fern", "Rock", "Anthurium", "Pachira", "Potted", "Crate", "Plastic")); hide_in(9.2, 10.6, -26.5, -25.2)
 # (the statue keeps the colours of plaza_statue_sign.py: the camouflage soldier is the counter mannequin, section 5b)
 fig = bpy.data.objects["Statue_Figure"]
 for i, m in enumerate(fig.data.materials):                    # undo the camouflage of earlier runs
@@ -113,8 +128,8 @@ for o in [o for o in bpy.data.objects if o.parent and o.parent.name == "BigSign_
 # ---- 2. the WAR MUSEUM billboard hung from the shade tree above the statue, facing the plaza (north-west)
 import numpy as np
 sg = col_("SignsAndStatue")
-BW_, BH_, BZ_ = 2.4, 1.7, 4.25                                  # board size and centre height above the plaza
-bf = Matrix.Translation((*L(12.2, -19.6), BZ_)) @ Matrix.Rotation(R(45), 4, 'Z')   # -y out of the face
+BW_, BH_, BZ_ = 2.4, 1.7, 4.45                                  # board size and centre height above the plaza
+bf = Matrix.Translation((*L(8.2, -20.64), BZ_)) @ Matrix.Rotation(R(face_cam(8.2, -20.64)), 4, 'Z') @ Matrix.Scale(1.4, 4)   # -y out of the face; 3.4 x 2.4 m (P04b: it dwarfs the statue)
 
 
 def art_material(name, px):
@@ -170,22 +185,25 @@ sub = [("WWII WAR RELICS", 0.1, (0.0, -0.13), 'CENTER', BOLD, 1.2), ("PENANG \u0
 face_text(sg, ROOT, "PlazaSV_BillboardLetteringEdge", bf @ Matrix.Translation((0.014, -0.004, -0.014)), title, WHITE_, res=4)
 face_text(sg, ROOT, "PlazaSV_BillboardLettering", bf @ Matrix.Translation((0.0, -0.006, 0.0)), title, RED_, res=4)
 face_text(sg, ROOT, "PlazaSV_BillboardLetteringSmall", bf @ Matrix.Translation((0.0, -0.006, 0.0)), sub, WHITE_, res=4)
-rp = Part(sg, "PlazaSV_BillboardPosts", bpy.data.materials.get("Timber2") or pal["timber_dark"], ROOT)   # two timber posts
-for u in (-0.95, 0.95):                                         # behind the board (the app's model has no shade tree to hang it from)
-    a = bf @ Vector((u, 0.1, 0.0)); rp.boxz((0.12, 0.12, BZ_ + BH_ / 2 - 0.05), (a.x, a.y, 0.0))
-    rp.box((0.06, 0.14, 0.12), tuple(bf @ Vector((u, 0.06, BH_ / 2 - 0.15))))   # cleats holding the board
-    rp.box((0.06, 0.14, 0.12), tuple(bf @ Vector((u, 0.06, -BH_ / 2 + 0.15))))
+rp = Part(sg, "PlazaSV_BillboardBracket", M("BracketSteelDark", (0.03, 0.03, 0.03), 0.5, 0.6), ROOT)   # held by the tree
+tx, ty = L(*TRUNK)
+for u in (-0.7, 0.7):                                           # two steel arms from the board's back to the trunk
+    a = bf @ Vector((u, 0.05, 0.3)); rp.beam(a, Vector((tx + 0.25 * u, ty, a.z)), 0.06, 0.06)
+for u in (-1.1, 1.1):                                           # and ropes up into the canopy
+    a = bf @ Vector((u, 0.02, BH_ / 2)); rp.rod(a, a + Vector((0, 0, 2.4)), 0.012)
 rp.done()
+cn_ = Part(sg, "PlazaSV_BillboardCanopy", bpy.data.materials.get("Timber2") or pal["timber_dark"], ROOT)   # its bottom edge projects like a canopy
+q0 = bf @ Vector((0, -0.25, -BH_ / 2 - 0.04)); cn_.box((BW_ + 0.2, 0.55, 0.06), tuple(q0), (0, 0, R(face_cam(8.2, -20.64)))); cn_.done()
 
 # ---- 2b. Union Jack on a pole behind the check-point board (P04, P04b)
 import sv_flags
 UJ = sv_flags.draw("uk")                                        # (64, 128, 3), row 0 at the bottom
 uj_mat = art_material("PlazaSV_UnionJackCloth", UJ[::-1])
 pole = Part(sg, "PlazaSV_UnionJackPole", M("FlagPoleWhite", (0.75, 0.75, 0.72), 0.4, 0.3), ROOT, smooth=True)
-pxu, pyu = L(11.4, -22.4)
+pxu, pyu = L(9.87, -25.83)
 pole.cyl(0.035, 5.6, (pxu, pyu, 2.8), seg=10); pole.sphere(0.06, (pxu, pyu, 5.63), (1, 1, 1), 1); pole.done()
 cl = Part(sg, "PlazaSV_UnionJackFlag", uj_mat, ROOT, smooth=True)
-sv_flags.flying_flag(cl, "uk", (pxu, pyu, 5.5), 1.0, 0.5, 135, droop_deg=24, amp=0.06, phase=0.3)
+sv_flags.flying_flag(cl, "uk", (pxu, pyu, 5.5), 0.95, 0.55, 150, droop_deg=62, amp=0.05, phase=0.3)   # hangs down, barely stirring
 u0, v0, u1, v1 = sv_flags.cell_uv("uk"); uvl = cl.bm.loops.layers.uv.verify()
 for f in cl.bm.faces:                                           # atlas cell -> the whole small image
     for lp in f.loops: uv = lp[uvl].uv; lp[uvl].uv = ((uv.x - u0) / (u1 - u0), (uv.y - v0) / (v1 - v0))
@@ -244,14 +262,14 @@ cn = [rf.bm.verts.new((gx + sx * 1.75, gy + sy * 1.75, 2.5)) for sx, sy in ((-1,
 for i in range(4): rf.bm.faces.new((cn[i], cn[(i + 1) % 4], ap))
 rf.bm.faces.new(list(reversed(cn)))
 rf.done()
-gvE, gvN = 7.4, -23.2
-hide_in(5.8, 9.0, -24.3, -22.1)
+gvE, gvN, gvR = 5.3, -15.9, 40                              # parallel to the pavilion's north-west side
+hide_in(4.0, 6.6, -17.2, -14.6)
 gv = Part(gz, "PlazaSV_WhiteGravelBed", NM("WhiteGravel", (0.72, 0.71, 0.68), (0.92, 0.91, 0.88), 45, 0.4, 0.95), ROOT)
-gv.boxz((3.0, 1.8, 0.07), (*L(gvE, gvN), 0.02), (0, 0, R(10))); gv.done()
+gv.boxz((3.0, 1.8, 0.07), (*L(gvE, gvN), 0.02), (0, 0, R(gvR))); gv.done()
 pk = Part(gz, "PlazaSV_GravelBedEdge", bpy.data.materials.get("GreyConcrete") or pal["concrete"], ROOT)
 for (u, v, w_, h_) in ((0, 0.95, 3.2, 0.1), (0, -0.95, 3.2, 0.1), (1.55, 0, 0.1, 1.8), (-1.55, 0, 0.1, 1.8)):
-    q = Matrix.Translation((*L(gvE, gvN), 0)) @ Matrix.Rotation(R(10), 4, 'Z') @ Vector((u, v, 0))
-    pk.boxz((w_, h_, 0.12), (q.x, q.y, 0.0), (0, 0, R(10)))
+    q = Matrix.Translation((*L(gvE, gvN), 0)) @ Matrix.Rotation(R(gvR), 4, 'Z') @ Vector((u, v, 0))
+    pk.boxz((w_, h_, 0.12), (q.x, q.y, 0.0), (0, 0, R(gvR)))
 pk.done()
 sc = Part(gz, "PlazaSV_GravelBedSculpture", M("SculptureBlack", (0.025, 0.025, 0.027), 0.45), ROOT, smooth=True)
 x_, y_ = L(gvE, gvN)                                            # a black tree-stump sculpture standing in the gravel
@@ -311,13 +329,14 @@ ph.sphere(0.14, (mx, my, 1.72), (1, 1.1, 0.75), 2); ph.cyl(0.21, 0.02, (mx, my, 
 
 # ---- 5b. camouflage soldier mannequin on a log stump at the front end of the ticket counter (P04: beside the counter's end;
 #      P04b: right of the path), facing the visitors coming in from the gate (north-east). Red armband, rifle, a white card.
-cmE, cmN = -0.1, -20.3
+cmE, cmN = 5.2, -25.6                                           # P04b: the right edge of the view, before the cafe wall
 hide_in(cmE - 0.5, cmE + 0.5, cmN - 0.5, cmN + 0.5)
 CP = bpy.data.objects.get("PlazaSV_CounterMannequin_Pivot") or bpy.data.objects.new("PlazaSV_CounterMannequin_Pivot", None)
 if CP.name not in bk.objects: bk.objects.link(CP)
-CP.parent = ROOT; CP.location = (*L(cmE, cmN), 0.0); CP.rotation_euler = (0, 0, R(-45))
-stp = Part(bk, "PlazaSV_CounterMannequin_LogStump", bpy.data.materials.get("Timber2") or pal["timber_dark"], CP)
-stp.cyl(0.24, 0.42, (0, 0, 0.21), seg=14, r2=0.21)
+CP.parent = ROOT; CP.location = (*L(cmE, cmN), 0.0); CP.rotation_euler = (0, 0, R(face_cam(cmE, cmN)))
+LOGB = M("PedestalLogBlack", (0.03, 0.025, 0.02), 0.7)
+stp = Part(bk, "PlazaSV_CounterMannequin_LogStump", LOGB, CP)      # two stacked black log rounds (P04b)
+stp.cyl(0.34, 0.22, (0, 0, 0.11), seg=16, r2=0.32); stp.cyl(0.27, 0.2, (0.03, 0.02, 0.32), seg=16, r2=0.25)
 for k in range(5):                                              # root flare
     a = 2 * math.pi * k / 5 + 0.3; stp.beam((0.16 * math.cos(a), 0.16 * math.sin(a), 0.18), (0.3 * math.cos(a), 0.3 * math.sin(a), 0.02), 0.09, 0.07)
 stp.done()
@@ -327,6 +346,71 @@ soldier.build(bk, CP, "PlazaSV_CounterMannequin_Body", "anim_mannequin_head_2", 
                    patch=M("MannequinCardWhite", (0.92, 0.92, 0.9), 0.7), band=M("ArmbandRed", (0.6, 0.02, 0.02), 0.6),
                    helm=M("MannequinHelmetOlive", (0.06, 0.08, 0.04), 0.55), skin=M("MannequinSkinTan", (0.4, 0.27, 0.18), 0.55)),
               face="skin", patch=False, armband=True)
+
+# ---- 5c. around the statue (P04b): two stacked black log rounds instead of the square plinth (same 0.6 m height, so
+#      generated_mannequins.py still finds the feet on StatuePlinth), a dark timber display stand with a small roof behind
+#      it, and a crowd of potted tropical plants at its foot. The check-point board gets its green steel gate frame.
+SP_ = bpy.data.objects["Statue_Pivot"]; sg2 = col_("SignsAndStatue")
+pl_ = bpy.data.objects["StatuePlinth"]
+if HIDDEN not in pl_.users_collection:
+    pl_["sv_cols"] = "|".join(c.name for c in pl_.users_collection)
+    for c in list(pl_.users_collection): c.objects.unlink(pl_)
+    HIDDEN.objects.link(pl_)
+pz0 = pl_.location.z - pl_.dimensions.z / 2; pz1 = pl_.location.z + pl_.dimensions.z / 2
+ped = Part(sg2, "PlazaSV_StatuePedestalLogs", M("PedestalLogBlack", (0.03, 0.025, 0.02), 0.7), SP_)
+hh = (pz1 - pz0) / 2
+ped.cyl(0.42, hh, (0, 0, pz0 + hh / 2), seg=18, r2=0.4); ped.cyl(0.33, hh, (0.03, -0.02, pz0 + 1.5 * hh), seg=18, r2=0.31); ped.done()
+st = Part(sg2, "PlazaSV_StatueDisplayStand", bpy.data.materials.get("Timber2") or pal["timber_dark"], SP_)
+st.boxz((1.5, 0.08, 2.6), (0, 0.55, pz0))                       # back panel, 0.55 m behind the figure
+for u in (-0.72, 0.72): st.boxz((0.1, 0.1, 2.95), (u, 0.55, pz0))   # posts
+st.box((1.7, 1.0, 0.05), (0, 0.15, pz0 + 2.95), (R(-8), 0, 0))  # small roof over the figure, falling to the front
+st.done()
+import random as _rr
+_rp = _rr.Random(214)
+pots2 = Part(sg2, "PlazaSV_StatuePots", NM("Terracotta", (0.45, 0.17, 0.08), (0.6, 0.27, 0.13), 8, 0.2, 0.85), SP_, smooth=True)
+pp2 = Part(sg2, "PlazaSV_StatuePotPlants", pal["leaves"], SP_)
+for k, (u, v) in enumerate(((-0.75, -0.25), (-0.55, -0.7), (0.0, -0.78), (0.55, -0.68), (0.8, -0.2), (-1.05, 0.25), (1.05, 0.3), (-0.3, -1.15), (0.4, -1.1))):
+    r = _rp.uniform(0.15, 0.22); z0 = pz0
+    pots2.lathe([(0, 0), (r * 0.7, 0), (r, r * 1.5), (r * 1.06, r * 1.65), (0, r * 1.65)], (u, v, z0))
+    leaf_spray(pp2, _rp, (u, v, z0 + r * 1.6), _rp.randint(14, 22), length=(0.3, 0.6), width=0.3, elev=(30, 80), droop=0.3)
+pots2.done(); pp2.done(recalc=False)
+WP_ = bpy.data.objects["WelcomeSign_Pivot"]
+gf = Part(sg2, "PlazaSV_CheckPointGateFrame", bpy.data.materials.get("CheckPointFrameGreen") or M("CheckPointFrameGreen", (0.05, 0.12, 0.08), 0.5), WP_)
+for u in (-0.82, 0.82): gf.boxz((0.07, 0.07, 2.75), (u, 0.0, 0.0))   # tall square steel posts either side of the board
+gf.box((1.71, 0.07, 0.07), (0, 0.0, 2.75)); gf.box((1.71, 0.05, 0.05), (0, 0.0, 1.05))   # top rail, low rail
+gf.done()
+
+# ---- 5d. two weathered white boards high up behind the flag, over the cafe corner (P04b, upper right), facing the camera
+def weathered(w=384, h=160, seed=11):
+    import numpy as np
+    rng = np.random.default_rng(seed); v, u = np.mgrid[0:h, 0:w] / np.array([h, w]).reshape(2, 1, 1)
+    px = np.ones((h, w, 3)) * 0.62; px += rng.normal(0, 0.03, (h, w, 1))
+    for _ in range(18):                                          # water stains and grime
+        cu, cv, r = rng.random(), rng.random(), rng.uniform(0.05, 0.25)
+        px -= (np.exp(-(((u - cu) / r) ** 2 + ((v - cv) / (r * 2.2)) ** 2)) * rng.uniform(0.05, 0.16))[..., None]
+    px[:, :, 2] *= 0.94                                          # a little yellowed
+    for k in range(7):                                           # faded rows of hand lettering, unreadable
+        y0 = 0.14 + k * 0.11
+        row = (np.abs(v - y0) < 0.025) & (u > 0.06) & (u < 0.94) & (np.sin(u * w * 0.9 + k) > 0.1)
+        px[row] *= 0.55
+    px[(u < 0.015) | (u > 0.985) | (v < 0.03) | (v > 0.97)] *= 0.6
+    return np.clip(px, 0, 1)
+WB = art_material("PlazaSV_WeatheredBoardArt", weathered())
+for k, (E_, N_, zc, bw, bh) in enumerate(((12.0, -27.0, 3.3, 3.0, 1.3), (9.0, -30.5, 4.1, 3.2, 1.4))):
+    hide_in(E_ - 1.8, E_ + 1.8, N_ - 0.4, N_ + 0.4)
+    fr_ = Matrix.Translation((*L(E_, N_), zc)) @ Matrix.Rotation(R(face_cam(E_, N_)), 4, 'Z')
+    wb = Part(sg2, f"PlazaSV_WeatheredBoard{k}", WB, ROOT)
+    uvl = wb.bm.loops.layers.uv.verify()
+    for sgn in (1, -1):
+        y_ = -0.02 * sgn
+        q_ = [wb.bm.verts.new(fr_ @ Vector((x_ * sgn, y_, z_))) for x_, z_ in ((-bw / 2, -bh / 2), (bw / 2, -bh / 2), (bw / 2, bh / 2), (-bw / 2, bh / 2))]
+        f_ = wb.bm.faces.new(q_)
+        for lp, uv in zip(f_.loops, ((0, 0), (1, 0), (1, 1), (0, 1)) if sgn > 0 else ((0.98, 0.02),) * 4): lp[uvl].uv = uv
+    wb.done(recalc=False)
+    wp = Part(sg2, f"PlazaSV_WeatheredBoard{k}_Posts", bpy.data.materials.get("Timber2") or pal["timber_dark"], ROOT)
+    for u in (-bw / 2 + 0.2, bw / 2 - 0.2):
+        a = fr_ @ Vector((u, 0.05, 0)); wp.boxz((0.12, 0.12, zc + bh / 2), (a.x, a.y, 0.0))
+    wp.done()
 
 # ---- 6. brick gatehouse east of the portico (2013 inside photo, user flaw "entrance_inside_view", Dec 2026): a red-brick
 #      room right against the passage, its front to the plaza with a dark timber window and a glass door, a red-painted

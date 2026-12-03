@@ -9,7 +9,7 @@ Process: `.kiro/steering/new-destination.md`. Twin method: `blender/reproduce.md
   (`blender/out/<site>/`). Missing optional hooks become no-ops.
 - `sites/<site>.py` settings: `TWIN_DIR`, `SITEMAP_FILE`, `POINTS_CSV`, `TERRAIN_PREFIX`, `SEA_PREFIX`, `SKIP_FILES`,
   `SPAWN_XY`, `SPAWN_KEEP_CLEAR`, `HOTSPOTS`, `PROVISIONAL`, `HOT_AT`, `TOUR_ORDER`, `AUDIO_DIR`, `WELCOME_AUDIO`,
-  `INTRO_AUDIO`, `OUTRO_AUDIO`.
+  `INTRO_AUDIO`, `OUTRO_AUDIO`, optional `ANCHOR_TREES` [(x, y, scale)]: hero trees planted exactly there (not moved off paths), for a tree a photographed scene is arranged around (Penang: the entrance plaza shade tree).
 - Hooks, run inside `twin_build.py` with its globals (`STRUCT_OBJS`, `ROOTS`, `ROOT_MATS`, `POS`, `node()`,
   `on_floor()`, `ground_or()`, `Vector`):
   - `site_scan()`: after the structures are appended, before baking (objects still exist).

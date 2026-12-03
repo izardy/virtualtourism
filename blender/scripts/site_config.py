@@ -24,6 +24,6 @@ if "hotspot_at" not in globals():
 if "hotspot_extra" not in globals():
     def hotspot_extra(slug, rec): pass
 for _k, _v in (("PROVISIONAL", set()), ("HOT_AT", {}), ("SEA_PREFIX", "Sea_"), ("SKIP_FILES", ("_V_vegetation",)),
-               ("SPAWN_KEEP_CLEAR", None)):
+               ("SPAWN_KEEP_CLEAR", None), ("ANCHOR_TREES", [])):
     globals().setdefault(_k, _v)
 print("site:", SITE, "twin:", TW)
