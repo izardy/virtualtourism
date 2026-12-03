@@ -1104,6 +1104,40 @@ def walkway():
         st_.box((1.6, d1_ - d0_, zt_ - (h0_ - 0.2)), (cp_.x, cp_.y, (zt_ + h0_ - 0.2) / 2), (0, 0, math.atan2(fside.y, fside.x)))
     st_.done()
     print("R29 portal: deck %.2f m, threshold %.2f m, %d risers of %.2f m" % (h0_, z29, nst_, rise_ / nst_))
+    # EXIT RAMP (4 Dec 2026; user flaw "bloackage"): past the deck's last slab, at the B14 courtyard end, the terrain rose in a
+    # ridge up to 0.9 m above the deck before it fell to the courtyard's paving, so the walkway ended against a bank of
+    # earth. A paved link the width of the deck now runs from the deck end to the courtyard, cut through the ridge, with a
+    # rubble kerb on each side holding the earth back. Built after the drape, in absolute heights.
+    b0_, b1_ = pts[-2], pts[-1]; ux_ = (b1_ - b0_).normalized(); nx_ = Vector((-ux_.y, ux_.x, 0)); angx_ = math.atan2(ux_.y, ux_.x)
+    x0_ = b1_ + ux_ * 0.15                                     # the deck's end face
+    zx0_ = _prof(S_[-1]) + 0.15                                # deck top at its end
+    zx1_ = (_b14[0][5] if _b14 else zx0_ - 0.15) + 0.02        # courtyard paving
+    Lx_ = 1.0
+    while Lx_ < 8.0 and any(_gh(*(x0_ + ux_ * Lx_ + nx_ * w_)[:2]) > zx1_ + 0.05 for w_ in (-half, 0, half)): Lx_ += 0.25
+    Lx_ += 0.5                                                 # half a metre onto the courtyard
+    Wx_ = half + 0.1
+    def _xz(t_): return zx0_ + (zx1_ - zx0_) * min(1.0, t_ / Lx_)
+    xr_ = Part(top, "B09_ExitRamp", pal["paving"], rt)
+    NX_ = max(2, int(math.ceil(Lx_ / 0.5)))
+    for k_ in range(NX_):
+        t0_, t1_ = Lx_ * k_ / NX_, Lx_ * (k_ + 1) / NX_; c_ = x0_ + ux_ * ((t0_ + t1_) / 2); zt_ = (_xz(t0_) + _xz(t1_)) / 2
+        xr_.box((t1_ - t0_ + 0.02, 2 * Wx_, 0.4), (c_.x, c_.y, zt_ - 0.2), (0, 0, angx_))
+    xr_.done()
+    xk_ = Part(top, "B09_ExitRamp_Kerb", pal["rubble"], rt)
+    NK_ = max(1, int(math.ceil(Lx_ / 1.0)))                    # about 1 m pieces: shorter, taller ones count as slender
+    for k_ in range(NK_):                                      # posts in check 12 (FEET) and fail as buried
+        t0_, t1_ = Lx_ * k_ / NK_, Lx_ * (k_ + 1) / NK_; tm_ = (t0_ + t1_) / 2
+        for s_ in (-1, 1):
+            q_ = x0_ + ux_ * tm_ + nx_ * s_ * (Wx_ + 0.06)
+            gs_ = [_gh(*(x0_ + ux_ * t_ + nx_ * s_ * (Wx_ + w_))[:2]) for t_ in (t0_, tm_, t1_) for w_ in (0.06, 0.3)]
+            zt_ = max(_xz(tm_) + 0.08, max(gs_) + 0.05); zb_ = min(min(gs_), _xz(tm_)) - 0.3
+            xk_.box((t1_ - t0_ + 0.02, 0.12, zt_ - zb_), (q_.x, q_.y, (zb_ + zt_) / 2), (0, 0, angx_))
+    xk_.done()
+    ocx_ = Part(top, "B09_ExitRamp_OpenCut", pal["paving"], rt)  # ground_pads.py: terrain cut under the link
+    x1_ = x0_ + ux_ * Lx_; xb_ = x0_ - ux_ * 1.5                # back under the deck's last slab too (terrain poked through it)
+    ocx_.quad([(q_.x, q_.y, min(zx0_, zx1_) - 0.05) for q_ in (xb_ + nx_ * (Wx_ + 0.12), xb_ - nx_ * (Wx_ + 0.12), x1_ - nx_ * (Wx_ + 0.12), x1_ + nx_ * (Wx_ + 0.12))])
+    ocx_.done()
+    print("walkway exit ramp: %.2f m long, %.2f -> %.2f m" % (Lx_, zx0_, zx1_))
     finish(top, os.path.join(OUT, "penang_war_museum_B09_walkway.blend"), "B09 covered walkway + B10 board + B11 wall/steps + B13 huts")
 
 

@@ -276,6 +276,12 @@ User: three screenshots in `~/Desktop/fault`.
 - **`i_can_go_thru_like_im_invisible`:** the visitor walked into a walkway display cabinet and stood behind its glass. The cause was in the app build, not the twin: `twin_build.py` matched the word "net" in "cabinet" and treated the cabinets as decoration with no collision. Its word list is now specific ("netting", "camonet", "net_curtain"), and the cabinets block.
 - Result: 16/16 checks; tour 10/10 (routes moved off the cabinets); hotspots unchanged; app desktop 39.14 MB, phone 19.84 MB.
 
+## 3x. Walkway exit to the courtyard (4 Dec 2026) ✅
+User: `~/Desktop/fault/bloackage.png`. At the B14 courtyard end, past the deck's last slab, the terrain rose in a ridge up to 0.9 m above the deck before it fell to the courtyard paving. The walkway ended against a bank of earth, and terrain also poked through the end of the last slab.
+- **Fix (`build_structures.py`, after the drape):** `B09_ExitRamp` is a paved link the width of the deck. It runs 4.25 m from the deck end (−7.06 m) onto the courtyard (−7.09 m) and is cut through the ridge. `B09_ExitRamp_Kerb` is a rubble kerb on each side, holding the earth back. `B09_ExitRamp_OpenCut` cuts the terrain from 1.5 m under the last slab to the courtyard.
+- **Lesson:** kerb pieces 0.5 m long and over 0.8 m tall failed check 12 (FEET), because they count as slender posts and are buried. Pieces about 1 m long pass.
+- Result: 16/16 checks; walking from the last segment into the courtyard takes 0 frames in the air; tour 10/10; hotspots unchanged; app desktop 39.15 MB, phone 19.84 MB.
+
 ## 4. What only an on-site visit can provide (biggest remaining gaps)
 | Need | Why | How (suggested) |
 |---|---|---|
