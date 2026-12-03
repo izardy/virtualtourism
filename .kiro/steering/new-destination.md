@@ -20,6 +20,7 @@ Pick one lower-case site name with underscores (for example `kellis_castle`) and
 | Build outputs (git-ignored) | `blender/out/<site>/`, `blender/src/<site>.blend` |
 | Models | `app/static/models/<site>.glb`, `<site>_mobile.glb` (40 MB / 20 MB budget) |
 | Tour route and map labels | `app/static/data/<site>_tour.json`, `<site>_points.json` |
+| Opening flight map (country → state → site) | `INTRO_MAP` in `app/destinations/<site>.py` → `content/make_intro_map.py` → `app/static/data/<site>_intro_map.json`, `app/static/images/intro_map/<site>/` |
 | Audio, story images | `app/static/audio/<site>/`, `app/static/images/hotspots/<site>/` |
 | Thumbnail, hero, gallery | `app/static/images/<site>_thumb.jpg`, `<site>_hero.jpg`, `images/gallery/<site>/` |
 | Database rows and viewer wording | `app/destinations/<site>.py` (listed in `ALL` in `app/destinations/__init__.py`) |
@@ -56,6 +57,13 @@ The viewer finds the model, the phone model, the tour and the labels from the mo
    (`model_path="models/<site>.glb"`), `HOTSPOTS` (positions = `gltf_xyz` from `blender/out/<site>/hotspots.json`, paths
    under `audio/<site>/` and `images/hotspots/<site>/`), optional `THEME` (viewer wording; defaults are generic; `haunt="off"` hides the eerie night effects where they would not suit). Add the
    module to `ALL`, then `flask --app app sync-destinations` (adds or updates rows; never deletes).
+   For the opening flight's map add `INTRO_MAP` (copy Penang's): `origin` = latitude and longitude of the model's (0, 0)
+   from the twin's points CSV, `ground_y` = sea level in glTF metres, the country image `bbox` and `focus`, the Natural
+   Earth state names (`adm0`, `regions`, `region`), the state `bbox` and `focus`, the site `half` size, labels, and
+   `cues` = seconds into the welcome voice where it names the country, the state and the site (time each sentence with
+   Kokoro). The welcome text should name them in that order. Then
+   `/tmp/kokoroenv/bin/python content/make_intro_map.py --site <site>` (Pillow; imagery is EOX Sentinel-2 cloudless
+   2016, CC BY 4.0: never a later year, which is non-commercial). Without `INTRO_MAP` the flight starts above the site.
 7. **Check.** Run the app (`python app.py`, `PORT=5055` if busy): explore page card, destination page, viewer on
    desktop and phone emulation (`?quality=lite`), the guided tour end to end, every hotspot's audio and image, VR
    button. Penang must still work.
