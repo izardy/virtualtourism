@@ -7,6 +7,8 @@
 // They are staged effects inspired by the local legend of Bukit Hantu (Ghost Hill), and the viewer says so (help text).
 // Rules: rare (about one every 2 minutes, after a quiet start), never over the narration, the tour stops, the
 // opening flight or a story panel, and nothing that mimics the suffering of the people held here: no screams, no gore.
+// Something to see comes at least every third effect outdoors (the figure, the Sentinel or a mannequin), so a visit is
+// not only sounds; where no place for it is found the night just goes quiet, and it is tried again later.
 //
 // Everything is made in the browser: sounds are synthesised with Web Audio (no audio files, no licences) and the
 // figure is a soft silhouette painted on a canvas. A director (update()) owns the timing; each effect is a small
@@ -29,6 +31,7 @@ export class Haunting {
     this.fast = mode === 'fast';
     this.reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.cur = null; this.count = 0; this.last = '';
+    this.sinceSeen = 0; this.retrySeen = false; this.seenTries = 0;   // effects since something was last seen; a seen effect that found no place
     this.cool = this.fast ? 6 : rnd(60, 100);                       // a quiet start
     this.needWalk = this.fast ? 0 : 40;                              // metres walked before the first event
     this.walked = 0; this.speed = 0; this.trail = [];
@@ -39,6 +42,8 @@ export class Haunting {
     // what can hide a figure: walls, floors and terrain, and the thin walls and roofs the model bakes as decoration
     this._solids = [...(world.colliders || []), ...(world.walkables || [])];
     world.root.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && /^deco_twin_/.test(o.name || '')) this._solids.push(o); });
+    // and the trees (Poly Haven meshes, some instanced): a figure "seen" through a canopy was in fact hidden by it
+    world.root.traverse((o) => { if (o.isMesh && /tree/i.test(o.name || '') && !this._solids.includes(o)) this._solids.push(o); });
     // mannequin heads the model keeps as their own nodes (twin_build.py: anim_mannequin_head_<n>, origin at the neck)
     this.heads = [];
     world.root.traverse((o) => {
@@ -104,12 +109,16 @@ export class Haunting {
     const indoor = (this.sm._indoor || 0) > 0.55, quiet = !this.ctx || this.amb.muted;
     const W = indoor
       ? { footsteps: 2, whisper: 2.5, knock: 3, creak: 2, flicker: 2, hush: 0.5 }
-      : { footsteps: 3, whisper: 2, knock: 1, creak: 0.3, flicker: 1, hush: 1.5, sighting: this.count >= 2 || this.fast ? 2.5 : 0,
+      : { footsteps: 3, whisper: 2, knock: 1, creak: 0.3, flicker: 1, hush: 1.5, sighting: this.count >= 1 || this.fast ? 2.5 : 0,
           mannequin: this._nearHead(16) ? 4 : 0,
           sentinel: this.ghost && performance.now() > this.sentinelNext && !this.reduced && (this.count >= 1 || this.fast) ? 1.6 : 0 };
     if (quiet) for (const k of Object.keys(W)) if (k !== 'sighting' && k !== 'flicker' && k !== 'mannequin' && k !== 'sentinel') delete W[k];   // sound off: only what can be seen
     if (this.reduced || this.sm.lampOn === false || !this.sm.night) delete W.flicker;
-    delete W[this.last];
+    // something to see, not only to hear: after two effects with nothing seen (or when a sighting found no place and is
+    // retried), outdoors the next one is a sighting, the Sentinel or a mannequin whenever one of them is possible
+    const SEEN = ['sighting', 'sentinel', 'mannequin'];
+    if (!indoor && (this.retrySeen || this.sinceSeen >= 2) && SEEN.some((k) => W[k] > 0)) for (const k of Object.keys(W)) if (!SEEN.includes(k)) delete W[k];
+    if (Object.keys(W).filter((k) => W[k] > 0).length > 1) delete W[this.last];
     const keys = Object.keys(W).filter((k) => W[k] > 0);
     if (!keys.length) return 'whisper';
     let r = Math.random() * keys.reduce((s, k) => s + W[k], 0);
@@ -124,8 +133,12 @@ export class Haunting {
 
   _finish() {
     const name = this.cur && this.cur.name, fizzled = this.cur && this.cur.fizzled;     // fizzled: no spot found, try again soon
+    const seen = this.cur && this.cur.shown, wantSeen = ['sighting', 'sentinel', 'mannequin'].includes(name);
+    if (seen) { this.sinceSeen = 0; this.retrySeen = false; this.seenTries = 0; }
+    else if (wantSeen && fizzled) this.retrySeen = ++this.seenTries < 3;            // no place here: try again a little later, twice
+    else if (!fizzled) { this.sinceSeen++; this.seenTries = 0; }
     this._cleanup(); this.cur = null;
-    this.cool = fizzled ? (this.fast ? 4 : rnd(12, 25)) : this.fast ? rnd(10, 18) : rnd(80, 170) + (name === 'sighting' ? 60 : 0);
+    this.cool = fizzled ? (this.fast ? 4 : this.retrySeen ? rnd(25, 45) : rnd(12, 25)) : this.fast ? rnd(10, 18) : rnd(80, 170) + (name === 'sighting' ? 60 : 0);
   }
 
   _abort() { if (this.cur) { this._cleanup(); this._silence(); this.cur = null; this.cool = Math.max(this.cool, this.fast ? 8 : 30); } }
@@ -188,11 +201,13 @@ export class Haunting {
     return Math.acos(clamp((f.x * dx + f.z * dz) / d, -1, 1)) < half * margin;
   }
 
-  /** Nothing solid between the eye and the whole body at `pos`: head, feet and both shoulders (four rays: use once). */
+  /** The head and the upper body at `pos` can be seen from the eye: the head and at least one shoulder (up to three
+   *  rays). The feet may be hidden by a rise in the ground or a low wall: requiring them too (until Dec 2026) found a
+   *  place for the figure in only about one look in ten on this hilly, built-up site, so it was almost never seen. */
   _clearBody(pos) {
     this.sm.camera.getWorldPosition(this._u);
     const dx = pos.x - this._u.x, dz = pos.z - this._u.z, d = Math.hypot(dx, dz) || 1, px = -dz / d * 0.45, pz = dx / d * 0.45;
-    return this._clear(pos, 1.7) && this._clear(pos, 0.4) && this._clear(pos, 1.1, px, pz) && this._clear(pos, 1.1, -px, -pz);
+    return this._clear(pos, 1.7) && (this._clear(pos, 1.1, px, pz) || this._clear(pos, 1.1, -px, -pz));
   }
 
   /** Nothing solid between the eye and `pos` (raised by `up`, moved sideways by sx, sz)? One ray over the whole model: use sparingly. */
@@ -359,14 +374,14 @@ export class Haunting {
     return this.fig;
   }
 
-  /** One attempt to find open ground 26 to 44 m away, inside the view but off-centre, that the visitor can see. */
+  /** One attempt to find open ground 19 to 44 m away, inside the view but off-centre, that the visitor can see. */
   _spot(out) {
     const cam = this.sm.camera, half = Math.atan(Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2) * (cam.aspect || 1.6));
-    const a = (Math.random() < 0.5 ? -1 : 1) * rnd(0.3, 0.7) * half, d = rnd(26, 44), f = this.cam.flatForward(this._w);
+    const a = (Math.random() < 0.5 ? -1 : 1) * rnd(0.2, 0.8) * half, d = rnd(19, 44), f = this.cam.flatForward(this._w);
     const c = Math.cos(a), s = Math.sin(a), p = this.move.pos;
     const x = p.x + (f.x * c + f.z * s) * d, z = p.z + (-f.x * s + f.z * c) * d;
     const gy = this.move.groundAt(x, z, p.y + 20, 60);
-    if (gy === null || Math.abs(gy - p.y) > 7) return false;
+    if (gy === null || Math.abs(gy - p.y) > 9) return false;
     out.set(x, gy, z);
     return this._open(out) && this._clearBody(out);
   }
@@ -399,7 +414,7 @@ const EVENTS = {
     const lamp = (keys, k) => { let v = 1; for (let i = 1; i < keys.length; i++) if (k <= keys[i][0]) { const [a, va] = keys[i - 1], [b, vb] = keys[i]; v = va + (vb - va) * (k - a) / (b - a); break; } h.sm.setLampFlicker(k > keys[keys.length - 1][0] ? 1 : v); };
     const find = () => {                                                       // ahead, a little off centre, on open ground, nothing between
       const f = h.cam.flatForward(h._w), here = h.move.pos;
-      for (const [ang, d] of [[0.12, 5], [-0.12, 5], [0.25, 5.5], [-0.25, 5.5], [0, 4.6], [0.35, 6], [-0.35, 6]]) {
+      for (const [ang, d] of [[0.12, 5], [-0.12, 5], [0.25, 5.5], [-0.25, 5.5], [0, 4.6], [0.35, 6], [-0.35, 6], [0, 7], [0.45, 4.2], [-0.45, 4.2], [0.18, 8], [-0.18, 8]]) {
         const c = Math.cos(ang), s = Math.sin(ang), x = here.x + (f.x * c + f.z * s) * d, z = here.z + (-f.x * s + f.z * c) * d;
         const gy = h.move.groundAt(x, z, here.y + 3, 8);
         if (gy === null || Math.abs(gy - here.y) > 1.2) continue;
@@ -424,7 +439,7 @@ const EVENTS = {
           lamp(lampKeys, t);
           if (!G.root.visible && t > 0.5) {
             h.sm.camera.getWorldPosition(h._u); G.root.position.copy(p);
-            G.root.rotation.y = Math.atan2(h._u.x - p.x, h._u.z - p.z); G.root.visible = true; shown = true; op = 1; G.setOpacity(1);
+            G.root.rotation.y = Math.atan2(h._u.x - p.x, h._u.z - p.z); G.root.visible = true; shown = true; ev.shown = true; op = 1; G.setOpacity(1);
             if (h.ctx) h._drone(5, 0.9);
           }
           if (t > 1.15) { state = 'stand'; t = 0; h.sm.setLampFlicker(1); }
@@ -467,7 +482,7 @@ const EVENTS = {
           return false;
         }
         if (seen) {
-          seenT += dt; unseenT = 0;
+          seenT += dt; unseenT = 0; ev.shown = true;
           if (!hushed && seenT > 0.3) { hushed = true; h._hush(0.3, 3); if (h.ctx && Math.random() < 0.35) h._whisper(h._around(rnd(2.4, 3.0) * (Math.random() < 0.5 ? -1 : 1), 1.0, h._v), { vol: 0.5, dur: 1.2 }); }
         } else { unseenT += dt; if (unseenT > 0.8) h._aimHead(hd); }          // follows you, but never while watched
         return d > 25 || t > 50;
@@ -591,7 +606,7 @@ const EVENTS = {
           return false;
         }
         if (state === 'find') {                                                     // one attempt per frame (each is a ray over the model)
-          if (h._spot(spot)) { place(spot); fig.visible = true; state = 'fadein'; t = 0; if (h.ctx && !droned) { droned = true; h._drone(8); } }
+          if (h._spot(spot)) { place(spot); fig.visible = true; state = 'fadein'; t = 0; ev.shown = true; if (h.ctx && !droned) { droned = true; h._drone(8); } }
           else if (++tries > 60) { ev.fizzled = true; return true; }                // the quiet alone, and another try soon
           return false;
         }
@@ -613,7 +628,7 @@ const EVENTS = {
             adv++; unseenT = -1.5;
             const k = Math.max(21, dist * 0.76) / dist; pos.set(h.move.pos.x + (fig.position.x - h.move.pos.x) * k, 0, h.move.pos.z + (fig.position.z - h.move.pos.z) * k);
             const gy = h.move.groundAt(pos.x, pos.z, h.move.pos.y + 20, 60);
-            if (gy !== null && Math.abs(gy - h.move.pos.y) < 7) { pos.y = gy; place(pos); }
+            if (gy !== null && Math.abs(gy - h.move.pos.y) < 7) { pos.y = gy; if (h._clear(pos, 1.7)) place(pos); }   // only where it can be seen
           }
           if (unseenT > 8) vanish('away', 1.2);
           else if (seenT > 12) vanish('stare', 3);
