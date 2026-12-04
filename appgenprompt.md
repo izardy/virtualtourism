@@ -199,7 +199,9 @@ Night and folklore:
   going quiet, lamp dips, a shadow figure far off that comes nearer when you look away and vanishes when approached,
   a headless soldier (a generated model in its own 66 kB file, loaded at nightfall) who stands 5 m away for a moment
   between two falters of the lamp, at most once every 8 minutes, and a soldier mannequin at the entrance whose head has
-  turned to watch you each time you look back (it moves only unseen).
+  turned to watch you each time you look back (it moves only unseen). Outdoors, at least every third effect is one of
+  these sights, so a walk is not only sounds. The sight test counts the trees and needs only the head and a shoulder to
+  be visible: the feet are often behind a rise in the ground.
   All sounds are synthesised in the browser (no files, no licences). Silent during narration, story panels, the help
   screen, the tour's stops and the opening flight; stopped at once, reverb tail included, when Day is chosen. Under
   reduced motion: no lamp dips and no advancing figure. Never real names, never sounds of suffering; the help text
